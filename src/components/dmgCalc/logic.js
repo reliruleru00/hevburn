@@ -1490,15 +1490,15 @@ export function getStatAllUp(argument, handler) {
     }
     // 士気
     let morale = memberInfo.morale ? memberInfo.morale * 5 : null;
-    // 闘志
-    let fightingspirit = collect?.fightingspirit ? 20 : null;
+    // ステータスアップ
+    let memberStatUp = collect?.statUp ? collect?.statUp : null;
     // やる気
     let motivation = null;
     if (checkPawapuroExist(styleList.selectStyleList)) {
         const MOTIVATION_LIST = [50, 25, 10, -5, -10];
         motivation = MOTIVATION_LIST[memberInfo.motivation ? memberInfo.motivation : 0];
     }
-    const candidates = [morale, fightingspirit, motivation].filter(v => v != null);
+    const candidates = [morale, memberStatUp, motivation].filter(v => v != null);
     const statUp = candidates.length > 0 ? Math.max(...candidates) : 0;
     // パッシブ(能力固定上昇)
     const handlers = {

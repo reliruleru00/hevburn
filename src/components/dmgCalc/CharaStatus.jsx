@@ -4,11 +4,12 @@ import { useStyleList } from "components/StyleListProvider";
 import ModalSkillSelectList from "components/ModalSkillSelectList";
 import ModalStyleSelection from "components/ModalStyleSelection";
 import StyleIcon from "components/StyleIcon";
+import ImageSelect from "components/ImageSelect";
 import { getSkillData } from "utils/common";
 import * as common from "utils/common";
 import * as logic from "./logic";
 import * as logicBuff from "./logicBuff.js";
-import { SKILL_ID, STATUS_KBN, COST_TYPE, EFFECT } from "utils/const";
+import { SKILL_ID, STATUS_KBN, COST_TYPE, EFFECT, TACTICS_LIST } from "utils/const";
 import { checkPawapuroExist } from "./logic";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import editIcon from 'assets/img/edit.png';
@@ -24,6 +25,7 @@ const CharaStatus = ({ argument }) => {
     const { styleList, setStyleList, saveStyle, loadStyle,
         setMember, loadTroops, removeMember, setLastUpdatedIndex } = useStyleList();
     const [supportTroops, setSupportTroops] = useState(false);
+    const [tactics, setTactics] = useState(0);
 
     // 設定変更
     const setSetting = (index, item, value) => {
@@ -210,6 +212,17 @@ const CharaStatus = ({ argument }) => {
                 <div className="col-span-3 flex justify-center">
                     <input type="checkbox" className="switch" id="mode_switch" onChange={(e) => setSupportTroops(e.target.checked)} />
                     <label htmlFor="mode_switch" className="text-base">サポート設定</label>
+                </div>
+                <div className="mt-2">
+                    ﾀｸﾃｨｸｽ
+                </div>
+                <div className="col-span-6 flex">
+                    <ImageSelect
+                        value={tactics}
+                        onChange={setTactics}
+                        options={TACTICS_LIST}
+                        className="w-48"
+                    />
                 </div>
                 <div className="mt-2">
                     <span className="small_font">スタイル</span>

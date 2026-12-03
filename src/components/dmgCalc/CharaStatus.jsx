@@ -21,11 +21,11 @@ const CharaStatus = ({ argument }) => {
         buffSettingMap,
         otherSetting,
         setOtherSetting,
+        tactics, setTactics
     } = argument;
     const { styleList, setStyleList, saveStyle, loadStyle,
         setMember, loadTroops, removeMember, setLastUpdatedIndex } = useStyleList();
     const [supportTroops, setSupportTroops] = useState(false);
-    const [tactics, setTactics] = useState(0);
 
     // 設定変更
     const setSetting = (index, item, value) => {
@@ -59,7 +59,7 @@ const CharaStatus = ({ argument }) => {
         })
         let selectTroops = e.target.value;
         localStorage.setItem('select_troops', selectTroops);
-        loadTroops(selectTroops);
+        loadTroops(selectTroops, setTactics);
         setOtherSetting({ ...otherSetting, collect: { ...otherSetting.collect, statDown: 0, statUp: 0 } });
     }
 
@@ -135,6 +135,7 @@ const CharaStatus = ({ argument }) => {
 
     const clickSetMember = (index, style_id) => {
         setMember(index, style_id);
+        setTactics(common.styleIdToTactics(style_id));
         localStorage.setItem(`troops_${styleList.selectTroops}_${index}`, style_id);
         closeModal();
     }

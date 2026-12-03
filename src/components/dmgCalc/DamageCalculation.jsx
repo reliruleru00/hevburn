@@ -11,6 +11,7 @@ import DamageResult from "./DamageResult";
 import BuffArea from "./BuffArea";
 import { ENEMY_CLASS } from "utils/const";
 import * as logic from "./logic";
+import * as common from "utils/common";
 import * as buffLogic from "./buffLogic.js";
 
 const setEnemy = (state, action) => {
@@ -284,6 +285,14 @@ const DamageCalculation = () => {
     const [abilitySettingMap, setAbilitySettingMap] = useState([]);
     const [passiveSettingMap, setPassiveSettingMap] = useState([]);
 
+    let initialTactics = 0;
+    const troopsNo = Number(localStorage.getItem("select_troops") || 0);
+    for (let i = 0; i < 6; i++) {
+        const styleId = Number(localStorage.getItem(`troops_${troopsNo}_${i}`));
+        initialTactics = Math.max(initialTactics, common.styleIdToTactics(styleId));
+    }
+    const [tactics, setTactics] = useState(initialTactics);
+
     const [otherSetting, setOtherSetting] = useState({
         ring: "0",
         earring: "0",
@@ -365,15 +374,15 @@ const DamageCalculation = () => {
     }).join(',');
 
     const { buffGroup, abilityList, passiveList } = useMemo(() => {
-        return buffLogic.generateBuffAbilityPassiveLists(styleList, attackInfo, attackUpBuffs, defDownBuffs, criticalBuffs);
-    }, [attackInfo?.attack_id, attackInfo?.servantCount, limitList, selectList, isWeak, JSON.stringify(defDownBuffs)]);
+        return buffLogic.generateBuffAbilityPassiveLists(styleList, attackInfo, attackUpBuffs, defDownBuffs, criticalBuffs, tactics);
+    }, [attackInfo?.attack_id, attackInfo?.servantCount, limitList, selectList, isWeak, JSON.stringify(defDownBuffs), tactics]);
 
     const resonanceList = useMemo(() => {
         return buffLogic.generateResonanceList(styleList);
     }, [attackInfo?.attack_id, selectList, supportList]);
 
     const argument = {
-        styleList, state, dispatch, otherSetting, setOtherSetting,
+        styleList, state, dispatch, otherSetting, setOtherSetting, tactics, setTactics,
         attackInfo, setAttackInfo,
         selectAttackSkillLv, setSelectAttackSkillLv,
         selectBuffKeyMap, setSelectBuffKeyMap,

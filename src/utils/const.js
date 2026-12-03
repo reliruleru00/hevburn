@@ -385,6 +385,7 @@ export const CONDITIONS = {
     IS_WEAK_ELEMENT: 64, // 耐性が弱点
     HAS_DEFFENCE_DEBUFF: 65, // 防御デバフ含む
     HAS_VENOM_DEBUFF: 66, // 猛毒デバフ含む
+    SELECT_TACTICS: 67, // タクティクス選択
 }
 
 /** 敵リスト*/

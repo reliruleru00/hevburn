@@ -23,7 +23,7 @@ const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList
         abilitySettingMap, setAbilitySettingMap,
         passiveSettingMap, setPassiveSettingMap,
         attackUpBuffs, defDownBuffs, criticalBuffs,
-        damageOption,
+        damageOption, tactics
     } = argument;
 
     const { styleList } = useStyleList();
@@ -329,7 +329,7 @@ const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList
         } else {
             outNotExistBuff();
         }
-    }, [selectList, attackInfo?.attack_id, state.enemyInfo.enemy_name]);
+    }, [selectList, attackInfo?.attack_id, state.enemyInfo.enemy_name, tactics]);
 
     useEffect(() => {
         // 山脇様のしもべ変更

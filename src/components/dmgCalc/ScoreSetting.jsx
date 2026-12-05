@@ -20,10 +20,16 @@ const ScoreSetting = ({ state, dispatch, enemyClass }) => {
     }, [enemyInfo.sub_no]);
     /* eslint-enable react-hooks/exhaustive-deps */
 
-    // スコアタNoが900以上の場合は900にする(EX)
-    const scoreAttackNo = Number(enemyInfo.sub_no) > 900 ? 900 : Number(enemyInfo.sub_no);
+    const getFilteredGrade = (scoreAttackNo) => {
+        return scoreGrade.filter((obj) => obj.score_attack_no === scoreAttackNo);
+    }
+    const scoreAttackNo = Number(enemyInfo.sub_no);
+    // スコアタNoが取得出来ない場合は900にする(EX)
+    let filteredGrade = getFilteredGrade(scoreAttackNo);
+    if (!filteredGrade || filteredGrade.length === 0) {
+        filteredGrade = getFilteredGrade(900);
+    }
 
-    let filteredGrade = scoreGrade.filter((obj) => obj.score_attack_no === scoreAttackNo);
     const uniqueHalf = [...new Set(filteredGrade.map(item => item.half))];
     let filteredBonus = bonusList.filter((obj) => obj.score_attack_no === scoreAttackNo && (obj.half === 0 || obj.half === selectHalf));
 

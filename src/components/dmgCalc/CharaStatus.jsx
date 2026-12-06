@@ -136,7 +136,10 @@ const CharaStatus = ({ argument }) => {
 
     const clickSetMember = (index, style_id) => {
         setMember(index, style_id);
-        setTactics(common.styleIdToTactics(style_id));
+        let tactics = common.styleIdToTactics(style_id);
+        if (tactics) {
+            setTactics(tactics);
+        }
         localStorage.setItem(`troops_${styleList.selectTroops}_${index}`, style_id);
         closeModal();
     }

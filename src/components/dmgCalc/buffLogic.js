@@ -162,16 +162,16 @@ export const getCriticalBuffs = function (isElement) {
 
 
 // バフ、アビリティ、パッシブ作成
-export function generateBuffAbilityPassiveLists(styleList, attackInfo, attackUpBuffs, defDownBuffs, criticalBuffs, tactics) {
+export function generateBuffAbilityPassiveLists(styleList, attackInfo, attackUpBuffs, defDownBuffs, criticalBuffs, tactics, burst) {
     const buffList = [];
     const abilityList = [];
     const passiveList = [];
     addBuffAbilityPassiveLists(
-        styleList, styleList.selectStyleList, attackInfo, buffList, abilityList, passiveList, logic.TROOP_KBN.MAIN, tactics
+        styleList, styleList.selectStyleList, attackInfo, buffList, abilityList, passiveList, logic.TROOP_KBN.MAIN, tactics, burst
     )
 
     addBuffAbilityPassiveLists(
-        styleList, styleList.subStyleList, attackInfo, buffList, abilityList, passiveList, logic.TROOP_KBN.SUB, tactics
+        styleList, styleList.subStyleList, attackInfo, buffList, abilityList, passiveList, logic.TROOP_KBN.SUB, tactics, burst
     )
 
     let filteredBuff = logic.filteredBuffList(buffList, attackInfo)
@@ -217,7 +217,7 @@ export function generateResonanceList(styleList) {
 }
 
 // バフ、アビリティ、パッシブ追加
-export function addBuffAbilityPassiveLists(styleList, targetStyleList, attackInfo, buffList, abilityList, passiveList, troopKbn, tactics) {
+export function addBuffAbilityPassiveLists(styleList, targetStyleList, attackInfo, buffList, abilityList, passiveList, troopKbn, tactics, burst) {
     let attackCharaId = attackInfo?.chara_id;
     let attackMemberInfo = logic.getCharaIdToMember(styleList, attackCharaId);
 
@@ -308,7 +308,7 @@ export function addBuffAbilityPassiveLists(styleList, targetStyleList, attackInf
                     // 発動条件チェック
                     switch (Number(effect.conditions)) {
                         case constants.CONDITIONS.SELECT_TACTICS:
-                            if (tactics !== effect.conditions_id) continue;
+                            if (tactics !== effect.conditions_id || !burst) continue;
                             break;
                         default:
                             break;

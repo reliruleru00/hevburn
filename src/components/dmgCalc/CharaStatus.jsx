@@ -21,7 +21,8 @@ const CharaStatus = ({ argument }) => {
         buffSettingMap,
         otherSetting,
         setOtherSetting,
-        tactics, setTactics
+        tactics, setTactics,
+        burst, setBurst
     } = argument;
     const { styleList, setStyleList, saveStyle, loadStyle,
         setMember, loadTroops, removeMember, setLastUpdatedIndex } = useStyleList();
@@ -224,6 +225,18 @@ const CharaStatus = ({ argument }) => {
                         options={TACTICS_LIST}
                         className="w-48"
                     />
+                    {tactics !== 0 && tactics < 10 &&
+                        <div className="ml-2 flex items-center text-base">
+                            <input className="" id="burst100" type="checkbox" checked={burst} onChange={(e) => setBurst(e.target.checked)} />
+                            <label htmlFor="burst100" className="checkbox01">100%バースト</label>
+                        </div>
+                    }
+                    {tactics > 10 &&
+                        <div className="ml-2 flex items-center text-base">
+                            <input className="" id="burst1000" type="checkbox" checked={burst} onChange={(e) => setBurst(e.target.checked)} />
+                            <label htmlFor="burst1000" className="checkbox01">1000%バースト</label>
+                        </div>
+                    }
                 </div>
                 <div className="mt-2">
                     <span className="small_font">スタイル</span>

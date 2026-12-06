@@ -377,7 +377,7 @@ function judgmentCondition(argument, effect, handlers) {
 function getStrengthen(argument, handlers, effect) {
     let strengthen = 0;
     const {
-        abilitySettingMap, passiveSettingMap, resonanceList
+        abilitySettingMap, passiveSettingMap, resonanceList, tactics, burst
     } = argument;
 
     switch (effect.effect_type) {
@@ -398,6 +398,10 @@ function getStrengthen(argument, handlers, effect) {
                     strengthen += effectSize;
                 }, resonanceList, EFFECT.GIVEATTACKBUFFUP, argument, handlers);
 
+                // タクティクスの補正
+                if (0 < tactics && burst) {
+                    strengthen += 20;
+                }
                 strengthen += getDamageOption(argument, EFFECT.GIVEATTACKBUFFUP);
             }
             break;
@@ -425,7 +429,10 @@ function getStrengthen(argument, handlers, effect) {
                     const effectSize = resonanceEffect[`effect_limit_${limitCount}`];
                     strengthen += effectSize;
                 }, resonanceList, EFFECT.GIVEDEFFENCEDEBUFFUP, argument, handlers);
-
+                // タクティクスの補正
+                if (0 < tactics && burst) {
+                    strengthen += 20;
+                }
                 strengthen += getDamageOption(argument, EFFECT.GIVEDEFFENCEDEBUFFUP);
             }
             // 防御ダウン以外のデバフスキル
@@ -437,6 +444,10 @@ function getStrengthen(argument, handlers, effect) {
                 passiveLoop((passiveEffect) => {
                     strengthen += passiveEffect.effect_size;
                 }, passiveSettingMap, EFFECT.GIVEDEBUFFUP, argument, handlers);
+                                // タクティクスの補正
+                if (0 < tactics && burst) {
+                    strengthen += 20;
+                }
             }
             break;
         case EFFECT.FIELD_DEPLOYMENT:
@@ -812,7 +823,7 @@ const getDamageOption = (argument, effectType) => {
 // 合計バフ効果量取得
 function getSumBuffEffectSize(argument, handlers) {
     const {
-        state, attackInfo, otherSetting,
+        state, attackInfo, otherSetting, tactics, burst
     } = argument;
     const {
         memberInfo,
@@ -824,6 +835,11 @@ function getSumBuffEffectSize(argument, handlers) {
     // 属性リング(0%-10%)
     sumBuff += Number(otherSetting.ring);
     sumBuff += getChainEffectSize(otherSetting, "skill");
+    // タクティクス(超越ゲージ)
+    if (tactics > 0 && tactics < 10 && burst) {
+        sumBuff += 300;
+    }
+
     // トークン
     // sumBuff += getSumTokenAbilitySize(handlers, EFFECT.TOKEN_ATTACKUP);
     // 士気
@@ -961,7 +977,7 @@ function getSumFunnelEffectList(argument, handlers) {
 // 破壊率上昇
 function getDamagerateEffectSize(argument, handlers, hitCount) {
     const {
-        state, otherSetting,
+        state, otherSetting, tactics, burst
     } = argument;
 
     let destructionEffectSize = 100;
@@ -969,7 +985,10 @@ function getDamagerateEffectSize(argument, handlers, hitCount) {
     destructionEffectSize += getSumAbilityEffectSize(argument, handlers, EFFECT.DAMAGERATEUP);
     destructionEffectSize += getEarringEffectSize(otherSetting, "blast", 11 - hitCount);
     destructionEffectSize += getChainEffectSize(otherSetting, "skill");
-
+    // タクティクス(超越ゲージ)
+    if (tactics > 0 && tactics < 10 && burst) {
+        destructionEffectSize += 10;
+    }
     // スコアタグレード
     if (state.correction.destruction) {
         destructionEffectSize += state.correction.destruction;

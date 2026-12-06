@@ -15,7 +15,7 @@ import Resonance from "./Resonance";
 import BuffBulkSetting from "./BuffBulkSetting";
 import BuffDetail from "./BuffDetail";
 
-const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList, resonanceList, isWeak, isDp, selectList }) => {
+const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList, resonanceList, isWeak, isDp, selectList, tactics, burst }) => {
     const {
         attackInfo, state, dispatch,
         selectBuffKeyMap, setSelectBuffKeyMap,
@@ -23,7 +23,7 @@ const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList
         abilitySettingMap, setAbilitySettingMap,
         passiveSettingMap, setPassiveSettingMap,
         attackUpBuffs, defDownBuffs, criticalBuffs,
-        damageOption, tactics
+        damageOption
     } = argument;
 
     const { styleList } = useStyleList();
@@ -156,7 +156,7 @@ const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList
         setBuffSettingMap(updateMap);
         refBuffSettingMap.current = updateMap;
     }, [styleList, state.enemyInfo, state.hard.tearsOfDreams, abilitySettingMap, passiveSettingMap, passiveList, resonanceList, 
-        damageOption.attackUpEffectUp, damageOption.defenseDownEffectUp]);
+        damageOption.attackUpEffectUp, damageOption.defenseDownEffectUp, tactics, burst]);
 
     // スキルレベル変更
     const handleChangeSkillLv = (buffKindKey, buffKey, lv, index) => {
@@ -329,7 +329,7 @@ const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList
         } else {
             outNotExistBuff();
         }
-    }, [selectList, attackInfo?.attack_id, state.enemyInfo.enemy_name, tactics]);
+    }, [selectList, attackInfo?.attack_id, state.enemyInfo.enemy_name, tactics, burst]);
 
     useEffect(() => {
         // 山脇様のしもべ変更

@@ -292,6 +292,7 @@ const DamageCalculation = () => {
         initialTactics = Math.max(initialTactics, common.styleIdToTactics(styleId));
     }
     const [tactics, setTactics] = useState(initialTactics);
+    const [burst, setBurst] = useState(true);
 
     const [otherSetting, setOtherSetting] = useState({
         ring: "0",
@@ -374,15 +375,15 @@ const DamageCalculation = () => {
     }).join(',');
 
     const { buffGroup, abilityList, passiveList } = useMemo(() => {
-        return buffLogic.generateBuffAbilityPassiveLists(styleList, attackInfo, attackUpBuffs, defDownBuffs, criticalBuffs, tactics);
-    }, [attackInfo?.attack_id, attackInfo?.servantCount, limitList, selectList, isWeak, JSON.stringify(defDownBuffs), tactics]);
+        return buffLogic.generateBuffAbilityPassiveLists(styleList, attackInfo, attackUpBuffs, defDownBuffs, criticalBuffs, tactics, burst);
+    }, [attackInfo?.attack_id, attackInfo?.servantCount, limitList, selectList, isWeak, JSON.stringify(defDownBuffs), tactics, burst]);
 
     const resonanceList = useMemo(() => {
         return buffLogic.generateResonanceList(styleList);
     }, [attackInfo?.attack_id, selectList, supportList]);
 
     const argument = {
-        styleList, state, dispatch, otherSetting, setOtherSetting, tactics, setTactics,
+        styleList, state, dispatch, otherSetting, setOtherSetting, tactics, setTactics, burst, setBurst,
         attackInfo, setAttackInfo,
         selectAttackSkillLv, setSelectAttackSkillLv,
         selectBuffKeyMap, setSelectBuffKeyMap,
@@ -413,7 +414,7 @@ const DamageCalculation = () => {
                 </div>
                 <BuffArea argument={argument} attackCharaId={attackCharaId}
                     buffGroup={buffGroup} abilityList={abilityList} passiveList={passiveList} resonanceList={resonanceList}
-                    isWeak={isWeak} isDp={isDp} selectList={selectList} />
+                    isWeak={isWeak} isDp={isDp} selectList={selectList} tactics={tactics} burst={burst} />
             </div>
             <DamageResult damageResult={damageResult} state={state} dispatch={dispatch} />
         </div>

@@ -16,13 +16,14 @@ import * as buffLogic from "./buffLogic.js";
 
 const setEnemy = (state, action) => {
     const enemy = action.enemyInfo;
+    const maxDamageRateUp = getMaxDamageRate(state.strongBreak, state.superDown, action.tactics, action.burst);
     return {
         ...state,
         enemyInfo: enemy,
         hpRate: 100,
         dpRate: Array(enemy.max_dp.split(",").length).fill(0),
-        damageRate: enemy.destruction_limit,
-        maxDamageRate: enemy.destruction_limit,
+        damageRate: enemy.destruction_limit + maxDamageRateUp,
+        maxDamageRate: enemy.destruction_limit + maxDamageRateUp,
         strongBreak: false,
         superDown: false,
         correction: Object.fromEntries(Object.keys(state.correction).map(k => [k, 0])),
@@ -48,7 +49,7 @@ const setDp = (state, action) => {
 
 const setCollect = (state, action) => {
     const updated = Object.fromEntries(Object.keys({ ...state.correction }).map(k => [k, 0]))
-    let newMaxDamageRate = state.enemyInfo.destruction_limit + (state.strongBreak ? 300 : 0) + (state.superDown ? 300 : 0);
+    let newMaxDamageRate = state.enemyInfo.destruction_limit + getMaxDamageRate(state.strongBreak, state.superDown, action.tactics, action.burst);
     for (let i = 1; i <= 5; i++) {
         const kind = action.grade[`effect_kind${i}`];
         if (kind) {
@@ -57,7 +58,7 @@ const setCollect = (state, action) => {
             updated[kind] = size;
             if (kind === "destruction_limit") {
                 newMaxDamageRate = state.enemyInfo.destruction_limit + updated.destruction_limit
-                    + (state.strongBreak ? 300 : 0) + (state.superDown ? 300 : 0);
+                    + getMaxDamageRate(state.strongBreak, state.superDown, action.tactics, action.burst);
             }
             if (kind === "defense_rate") {
                 updated[kind] = {
@@ -77,6 +78,21 @@ const setCollect = (state, action) => {
     };
 };
 
+const getMaxDamageRate = (strongBreak, superDown, tactics, burst) => {
+    let tacticsBonus = 0;
+    if (tactics > 0 && burst) {
+        tacticsBonus = 300;
+    }
+    let rateUp = 0;
+    if (strongBreak) {
+        rateUp += 300;
+    }
+    if (superDown) {
+        rateUp += 300;
+    }
+    return Math.max(tacticsBonus, rateUp);
+};
+
 const reducer = (state, action) => {
     switch (action.type) {
         case "SET_ENEMY": return setEnemy(state, action);
@@ -85,17 +101,19 @@ const reducer = (state, action) => {
         case "RESET_DP": return { ...state, dpRate: Array(state.enemyInfo.max_dp.split(",").length).fill(0), };
         case "SET_DAMAGE_RATE": {
             let value = Number(action.value);
+            const maxDamageRateUp = getMaxDamageRate(state.strongBreak, state.superDown, action.tactics, action.burst);
             return {
                 ...state,
-                damageRate: Math.min(value, state.maxDamageRate),
+                maxDamageRate: Math.min(value, state.maxDamageRate + maxDamageRateUp),
+                damageRate: Math.min(value, state.maxDamageRate + maxDamageRateUp),
                 dpRate: value > 100 ? Array(state.enemyInfo.max_dp.split(",").length).fill(0) : state.dpRate,
             };
         }
         case "MAX_DAMAGE_RATE": {
             const base = Number(action.enemyInfo.destruction_limit || 0);
-            const strongBreak = action.strongBreak ? 300 : 0;
-            const superDown = state.superDown ? 300 : 0;
-            const limit = base + strongBreak + superDown;
+            const correction = Number(state.correction.destruction_limit || 0);
+            const maxDamageRateUp = getMaxDamageRate(action.strongBreak, state.superDown, action.tactics, action.burst);
+            const limit = base + correction + maxDamageRateUp;
             return {
                 ...state,
                 enemyInfo: action.enemyInfo,
@@ -107,9 +125,8 @@ const reducer = (state, action) => {
         case "STRONG_BREAK": {
             const base = Number(state.enemyInfo.destruction_limit || 0);
             const correction = Number(state.correction.destruction_limit || 0);
-            const strongBreak = action.checked ? 300 : 0;
-            const superDown = state.superDown ? 300 : 0;
-            const limit = base + correction + strongBreak + superDown;
+            const maxDamageRateUp = getMaxDamageRate(action.checked, state.superDown, action.tactics, action.burst);
+            const limit = base + correction + maxDamageRateUp;
             return {
                 ...state,
                 strongBreak: action.checked,
@@ -121,9 +138,8 @@ const reducer = (state, action) => {
         case "SUPER_DOWN": {
             const base = Number(state.enemyInfo.destruction_limit || 0);
             const correction = Number(state.correction.destruction_limit || 0);
-            const strongBreak = state.strongBreak ? 300 : 0;
-            const superDown = action.checked ? 300 : 0;
-            const limit = base + correction + strongBreak + superDown;
+            const maxDamageRateUp = getMaxDamageRate(state.strongBreak, action.checked, action.tactics, action.burst);
+            const limit = base + correction + maxDamageRateUp;
             return {
                 ...state,
                 superDown: action.checked,
@@ -395,6 +411,10 @@ const DamageCalculation = () => {
     };
 
     let damageResult = getDamageResult(argument, selectAttackSkillLv);
+
+    React.useEffect(() => {
+        dispatch({ type: "SET_ENEMY", enemyInfo: state.enemyInfo, tactics, burst });
+    }, [tactics, burst]);
 
     return (
         <div className="damage_frame pt-3">

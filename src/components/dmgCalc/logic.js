@@ -836,7 +836,15 @@ function getSumBuffEffectSize(argument, handlers) {
     sumBuff += getChainEffectSize(otherSetting, "skill");
     // タクティクス(超越ゲージ)
     if (isTacticsBurst(tactics, burst, memberInfo)) {
-        sumBuff += 300;
+        let isTarget = false;
+        if (tactics > 10) {
+            isTarget = true;
+        } else {
+            isTarget = tactics === attackInfo.attack_element;
+        }
+        if (isTarget) {
+            sumBuff += 300;
+        }
     }
 
     // トークン
@@ -976,7 +984,7 @@ function getSumFunnelEffectList(argument, handlers) {
 // 破壊率上昇
 function getDamagerateEffectSize(argument, handlers, hitCount) {
     const {
-        state, otherSetting, tactics, burst
+        state, attackInfo, otherSetting, tactics, burst
     } = argument;
     const {
         memberInfo,
@@ -989,7 +997,15 @@ function getDamagerateEffectSize(argument, handlers, hitCount) {
     destructionEffectSize += getChainEffectSize(otherSetting, "skill");
     // タクティクス(超越ゲージ)
     if (isTacticsBurst(tactics, burst, memberInfo)) {
-        destructionEffectSize += 10;
+        let isTarget = false;
+        if (tactics > 10) {
+            isTarget = true;
+        } else {
+            isTarget = tactics === attackInfo.attack_element;
+        }
+        if (isTarget) {
+            destructionEffectSize += 10;
+        }
     }
     // スコアタグレード
     if (state.correction.destruction) {

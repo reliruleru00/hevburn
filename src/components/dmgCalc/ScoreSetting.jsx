@@ -5,9 +5,10 @@ import bonusList from "data/scoreBonus";
 import attribute from 'assets/attribute';
 import { getScoreAttack, getScoreHpDp, SCORE_STATUS } from "data/scoreData";
 
-const ScoreSetting = ({ state, dispatch, enemyClass }) => {
+const ScoreSetting = ({ argument, state, dispatch, enemyClass }) => {
     const selectHalf = state.score.half
     const [checkedGrades, setCheckedGrades] = React.useState(0);
+    const { tactics, burst } = argument;
 
     let enemyInfo = state.enemyInfo;
 
@@ -64,7 +65,7 @@ const ScoreSetting = ({ state, dispatch, enemyClass }) => {
             .filter(g => g.grade_no === grade.grade_no)
             .reduce((sum, g) => sum + g.grade_rate, 0);
 
-        dispatch({ type: "SET_COLLECT", grade, totalGradeRate });
+        dispatch({ type: "SET_COLLECT", grade, totalGradeRate, tactics, burst });
     };
 
     const getImg = (conditions) => {

@@ -1,6 +1,6 @@
 import ReactModal from "react-modal";
 import React, { useState } from "react";
-import { generateGradientFromRange } from "./logic";
+import { generateGradientFromRange } from "utils/display";
 
 const DamageDetail = ({ mode, state, detail, result, dispatch, closeModal }) => {
     const enemyInfo = state.enemyInfo;

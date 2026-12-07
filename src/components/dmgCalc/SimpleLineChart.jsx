@@ -1,6 +1,7 @@
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, ReferenceLine, Label, Tooltip } from 'recharts';
-import { calcAttackEffectSize, calcBuffEffectSize, calcDebuffEffectSize } from './logic';
 import * as common from "utils/common";
+import { calcAttackEffectSize } from "components/dmgCalc/logic/damage";
+import { calcBuffEffectSize, calcDebuffEffectSize } from "components/dmgCalc/logic/effectSize";
 
 export function AttackLineChart({ attackInfo, status, enemyStat, enemyStatDown, jewelLv, skillLv }) {
     const data1 = [];

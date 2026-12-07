@@ -1,7 +1,7 @@
 import React from "react";
 import { ENEMY_CLASS } from "utils/const";
 import enemyList from "data/enemyList";
-import { updateEnemyStatus } from "components/dmgCalc/logic";
+import { updateEnemyStatus } from "utils/enemy";
 
 // currentEnemyInfo: 画面で編集中の敵情報（自由入力の保存に使う）。省略時はマスタの値を保存する。
 const EnmeySelect = ({ enemyClass, enemySelect, handleChange, isFreeInput, currentEnemyInfo }) => {

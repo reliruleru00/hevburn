@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import * as logicBuff from "./logicBuff.js";
 import { getBuffIdToEffect, getSkillData } from "utils/common";
 import ConfirmModal from 'components/ConfirmModal';
+import { isAloneActivation, isOnlyBuff, isOnlyUse, isSelectBuff } from "components/dmgCalc/logic/buffSelection";
 
 const BuffSelect = ({ attackInfo, buffList: sourceBuffList, buffKey, buffSettingMap, handleChangeSkillLv, selectedKey, index, handleSelectChange, openModal }) => {
     const [modalData, setModalData] = useState(null);
@@ -31,13 +31,13 @@ const BuffSelect = ({ attackInfo, buffList: sourceBuffList, buffKey, buffSetting
             if (type === "buff") {
                 const buffId = Number(value.split('_')[1]);
                 let buffInfo = getBuffIdToEffect(buffId);
-                if (logicBuff.isOnlyBuff(attackInfo, buffInfo) && newSelected[index ^ 1] === value) {
+                if (isOnlyBuff(attackInfo, buffInfo) && newSelected[index ^ 1] === value) {
                     confirmSet(`${buffInfo.buff_name}は\r\n通常、複数付与出来ません。\r\n設定してよろしいですか？`, () => {
                         handleSelectChange(buffKey, newSelected);
                     });
                     return;
                 }
-                if (logicBuff.isSelectBuff(buffInfo)) {
+                if (isSelectBuff(buffInfo)) {
                     const partnerBuffId = Number(newSelected[index ^ 1]?.split('_')[1]);
                     if (partnerBuffId) {
                         let partnerBuffInfo = getBuffIdToEffect(partnerBuffId);
@@ -50,11 +50,11 @@ const BuffSelect = ({ attackInfo, buffList: sourceBuffList, buffKey, buffSetting
                         }
                     }
                 }
-                if (logicBuff.isAloneActivation(buffInfo)) {
+                if (isAloneActivation(buffInfo)) {
                     handleSelectChange(buffKey, [value, ""]);
                     return;
                 }
-                if (logicBuff.isOnlyUse(attackInfo, buffInfo)) {
+                if (isOnlyUse(attackInfo, buffInfo)) {
                     confirmSet(`${buffInfo.buff_name}は\r\n通常、他スキルに設定出来ません。\r\n設定してよろしいですか？`, () => {
                         handleSelectChange(buffKey, newSelected);
                     });

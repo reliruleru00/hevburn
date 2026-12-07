@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { useStyleList } from "components/StyleListProvider";
-import { filteredOrb } from "./logic";
 import { getCharaData, getAbilityInfo, getSkillData } from "utils/common";
+import { filteredOrb } from "components/dmgCalc/logic/buffCandidates";
 
 const BuffBulkSetting = ({ buffGroup, setMultiBuff }) => {
     const { styleList } = useStyleList();

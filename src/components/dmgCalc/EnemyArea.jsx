@@ -1,8 +1,8 @@
 import React from "react";
-import { removeComma, getApplyGradient } from "./logic";
 import { ENEMY_CLASS } from "utils/const";
 import attribute from 'assets/attribute';
 import NumberInput from "./NumberInput";
+import { getApplyGradient, removeComma } from "utils/display";
 
 const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {
     const { tactics, burst } = argument;

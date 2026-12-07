@@ -2,17 +2,17 @@ import React from "react";
 import {
     BUFF, EFFECT, STATUS_KBN, JEWEL_EXPLAIN, ATTRIBUTE, COST_TYPE
 } from "utils/const";
-import {
-    getCharaIdToMember
-} from "./logic";
 import { getSkillData, getPassiveInfo, getPassiveEffectList, getAbilityInfo, getAbilityEffectList } from "utils/common";
 import { BuffLineChart, DebuffLineChart } from "./SimpleLineChart";
 import { CHARA_ID, JEWEL_TYPE } from "utils/const";
 import * as constant from "utils/const";
 import * as common from "utils/common";
-import * as logic from "./logic";
-import * as logicBuff from "./logicBuff.js";
 import { useDamageState } from "./DamageStateContext";
+import { getCharaIdToMember, getCharaIdToTroopKbn, getStyleIdToTroopKbn } from "components/dmgCalc/logic/member";
+import { getBuffKey } from "components/dmgCalc/logic/buffSelection";
+import { getStatAllUp, getStatus } from "components/dmgCalc/logic/status";
+import { getEffectSize } from "components/dmgCalc/logic/effectSize";
+import { getCostVariable } from "components/dmgCalc/logic/abilityEffect";
 
 const BUFF_LIST = [EFFECT.ATTACKUP, EFFECT.CRITICALRATEUP];
 const DEBUFF_LIST = [EFFECT.DEFFENCEDOWN, EFFECT.RESISTDOWN];
@@ -29,7 +29,7 @@ const BuffDetail = ({ argument: argumentWithoutState, buffInfo, index, closeModa
     const charaId = buffInfo.use_chara_id;
     const memberInfo = getCharaIdToMember(styleList, charaId);
     const enemyInfo = state.enemyInfo;
-    const buffKey = logicBuff.getBuffKey(buffInfo.effect_type, buffInfo.effect_no);
+    const buffKey = getBuffKey(buffInfo.effect_type, buffInfo.effect_no);
     const buffSetting = buffSettingMap[buffKey][index][buffInfo.key];
     let skillInfo = {};
     if (buffInfo.kbn === "buff") {
@@ -104,7 +104,7 @@ const BuffDetail = ({ argument: argumentWithoutState, buffInfo, index, closeModa
         collect: buffSetting.collect,
         skillInfo, memberInfo,
     };
-    let statUp = logic.getStatAllUp(argument, handlers);
+    let statUp = getStatAllUp(argument, handlers);
     let enemyStatDown = 0;
     let enemyStat = 0;
     if (isDebuffChart) {
@@ -122,11 +122,11 @@ const BuffDetail = ({ argument: argumentWithoutState, buffInfo, index, closeModa
             isBuffChart = false;
             isDebuffChart = false;
         } else {
-            status = logic.getStatus(argument, handlers, buffEffect, statUp);
+            status = getStatus(argument, handlers, buffEffect, statUp);
         }
     }
 
-    const effectSize = logic.getEffectSize(argument, buffInfo, buffSetting, memberInfo);
+    const effectSize = getEffectSize(argument, buffInfo, buffSetting, memberInfo);
 
     const jpnName = ["", "力", "器用さ", "体力", "精神", "知性", "運"];
 
@@ -191,13 +191,13 @@ const BuffDetail = ({ argument: argumentWithoutState, buffInfo, index, closeModa
             memberInfo,
             abilitySettingMap, passiveSettingMap
         };
-        spCost = logic.getCostVariable(argument, handlers);
+        spCost = getCostVariable(argument, handlers);
     }
 
     // バフ強化
     let strengthen = false;
     if (targetStrengthen && EFFECT.ATTACKUP === effect) {
-        let troopsBuff = logic.getCharaIdToTroopKbn(styleList, constant.CHARA_ID.STRENGTH_BUFF);
+        let troopsBuff = getCharaIdToTroopKbn(styleList, constant.CHARA_ID.STRENGTH_BUFF);
         if (buffInfo.troopKbn === troopsBuff) {
             strengthen = true;
         }
@@ -206,11 +206,11 @@ const BuffDetail = ({ argument: argumentWithoutState, buffInfo, index, closeModa
         if (charaId === CHARA_ID.MIYA) {
             strengthen = true;
         }
-        let troopsDebuff = logic.getCharaIdToTroopKbn(styleList, constant.CHARA_ID.STRENGTH_DEBUFF);
+        let troopsDebuff = getCharaIdToTroopKbn(styleList, constant.CHARA_ID.STRENGTH_DEBUFF);
         if (buffInfo.troopKbn === troopsDebuff) {
             strengthen = true;
         }
-        troopsDebuff = logic.getStyleIdToTroopKbn(styleList, constant.STYLE_ID.STRENGTH_STYLE_DEBUFF);
+        troopsDebuff = getStyleIdToTroopKbn(styleList, constant.STYLE_ID.STRENGTH_STYLE_DEBUFF);
         if (buffInfo.troopKbn === troopsDebuff) {
             strengthen = true;
         }

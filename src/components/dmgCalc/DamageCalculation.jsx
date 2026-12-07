@@ -1,6 +1,5 @@
 import React, { useState, useMemo, useReducer, useRef, useLayoutEffect, useCallback, useDeferredValue } from "react";
 import { useStyleList } from "components/StyleListProvider";
-import { getDamageResult, getCharaIdToMember, loadSavedFreeEnemies } from "./logic";
 import { getEnemyInfo, } from "utils/common";
 import AttackList from "./AttackList";
 import CharaStatus from "./CharaStatus";
@@ -11,9 +10,13 @@ import DamageResult from "./DamageResult";
 import BuffArea from "./BuffArea";
 import { DamageStateContext } from "./DamageStateContext";
 import { ENEMY_CLASS } from "utils/const";
-import * as logic from "./logic";
 import * as common from "utils/common";
-import * as buffLogic from "./buffLogic.js";
+import { getDamageResult, getEnemyResist } from "components/dmgCalc/logic/damage";
+import { getCharaIdToMember } from "components/dmgCalc/logic/member";
+import { loadSavedFreeEnemies } from "utils/enemy";
+import { generateBuffAbilityPassiveLists, generateResonanceList, getAttackUpBuffs, getCriticalBuffs, getDefenseDownBuffs } from "components/dmgCalc/logic/buffCandidates";
+import { applyChecked, buildBuffSettingMap, createAbilitySettingMap, createPassiveSettingMap, getBuffEntryKey } from "components/dmgCalc/logic/buffSettings";
+import { getEffectSize, getResistDownEffectSize } from "components/dmgCalc/logic/effectSize";
 
 // 敵を設定し、敵に関する状態を初期化する。enemyInfo を省略すると現在の敵のまま初期化する（タクティクス変更時）
 const setEnemy = (state, action) => {
@@ -359,13 +362,13 @@ const DamageCalculation = () => {
 
     // バフ・アビリティ・パッシブの候補。isWeak/isDp には依存しない（耐性ダウンの選択 → isWeak → 候補、の循環を作らないため）
     const { buffGroup, abilityList, passiveList } = useMemo(() => {
-        return buffLogic.generateBuffAbilityPassiveLists(styleList, attackInfo, tactics, burst);
+        return generateBuffAbilityPassiveLists(styleList, attackInfo, tactics, burst);
         // styleList/attackInfo は下の値が変わったときだけ見直す（ステータス入力のたびにバフ設定を初期化しないため。従来どおり）
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [attackInfo?.attack_id, attackInfo?.servantCount, limitList, selectList, tactics, burst]);
 
     const resonanceList = useMemo(() => {
-        return buffLogic.generateResonanceList(styleList);
+        return generateResonanceList(styleList);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [attackInfo?.attack_id, selectList, supportList]);
 
@@ -373,19 +376,19 @@ const DamageCalculation = () => {
     // 既定値はアビリティ候補・攻撃キャラ・限界突破数が変わったときだけ作り直し、そのとき変更分も破棄する。
     // 既定値が styleList から読むのは各メンバーの限界突破数だけなので、ステータス入力ではチェックを初期化しない。
     const abilityDefaults = useMemo(
-        () => buffLogic.createAbilitySettingMap(abilityList, styleList, attackCharaId),
+        () => createAbilitySettingMap(abilityList, styleList, attackCharaId),
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [abilityList, limitList, attackCharaId]);
     const abilitySettingMap = useMemo(
-        () => abilityOverrides.base === abilityDefaults ? buffLogic.applyChecked(abilityDefaults, abilityOverrides.checked) : abilityDefaults,
+        () => abilityOverrides.base === abilityDefaults ? applyChecked(abilityDefaults, abilityOverrides.checked) : abilityDefaults,
         [abilityDefaults, abilityOverrides]);
-    const passiveDefaults = useMemo(() => buffLogic.createPassiveSettingMap(passiveList), [passiveList]);
+    const passiveDefaults = useMemo(() => createPassiveSettingMap(passiveList), [passiveList]);
     const passiveSettingMap = useMemo(
-        () => passiveOverrides.base === passiveDefaults ? buffLogic.applyChecked(passiveDefaults, passiveOverrides.checked) : passiveDefaults,
+        () => passiveOverrides.base === passiveDefaults ? applyChecked(passiveDefaults, passiveOverrides.checked) : passiveDefaults,
         [passiveDefaults, passiveOverrides]);
 
     // ---- バフ設定（候補 + 利用者の変更分 + 効果量） ----
-    // 効果量の計算（logic.getEffectSize）が読む state の項目だけで作り直す。HP/DP/破壊率の変更では再計算しない
+    // 効果量の計算（getEffectSize）が読む state の項目だけで作り直す。HP/DP/破壊率の変更では再計算しない
     const effectState = useMemo(() => reducerState,
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [reducerState.enemyInfo, reducerState.correction, reducerState.hard, reducerState.hardEx, reducerState.score]);
@@ -396,9 +399,9 @@ const DamageCalculation = () => {
         const effectArgument = {
             styleList, state: effectState, abilitySettingMap, passiveSettingMap, resonanceList, tactics, burst, damageOption,
         };
-        const result = buffLogic.buildBuffSettingMap(buffGroup, buffEntries, (setting) => {
+        const result = buildBuffSettingMap(buffGroup, buffEntries, (setting) => {
             const memberInfo = getCharaIdToMember(styleList, setting.buffInfo.use_chara_id);
-            return logic.getEffectSize(effectArgument, setting.buffInfo, setting, memberInfo);
+            return getEffectSize(effectArgument, setting.buffInfo, setting, memberInfo);
         }, prevBuffSettingMapRef.current);
         prevBuffSettingMapRef.current = result;
         return result;
@@ -407,7 +410,7 @@ const DamageCalculation = () => {
     // ---- 耐性ダウン（選択中のバフから計算） ----
     const attackElement = attackInfo?.attack_element;
     const resistDownSize = attackInfo
-        ? logic.getResistDownEffectSize({ selectBuffKeyMap, buffSettingMap, attackInfo, damageOption, state: reducerState }, attackElement)
+        ? getResistDownEffectSize({ selectBuffKeyMap, buffSettingMap, attackInfo, damageOption, state: reducerState }, attackElement)
         : 0;
     const state = useMemo(() => {
         const resistDown = [0, 0, 0, 0, 0, 0];
@@ -423,23 +426,23 @@ const DamageCalculation = () => {
     let isDamageRate = Number(state.maxDamageRate) !== Number(state.damageRate);
     if (attackInfo) {
         isElement = attackInfo.attack_element;
-        const [physicalResist, elementResist] = logic.getEnemyResist(attackInfo, state);
+        const [physicalResist, elementResist] = getEnemyResist(attackInfo, state);
         isWeak = physicalResist * elementResist > 10000;
     }
     let isDp = Number(state.dpRate[0]) !== 0;
 
     // バフ欄の定義。選択中の部隊は、スタイル構成（selectList/supportList）が変わったときだけ見直す。
     const attackUpBuffs = useMemo(() => {
-        return buffLogic.getAttackUpBuffs(isElement, isWeak, isDamageRate, attackInfo, styleList.selectStyleList);
+        return getAttackUpBuffs(isElement, isWeak, isDamageRate, attackInfo, styleList.selectStyleList);
         // attackInfo は chara_id、selectStyleList はスタイル構成しか使わないため、それぞれの値で判定する
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isElement, isWeak, isDamageRate, attackCharaId, selectList, supportList]);
     const defDownBuffs = useMemo(() => {
-        return buffLogic.getDefenseDownBuffs(isElement, isWeak, isDp, styleList.selectStyleList);
+        return getDefenseDownBuffs(isElement, isWeak, isDp, styleList.selectStyleList);
         // selectStyleList はキャラ構成しか使わないため、selectList で判定する
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isElement, isWeak, isDp, selectList]);
-    const criticalBuffs = useMemo(() => buffLogic.getCriticalBuffs(isElement), [isElement]);
+    const criticalBuffs = useMemo(() => getCriticalBuffs(isElement), [isElement]);
 
     // ---- 設定の更新（イベントハンドラから呼ぶ。参照は変わらない） ----
     const latestRef = useRef(null);
@@ -477,7 +480,7 @@ const DamageCalculation = () => {
         updateBuffEntries(entries => {
             const newEntries = { ...entries };
             [0, 1].forEach(index => {
-                const key = buffLogic.getBuffEntryKey(buffKindKey, index, buffKey);
+                const key = getBuffEntryKey(buffKindKey, index, buffKey);
                 newEntries[key] = { ...newEntries[key], skill_lv: lv };
             });
             return newEntries;
@@ -487,7 +490,7 @@ const DamageCalculation = () => {
     // 「詳細」での強化設定の変更
     const setBuffCollect = useCallback((buffKindKey, index, buffKey, item, value) => {
         updateBuffEntries(entries => {
-            const key = buffLogic.getBuffEntryKey(buffKindKey, index, buffKey);
+            const key = getBuffEntryKey(buffKindKey, index, buffKey);
             const current = entries[key];
             return { ...entries, [key]: { ...current, collect: { ...(current?.collect ?? {}), [item]: value } } };
         });
@@ -525,7 +528,7 @@ const DamageCalculation = () => {
                 buffGroup[buffKindKey].forEach((buffList, index) => {
                     if (!selectBuffKeyMap[buffKindKey] || selectBuffKeyMap[buffKindKey].length <= index) return;
                     buffList.forEach(buff => {
-                        const key = buffLogic.getBuffEntryKey(buffKindKey, index, buff.key);
+                        const key = getBuffEntryKey(buffKindKey, index, buff.key);
                         newEntries[key] = { ...newEntries[key], collect };
                     });
                 });

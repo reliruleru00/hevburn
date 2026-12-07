@@ -7,12 +7,12 @@ import StyleIcon from "components/StyleIcon";
 import ImageSelect from "components/ImageSelect";
 import { getSkillData } from "utils/common";
 import * as common from "utils/common";
-import * as logic from "./logic";
-import * as logicBuff from "./logicBuff.js";
 import { SKILL_ID, STATUS_KBN, COST_TYPE, EFFECT, TACTICS_LIST } from "utils/const";
-import { checkPawapuroExist } from "./logic";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import editIcon from 'assets/img/edit.png';
+import { checkPawapuroExist } from "components/dmgCalc/logic/member";
+import { getBuffKey } from "components/dmgCalc/logic/buffSelection";
+import { getCostVariable } from "components/dmgCalc/logic/abilityEffect";
 
 const CharaStatus = ({ argument }) => {
     const {
@@ -341,7 +341,7 @@ const CharaStatus = ({ argument }) => {
                                     if (kind === "ability") continue;
                                     const skillEffect = common.getBuffIdToEffect(Number(buffId));
                                     if (!skillEffect) continue;
-                                    const buffKindKey = logicBuff.getBuffKey(skillEffect.effect_type, skillEffect.effect_no);
+                                    const buffKindKey = getBuffKey(skillEffect.effect_type, skillEffect.effect_no);
 
                                     if (buffSettingMap[buffKindKey] && buffSettingMap[buffKindKey][key][buffKey]) {
                                         let buffSetting = buffSettingMap[buffKindKey][key][buffKey];
@@ -400,7 +400,7 @@ const CharaStatus = ({ argument }) => {
                                                 memberInfo: style,
                                             };
                                             spCost += Math.floor(
-                                                logic.getCostVariable(argument, handlers)
+                                                getCostVariable(argument, handlers)
                                             );
                                         }
                                     }

@@ -1,7 +1,7 @@
 import { useStyleList } from "components/StyleListProvider";
-import { checkDuplicationChara } from "./logic";
 import icons from 'assets/thumbnail';
 import crossIcon from 'assets/img/cross.png';
+import { checkDuplicationChara } from "components/dmgCalc/logic/member";
 
 const HardLayer = ({ state, dispatch }) => {
 

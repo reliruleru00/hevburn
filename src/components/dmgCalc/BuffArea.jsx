@@ -3,31 +3,30 @@ import ReactModal from "react-modal";
 import {
     BUFF, EFFECT
 } from "utils/const";
-import * as logic from "./logic";
-import * as buffLogic from "./buffLogic.js";
-import * as logicBuff from "./logicBuff.js";
 import BuffField from "./BuffField";
 import AbilityCheckbox from "./AbilityCheckbox";
 import PassiveCheckbox from "./PassiveCheckbox";
 import Resonance from "./Resonance";
 import BuffBulkSetting from "./BuffBulkSetting";
 import BuffDetail from "./BuffDetail";
+import { getBestBuffKeys, getBuffKey, isAloneActivation, isOnlyBuff, isOnlyUse } from "components/dmgCalc/logic/buffSelection";
+import { filteredOrb, isOverlap } from "components/dmgCalc/logic/buffCandidates";
 
 // React.memo の子に渡す空配列。描画のたびに新しい [] を渡すと memo が効かないため共有する（書き換えないこと）
 const EMPTY_LIST = Object.freeze([]);
 
 // 弱点になったときに選び直すバフ（心眼・脆弱）
 const WEAK_BUFF_KEY_LIST = [
-    logicBuff.getBuffKey(EFFECT.GRANT_BUFF, BUFF.MINDEYE),
-    logicBuff.getBuffKey(EFFECT.GRANT_DEBUFF, BUFF.FRAGILE),
-    logicBuff.getBuffKey(EFFECT.GRANT_DEBUFF, BUFF.ETERNAL_FRAGILE),
+    getBuffKey(EFFECT.GRANT_BUFF, BUFF.MINDEYE),
+    getBuffKey(EFFECT.GRANT_DEBUFF, BUFF.FRAGILE),
+    getBuffKey(EFFECT.GRANT_DEBUFF, BUFF.ETERNAL_FRAGILE),
 ];
 // DP が残っているときに選び直すバフ（DP 防御力ダウン）
 const DP_BUFF_KEY_LIST = [
-    logicBuff.getBuffKey(EFFECT.GRANT_DEBUFF, BUFF.DEFENSEDP),
-    logicBuff.getBuffKey(EFFECT.GRANT_DEBUFF, BUFF.ETERNAL_DEFENSEDP),
+    getBuffKey(EFFECT.GRANT_DEBUFF, BUFF.DEFENSEDP),
+    getBuffKey(EFFECT.GRANT_DEBUFF, BUFF.ETERNAL_DEFENSEDP),
 ];
-const FUNNEL_BUFF_KEY = logicBuff.getBuffKey(EFFECT.GRANT_BUFF, BUFF.FUNNEL);
+const FUNNEL_BUFF_KEY = getBuffKey(EFFECT.GRANT_BUFF, BUFF.FUNNEL);
 
 const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList, isWeak, isDp, selectList, tactics, burst, enemyName }) => {
     const {
@@ -43,13 +42,13 @@ const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList
 
     let buffKeyList = {};
     attackUpBuffs.forEach(buff => {
-        buffKeyList[logicBuff.getBuffKey(buff.effect, buff.kind)] = [];
+        buffKeyList[getBuffKey(buff.effect, buff.kind)] = [];
     });
     defDownBuffs.forEach(buff => {
-        buffKeyList[logicBuff.getBuffKey(buff.effect, buff.kind)] = [];
+        buffKeyList[getBuffKey(buff.effect, buff.kind)] = [];
     });
     criticalBuffs.forEach(buff => {
-        buffKeyList[logicBuff.getBuffKey(buff.effect, buff.kind)] = [];
+        buffKeyList[getBuffKey(buff.effect, buff.kind)] = [];
     });
 
     // スキルレベル変更（1個目・2個目の両方に反映する）
@@ -78,21 +77,21 @@ const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList
 
     // 指定したバフの中から最良の組み合わせを選ぶ
     const getBestKeys = (buffKey, buffItemList) => {
-        const overlap = buffLogic.isOverlap(attackUpBuffs, defDownBuffs, criticalBuffs, buffKey);
-        return logicBuff.getBestBuffKeys(buffKey, buffItemList, buffSettingMap, overlap);
+        const overlap = isOverlap(attackUpBuffs, defDownBuffs, criticalBuffs, buffKey);
+        return getBestBuffKeys(buffKey, buffItemList, buffSettingMap, overlap);
     }
 
     // 種別の全候補から最良の組み合わせを選ぶ
     const getBestKeysOfKind = (buffKey) => {
         let kindBuffList = buffGroup[buffKey] ? buffGroup[buffKey][0] : [];
-        kindBuffList = logic.filteredOrb(kindBuffList, false);
+        kindBuffList = filteredOrb(kindBuffList, false);
 
         const buffItemList = [
             ...kindBuffList.filter(buffInfo =>
-                !logicBuff.isOnlyUse(attackInfo, buffInfo)
+                !isOnlyUse(attackInfo, buffInfo)
             ),
             ...kindBuffList.filter(buffInfo =>
-                !(logicBuff.isAloneActivation(buffInfo) || logicBuff.isOnlyBuff(attackInfo, buffInfo) || logicBuff.isOnlyUse(attackInfo, buffInfo))
+                !(isAloneActivation(buffInfo) || isOnlyBuff(attackInfo, buffInfo) || isOnlyUse(attackInfo, buffInfo))
             ),
         ];
         return getBestKeys(buffKey, buffItemList);
@@ -224,7 +223,7 @@ const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList
                             </td>
                         </tr>
                         {attackUpBuffs.map((buffDef, index) => {
-                            const buffKey = `${logicBuff.getBuffKey(buffDef.effect, buffDef.kind)}`
+                            const buffKey = `${getBuffKey(buffDef.effect, buffDef.kind)}`
                             const totalRowCount = attackUpBuffs.reduce((sum, buff) => {
                                 return sum + (buff.overlap ? 2 : 1);
                             }, 0);
@@ -250,7 +249,7 @@ const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList
                             </td>
                         </tr>
                         {defDownBuffs.map((buffDef, index) => {
-                            const buffKey = `${logicBuff.getBuffKey(buffDef.effect, buffDef.kind)}`
+                            const buffKey = `${getBuffKey(buffDef.effect, buffDef.kind)}`
                             const totalRowCount = defDownBuffs.reduce((sum, buff) => {
                                 return sum + (buff.overlap ? 2 : 1);
                             }, 0);
@@ -276,7 +275,7 @@ const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList
                             </td>
                         </tr>
                         {criticalBuffs.map((buffDef, index) => {
-                            const buffKey = `${logicBuff.getBuffKey(buffDef.effect, buffDef.kind)}`
+                            const buffKey = `${getBuffKey(buffDef.effect, buffDef.kind)}`
                             return (
                                 <BuffField key={buffKey}
                                     index={index}

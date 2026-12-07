@@ -4,11 +4,14 @@ import { useStyleList } from "components/StyleListProvider";
 import skillAttack from "data/skillAttack";
 import * as common from "utils/common";
 import { SKILL_ID, ATTRIBUTE, STATUS_KBN, JEWEL_TYPE, JEWEL_EXPLAIN, COST_TYPE, KIND } from 'utils/const';
-import { getCharaIdToMember, getApplyGradient } from "./logic";
-import * as logic from "./logic";
 import attribute from 'assets/attribute';
 import { AttackLineChart } from "./SimpleLineChart";
 import { useDamageState } from "./DamageStateContext";
+import { getCharaIdToMember } from "components/dmgCalc/logic/member";
+import { getApplyGradient } from "utils/display";
+import { getStatAllUp, getStatus } from "components/dmgCalc/logic/status";
+import { getSkillPower } from "components/dmgCalc/logic/damage";
+import { getCostVariable } from "components/dmgCalc/logic/abilityEffect";
 
 const TYPE_PHYSICAL = ["none", "slash", "stab", "strike"];
 const TYPE_ELEMENT = ["none", "fire", "ice", "thunder", "light", "dark"];
@@ -255,18 +258,18 @@ const AttackDetail = ({ argument: argumentWithoutState, attackInfo, setAttackInf
         collect: attackInfo.collect,
         attackInfo, skillInfo, memberInfo,
     };
-    let statUp = logic.getStatAllUp(argument, handlers);
+    let statUp = getStatAllUp(argument, handlers);
     let enemyStatDown = 0;
     if (attackInfo.collect?.statDown) {
         enemyStatDown = Number(attackInfo.collect.statDown);
     }
 
     let criticalStatDown = Math.max(enemyStatDown, 50);
-    let skillPower = logic.getSkillPower(argument, handlers, attackInfo, selectAttackSkillLv, statUp, state, enemyInfo, enemyStatDown);
-    let criticalPower = logic.getSkillPower(argument, handlers, attackInfo, selectAttackSkillLv, statUp, state, enemyInfo, criticalStatDown);
+    let skillPower = getSkillPower(argument, handlers, attackInfo, selectAttackSkillLv, statUp, state, enemyInfo, enemyStatDown);
+    let criticalPower = getSkillPower(argument, handlers, attackInfo, selectAttackSkillLv, statUp, state, enemyInfo, criticalStatDown);
 
     let enemyStat = Number(enemyInfo.enemy_stat) + (state.correction.stat_up || 0);
-    let status = logic.getStatus(argument, handlers, attackInfo, statUp);
+    let status = getStatus(argument, handlers, attackInfo, statUp);
 
     const jpnName = ["", "力", "器用さ", "体力", "精神", "知性", "運"];
     // 宝珠レベル
@@ -278,7 +281,7 @@ const AttackDetail = ({ argument: argumentWithoutState, attackInfo, setAttackInf
     // 消費SP
     let spCost = 0;
     if (skillInfo.cost_type === COST_TYPE.SP) {
-        spCost = logic.getCostVariable(argument, handlers);
+        spCost = getCostVariable(argument, handlers);
     }
     return (
         <div className="modal text-left mx-auto p-6">

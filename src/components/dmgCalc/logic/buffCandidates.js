@@ -1,13 +1,68 @@
-import {
-    BUFF, EFFECT, RANGE, ROLE
-    , CHARA_ID, STYLE_ID, SKILL_EFFECT_ID, ABILITY_ID
-} from "utils/const";
+// バフ欄の定義と、バフ・アビリティ・パッシブ・共鳴の候補の生成
+import { BUFF, RANGE, CHARA_ID, EFFECT, STYLE_ID, ABILITY_ID, ROLE, SKILL_EFFECT_ID } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";
-import * as logic from "./logic";
-import * as logicBuff from "./logicBuff.js";
 import skillList from "data/skillList";
 import skillEffect from "data/skillEffect";
+import { TROOP_KBN } from "components/dmgCalc/const";
+import { checkDuplicationChara, isElementInclude, getCharaIdToMember } from "components/dmgCalc/logic/member";
+import { getBuffKey } from "components/dmgCalc/logic/buffSelection";
+
+// バフの絞り込み
+export const filteredBuffList = (effectList, attackInfo) => {
+    if (!attackInfo) return [];
+    const ELEMENT_KIND = [
+        BUFF.ELEMENT_ATTACKUP,
+        BUFF.ELEMENT_DEFENSEDOWN,
+        BUFF.ELEMENT_ETERNAL_DEFENSEDOWN,
+        BUFF.ELEMENT_CRITICALRATEUP,
+        BUFF.ELEMENT_CRITICALDAMAGEUP,
+        BUFF.ETERNAL_RESISTDOWN,
+        BUFF.RESISTDOWN
+    ]
+    const OTHER_ONLY_AREA = [
+        RANGE.ALLY_BACK,
+        RANGE.SELF_OTHER,
+        RANGE.FRONT_OTHER,
+        RANGE.OTHER_UNIT,
+    ]
+    return effectList.filter(effect => {
+        switch (effect.effect_type) {
+            case constants.EFFECT.FIELD_DEPLOYMENT:
+                if (effect.element !== 0 && effect.element !== attackInfo.attack_element) {
+                    return false;
+                }
+                break;
+            case constants.EFFECT.GRANT_BUFF:
+            case constants.EFFECT.GRANT_DEBUFF:
+                if (ELEMENT_KIND.includes(effect.effect_no) && attackInfo.attack_element !== effect.element) {
+                    return false;
+                }
+                if (effect.range_area === RANGE.SELF && effect.use_chara_id !== attackInfo.chara_id) {
+                    return false;
+                }
+                // 自分に使用出来ない攻撃バフ
+                if (OTHER_ONLY_AREA.includes(effect.range_area) && effect.use_chara_id === attackInfo.chara_id) {
+                    return false;
+                }
+                break;
+            default:
+                break;
+        }
+        return true;
+    });
+}
+
+// オーブ絞り込み
+export const filteredOrb = (buffList, isOrb) => {
+    return buffList.filter(buff => {
+        if (!isOrb && buff.skill_id > 9000) {
+            // オーブスキル
+            return false;
+        }
+        return true;
+    });
+}
 
 const TARGET_KIND = [
     EFFECT.ATTACKUP, // 攻撃力アップ
@@ -30,6 +85,7 @@ const TARGET_KIND = [
     EFFECT.STATUSUP_VALUE_LUK, // 能力上昇(LUK)
     EFFECT.HP_SPECIAL_EFFECT, // HP特効
 ];
+
 const SUB_TARGET_KIND = [
     EFFECT.FIELD_DEPLOYMENT, // フィールド展開
     EFFECT.STATUSUP_ALL_VALUE, // 能力固定上昇
@@ -149,6 +205,7 @@ export const getDefenseDownBuffs = function (isElement, isWeak, isDp, selectStyl
     ];
 
 }
+
 export const getCriticalBuffs = function (isElement) {
     return [
         { name: "CRT率UP", effect: EFFECT.GRANT_BUFF, kind: BUFF.CRITICALRATEUP, overlap: true },
@@ -160,7 +217,6 @@ export const getCriticalBuffs = function (isElement) {
     ]
 }
 
-
 // バフ、アビリティ、パッシブ作成
 export function generateBuffAbilityPassiveLists(styleList, attackInfo, tactics, burst) {
     // 2個目の選択欄を持つ種別か。overlap は種別ごとに決まっているので、欄の表示条件（弱点・DP など）をすべて満たした一覧で判定する
@@ -171,18 +227,18 @@ export function generateBuffAbilityPassiveLists(styleList, attackInfo, tactics, 
     const abilityList = [];
     const passiveList = [];
     addBuffAbilityPassiveLists(
-        styleList, styleList.selectStyleList, attackInfo, buffList, abilityList, passiveList, logic.TROOP_KBN.MAIN, tactics, burst
+        styleList, styleList.selectStyleList, attackInfo, buffList, abilityList, passiveList, TROOP_KBN.MAIN, tactics, burst
     )
 
     addBuffAbilityPassiveLists(
-        styleList, styleList.subStyleList, attackInfo, buffList, abilityList, passiveList, logic.TROOP_KBN.SUB, tactics, burst
+        styleList, styleList.subStyleList, attackInfo, buffList, abilityList, passiveList, TROOP_KBN.SUB, tactics, burst
     )
 
-    let filteredBuff = logic.filteredBuffList(buffList, attackInfo)
+    let filteredBuff = filteredBuffList(buffList, attackInfo)
 
     // グループ化
     const buffGroup = filteredBuff.reduce((acc, buff) => {
-        const key = logicBuff.getBuffKey(buff.effect_type, buff.effect_no);
+        const key = getBuffKey(buff.effect_type, buff.effect_no);
         if (!acc[key]) {
             acc[key] = [[], []];
         }
@@ -223,11 +279,11 @@ export function generateResonanceList(styleList) {
 // バフ、アビリティ、パッシブ追加
 export function addBuffAbilityPassiveLists(styleList, targetStyleList, attackInfo, buffList, abilityList, passiveList, troopKbn, tactics, burst) {
     let attackCharaId = attackInfo?.chara_id;
-    let attackMemberInfo = logic.getCharaIdToMember(styleList, attackCharaId);
+    let attackMemberInfo = getCharaIdToMember(styleList, attackCharaId);
 
     targetStyleList
         .filter(memberInfo => memberInfo)
-        .filter(memberInfo => !(troopKbn === logic.TROOP_KBN.SUB && logic.checkDuplicationChara(styleList.selectStyleList, memberInfo?.styleInfo.chara_id)))
+        .filter(memberInfo => !(troopKbn === TROOP_KBN.SUB && checkDuplicationChara(styleList.selectStyleList, memberInfo?.styleInfo.chara_id)))
         .forEach(memberInfo => {
             const charaId = memberInfo.styleInfo.chara_id;
             const styleId = memberInfo.styleInfo.style_id;
@@ -254,11 +310,11 @@ export function addBuffAbilityPassiveLists(styleList, targetStyleList, attackInf
                         break;
                 }
                 // サブ部隊
-                if (troopKbn === logic.TROOP_KBN.SUB) {
+                if (troopKbn === TROOP_KBN.SUB) {
                     return buff.effect_type === constants.EFFECT.GRANT_DEBUFF
                 }
                 if (attackMemberInfo) {
-                    if (!logic.isElementInclude(attackMemberInfo.styleInfo, buff.target_element)) return false;
+                    if (!isElementInclude(attackMemberInfo.styleInfo, buff.target_element)) return false;
                 }
                 return true;
             });
@@ -291,14 +347,14 @@ export function addBuffAbilityPassiveLists(styleList, targetStyleList, attackInf
             const abilityPassiveCommon = (info, id, name, funcEffectList, attackInfo) => {
                 if (info.element && info.element !== attackInfo.attack_element) return false;
                 if (info.physical && info.physical !== attackInfo.attack_physical) return false;
-                if (attackMemberInfo && !logic.isElementInclude(attackMemberInfo.styleInfo, info.target_element)) return false;
+                if (attackMemberInfo && !isElementInclude(attackMemberInfo.styleInfo, info.target_element)) return false;
 
                 let ret = false;
                 const effectList = funcEffectList(id);
                 for (const effect of effectList) {
                     if (!TARGET_KIND.includes(effect.effect_type)) continue;
 
-                    if (troopKbn === logic.TROOP_KBN.SUB) {
+                    if (troopKbn === TROOP_KBN.SUB) {
                         // 他部隊のアビリティは一部のみ許可
                         if (!SUB_TARGET_KIND.includes(effect.effect_type)) {
                             continue;
@@ -422,7 +478,7 @@ export function addBuffAbilityPassiveLists(styleList, targetStyleList, attackInf
                     for (const resonanceEffect of resonanceEffectList) {
                         switch (resonanceEffect.effect_type) {
                             case EFFECT.GRANT_BUFF: // バフ付与
-                                // 共鳴は本人のみに効く。以前は logic.resonaceLoop がマスタ行に range_area を書き込んでいたため、
+                                // 共鳴は本人のみに効く。以前は resonaceLoop がマスタ行に range_area を書き込んでいたため、
                                 // それと同じ結果になるよう明示的に付ける（filteredBuffList で攻撃者本人以外は除外される）
                                 addBuffAbility("ability", 0, resonanceInfo.resonance_name, EFFECT.GRANT_BUFF, resonanceEffect.effect_no,
                                     { ...resonanceEffect, range_area: RANGE.SELF });
@@ -437,150 +493,16 @@ export function addBuffAbilityPassiveLists(styleList, targetStyleList, attackInf
 }
 
 export const isOverlap = (attackUpBuffs, defDownBuffs, criticalBuffs, key) => {
-    const match1 = attackUpBuffs.find(item => logicBuff.getBuffKey(item.effect, item.kind) === key);
-    const match2 = defDownBuffs.find(item => logicBuff.getBuffKey(item.effect, item.kind) === key);
-    const match3 = criticalBuffs.find(item => logicBuff.getBuffKey(item.effect, item.kind) === key);
+    const match1 = attackUpBuffs.find(item => getBuffKey(item.effect, item.kind) === key);
+    const match2 = defDownBuffs.find(item => getBuffKey(item.effect, item.kind) === key);
+    const match3 = criticalBuffs.find(item => getBuffKey(item.effect, item.kind) === key);
     return match1?.overlap || match2?.overlap || match3?.overlap;
 }
 
 export const isExistBuff = (attackUpBuffs, defDownBuffs, criticalBuffs, key) => {
     return (
-        attackUpBuffs.some(item => logicBuff.getBuffKey(item.effect, item.kind) === key) ||
-        defDownBuffs.some(item => logicBuff.getBuffKey(item.effect, item.kind) === key) ||
-        criticalBuffs.some(item => logicBuff.getBuffKey(item.effect, item.kind) === key)
+        attackUpBuffs.some(item => getBuffKey(item.effect, item.kind) === key) ||
+        defDownBuffs.some(item => getBuffKey(item.effect, item.kind) === key) ||
+        criticalBuffs.some(item => getBuffKey(item.effect, item.kind) === key)
     );
-};
-
-// バフ設定マップ（バフ種別キー → [1個目, 2個目] → バフキー → 設定）の各設定を
-// updater で作り直した新しいマップを返す。元のマップと設定オブジェクトは書き換えない。
-// updater(setting, buffKindKey, index, buffKey) が undefined を返した設定はそのまま残す。
-// バフ設定の変更分（buffOverrides.entries）のキー
-export const getBuffEntryKey = (buffKindKey, index, buffKey) => `${buffKindKey}|${index}|${buffKey}`;
-
-// バフ設定マップ（バフ種別キー → [1個目, 2個目] → バフキー → 設定）を候補から作る。
-// 設定は既定値（skill_lv = max_lv）に利用者の変更分（entries）を重ね、calcEffectSize を計算して持たせる。
-// prevMap（前回の結果）と値が同じ設定・内側のマップ・種別ごとの配列は前回の参照を使い回す（React.memo の子が再描画されないように）。
-export const buildBuffSettingMap = (buffGroup, entries, calcEffectSize, prevMap) => {
-    let mapChanged = !prevMap || Object.keys(prevMap).length !== Object.keys(buffGroup).length;
-    const newMap = {};
-    Object.keys(buffGroup).forEach(buffKindKey => {
-        const prevKind = prevMap?.[buffKindKey];
-        let kindChanged = !prevKind || prevKind.length !== buffGroup[buffKindKey].length;
-        const newKind = buffGroup[buffKindKey].map((buffList, index) => {
-            const prevInner = prevKind?.[index];
-            let innerChanged = !prevInner;
-            const newInner = {};
-            buffList.forEach(buff => {
-                const entry = entries[getBuffEntryKey(buffKindKey, index, buff.key)];
-                const setting = {
-                    effect_id: buff.effect_id,
-                    skill_lv: entry?.skill_lv ?? buff.max_lv,
-                    buffInfo: buff,
-                    troopKbn: buff.troopKbn,
-                };
-                if (entry?.collect !== undefined) {
-                    setting.collect = entry.collect;
-                }
-                setting.calcEffectSize = calcEffectSize(setting);
-                const prev = prevInner?.[buff.key];
-                if (prev && prev.buffInfo === setting.buffInfo && prev.skill_lv === setting.skill_lv
-                    && prev.collect === setting.collect && prev.calcEffectSize === setting.calcEffectSize) {
-                    newInner[buff.key] = prev;
-                } else {
-                    newInner[buff.key] = setting;
-                    innerChanged = true;
-                }
-            });
-            if (!innerChanged && Object.keys(newInner).length === Object.keys(prevInner).length) {
-                return prevInner;
-            }
-            kindChanged = true;
-            return newInner;
-        });
-        newMap[buffKindKey] = kindChanged ? newKind : prevKind;
-        if (kindChanged) mapChanged = true;
-    });
-    return mapChanged ? newMap : prevMap;
-};
-
-// アビリティ設定の既定値を作る（チェック状態と、チェックできるか）
-export const createAbilitySettingMap = (abilityList, styleList, attackCharaId) => {
-    const settingMap = {};
-    abilityList.forEach(ability => {
-        const key = `${ability.ability_id}-${ability.chara_id}`
-        let checked = true;
-        const abilityEffectList = common.getAbilityEffectList(ability.ability_id);
-        let disabled = abilityEffectList.some(effect => !effect.conditions);
-        let limitBorder = ability.limit_border;
-        let memberInfo = logic.getCharaIdToMember(styleList, ability.chara_id);
-        let limitCount = memberInfo.limitCount;
-        switch (abilityEffectList[0].range_area) {
-            case RANGE.SELF:	// 自分
-                disabled = limitCount < limitBorder || (ability.chara_id === attackCharaId && disabled);
-                checked = limitCount >= limitBorder && ability.chara_id === attackCharaId;
-                break
-            case RANGE.ALLY_FRONT:	// 味方前衛
-            case RANGE.ALLY_BACK:	// 味方後衛
-                // 前衛または後衛かつ、本人以外
-                if (((ability.activation_place === 1 || ability.activation_place === 2) && !ability.chara_id !== attackCharaId) || !disabled) {
-                    disabled = false;
-                } else {
-                    disabled = true;
-                }
-                checked = limitCount >= limitBorder && ability.chara_id === attackCharaId;
-                break
-            case RANGE.ALLY_ALL:	// 味方全体
-            case RANGE.ENEMY_ALL:	// 敵全体
-            case RANGE.OTHER:	    // その他
-                // 前衛または後衛かつ、本人以外
-                if (((ability.activation_place === 1 || ability.activation_place === 2) && ability.chara_id !== attackCharaId) || !disabled) {
-                    disabled = false;
-                } else {
-                    disabled = true;
-                }
-                if (limitCount < limitBorder) {
-                    disabled = true;
-                    checked = false;
-                }
-                break;
-            default:
-                break;
-        }
-        settingMap[key] = {
-            key: key,
-            ability_id: ability.ability_id,
-            chara_id: ability.chara_id,
-            checked: checked,
-            disabled: disabled,
-            name: ability.chara_name,
-        }
-    });
-    return settingMap;
-};
-
-// パッシブ設定の既定値を作る（すべてチェック）
-export const createPassiveSettingMap = (passiveList) => {
-    const settingMap = {};
-    passiveList.forEach(passive => {
-        settingMap[passive.key] = {
-            key: passive.key,
-            skill_id: passive.skill_id,
-            chara_id: passive.chara_id,
-            name: passive.chara_name,
-            troopKbn: passive.troopKbn,
-            checked: true,
-        }
-    });
-    return settingMap;
-};
-
-// 既定値に利用者のチェック変更（key → checked）を重ねた新しいマップを返す。既定値は書き換えない
-export const applyChecked = (defaults, checkedMap) => {
-    const keys = Object.keys(checkedMap).filter(key => defaults[key]);
-    if (keys.length === 0) return defaults;
-    const settingMap = { ...defaults };
-    keys.forEach(key => {
-        settingMap[key] = { ...defaults[key], checked: checkedMap[key] };
-    });
-    return settingMap;
 };

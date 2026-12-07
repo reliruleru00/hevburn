@@ -1,8 +1,8 @@
 import React from 'react';
-import { isAloneActivation } from "./logicBuff";
 import { BUFF } from "utils/const";
 import BuffSelect from "./BuffSelect";
 import { getBuffIdToEffect } from "utils/common";
+import { isAloneActivation } from "components/dmgCalc/logic/buffSelection";
 
 const BuffField = ({ buffKey, index, rowSpan, buffDef, attackInfo,
     buffInnerList, buffSettingMap, handleChangeSkillLv, selectedKey, handleSelectChange, openModal }) => {

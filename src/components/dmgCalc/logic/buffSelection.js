@@ -1,7 +1,5 @@
-import {
-    BUFF, CONDITIONS
-    , ALONE_ACTIVATION_BUFF_NO
-} from "utils/const";
+// バフキーと、バフの使用条件の判定、最適バフの選択
+import { BUFF, CONDITIONS, ALONE_ACTIVATION_BUFF_NO } from "utils/const";
 
 export const ATTACK_BUFF_LIST = [
     BUFF.ATTACKUP, BUFF.ELEMENT_ATTACKUP, BUFF.MINDEYE, BUFF.FUNNEL, BUFF.DAMAGERATEUP,

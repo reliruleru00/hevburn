@@ -27,4 +27,4 @@ const PassiveCheckbox = ({ passiveList, passiveSettingMap, handlePassiveChange }
     );
 };
 
-export default PassiveCheckbox;
+export default React.memo(PassiveCheckbox);

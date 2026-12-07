@@ -1,4 +1,4 @@
-import React, { createContext, useState, useEffect, useContext, useRef, useCallback } from "react";
+import React, { createContext, useState, useEffect, useContext, useRef, useCallback, useMemo } from "react";
 import { getStyleData, styleIdToTactics } from "utils/common";
 
 const statusKbn = ["", "str", "dex", "con", "mnd", "int", "luk"];
@@ -171,7 +171,7 @@ const StyleListProvider = ({ children }) => {
     pendingSaveIndexesRef.current.add(index);
   }, []);
 
-  const loadTroops = (troops, setTactics) => {
+  const loadTroops = useCallback((troops, setTactics) => {
     const updatedList = loadTroopsList(troops, setTactics);
     setStyleList((prev) => ({
       ...prev,
@@ -181,55 +181,52 @@ const StyleListProvider = ({ children }) => {
       troopsName: localStorage.getItem(`troops_${troops}_name`),
       subTroops: "-1",
     }));
-  };
+  }, []);
 
-  const loadSubTroops = (subTroops) => {
+  const loadSubTroops = useCallback((subTroops) => {
     const updatedList = loadTroopsList(subTroops);
     setStyleList((prev) => ({ ...prev, subStyleList: updatedList, subTroops }));
-  };
+  }, []);
 
-  const setMember = (index, style_id) => {
+  // setStyleMember は localStorage に書き込むため、更新関数の中では呼ばずに閉包の styleList を使う
+  const setMember = useCallback((index, style_id) => {
     const updatedList = [...styleList.selectStyleList];
     setStyleMember(updatedList, styleList.selectTroops, index, style_id);
     setStyleList({ ...styleList, selectStyleList: updatedList });
-  };
+  }, [styleList]);
 
-  const removeMember = (index) => {
+  const removeMember = useCallback((index) => {
     setStyleList((prev) => {
       const updatedList = [...prev.selectStyleList];
       removeStyleMember(updatedList, index);
       return { ...prev, selectStyleList: updatedList };
     });
-  };
+  }, []);
 
-  const loadMember = (styleId) => {
-    return loadStyle(styleId);
-  };
-
-  const setStyle = (style, index) => {
+  const setStyle = useCallback((style, index) => {
     setStyleList((prev) => {
       const updatedList = [...prev.selectStyleList];
       updatedList[index] = style;
       return { ...prev, selectStyleList: updatedList };
     });
-  };
+  }, []);
+
+  const value = useMemo(() => ({
+    styleList,
+    setStyleList,
+    loadTroops,
+    loadSubTroops,
+    setMember,
+    removeMember,
+    loadMember: loadStyle,
+    saveStyle,
+    loadStyle,
+    setStyle,
+    setLastUpdatedIndex,
+  }), [styleList, loadTroops, loadSubTroops, setMember, removeMember, setStyle, setLastUpdatedIndex]);
 
   return (
-    <StyleListContext.Provider
-      value={{
-        styleList,
-        setStyleList,
-        loadTroops,
-        loadSubTroops,
-        setMember,
-        removeMember,
-        loadMember,
-        saveStyle,
-        loadStyle,
-        setStyle,
-        setLastUpdatedIndex,
-      }}
-    >
+    <StyleListContext.Provider value={value}>
       {children}
     </StyleListContext.Provider>
   );

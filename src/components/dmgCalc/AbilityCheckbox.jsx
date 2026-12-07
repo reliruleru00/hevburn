@@ -78,4 +78,4 @@ const AbilityCheckbox = ({ attackInfo, abilityList, abilitySettingMap, handleAbi
     );
 };
 
-export default AbilityCheckbox;
+export default React.memo(AbilityCheckbox);

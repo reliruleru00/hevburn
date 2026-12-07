@@ -372,10 +372,6 @@ const DamageCalculation = () => {
     }
     let isDp = Number(state.dpRate[0]) !== 0;
 
-    const attackUpBuffs = buffLogic.getAttackUpBuffs(isElement, isWeak, isDamageRate, attackInfo, styleList.selectStyleList);
-    const defDownBuffs = buffLogic.getDefenseDownBuffs(isElement, isWeak, isDp, styleList.selectStyleList);
-    const criticalBuffs = buffLogic.getCriticalBuffs(isElement);
-
     let attackCharaId = attackInfo?.chara_id;
     let selectList = styleList.selectStyleList.concat(styleList.subStyleList).map(style => {
         return style?.styleInfo.style_id + style?.exclusionSkillList.map(skill => skill).join(',');
@@ -392,15 +388,31 @@ const DamageCalculation = () => {
         return `${styleId},${limitCount}`;
     }).join(',');
 
+    // バフ欄の定義。選択中の部隊は、スタイル構成（selectList/supportList）が変わったときだけ見直す。
+    // ステータス入力などで styleList が変わるたびに作り直すと、下の buffGroup が作り直されてバフ設定が初期化されるため。
+    const attackUpBuffs = useMemo(() => {
+        return buffLogic.getAttackUpBuffs(isElement, isWeak, isDamageRate, attackInfo, styleList.selectStyleList);
+        // attackInfo は chara_id、selectStyleList はスタイル構成しか使わないため、それぞれの値で判定する
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isElement, isWeak, isDamageRate, attackCharaId, selectList, supportList]);
+    const defDownBuffs = useMemo(() => {
+        return buffLogic.getDefenseDownBuffs(isElement, isWeak, isDp, styleList.selectStyleList);
+        // selectStyleList はキャラ構成しか使わないため、selectList で判定する
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isElement, isWeak, isDp, selectList]);
+    const criticalBuffs = useMemo(() => buffLogic.getCriticalBuffs(isElement), [isElement]);
+
+    // attackUpBuffs/criticalBuffs は deps に入れない（破壊率の変更などでバフ設定が初期化されないようにするため。従来どおり）
     const { buffGroup, abilityList, passiveList } = useMemo(() => {
         return buffLogic.generateBuffAbilityPassiveLists(styleList, attackInfo, attackUpBuffs, defDownBuffs, criticalBuffs, tactics, burst);
-    }, [attackInfo?.attack_id, attackInfo?.servantCount, limitList, selectList, isWeak, JSON.stringify(defDownBuffs), tactics, burst]);
+    }, [attackInfo?.attack_id, attackInfo?.servantCount, limitList, selectList, isWeak, defDownBuffs, tactics, burst]);
 
     const resonanceList = useMemo(() => {
         return buffLogic.generateResonanceList(styleList);
     }, [attackInfo?.attack_id, selectList, supportList]);
 
-    const argument = {
+    // setter と dispatch は参照が変わらないので、値が変わったときだけ作り直される
+    const argument = useMemo(() => ({
         styleList, state, dispatch, otherSetting, setOtherSetting, tactics, setTactics, burst, setBurst,
         attackInfo, setAttackInfo,
         selectAttackSkillLv, setSelectAttackSkillLv,
@@ -410,9 +422,11 @@ const DamageCalculation = () => {
         passiveSettingMap, setPassiveSettingMap,
         damageOption, setDamageOption,
         resonanceList, attackUpBuffs, defDownBuffs, criticalBuffs,
-    };
+    }), [styleList, state, otherSetting, tactics, burst, attackInfo, selectAttackSkillLv, selectBuffKeyMap,
+        buffSettingMap, abilitySettingMap, passiveSettingMap, damageOption, resonanceList,
+        attackUpBuffs, defDownBuffs, criticalBuffs]);
 
-    let damageResult = getDamageResult(argument, selectAttackSkillLv);
+    const damageResult = useMemo(() => getDamageResult(argument, selectAttackSkillLv), [argument, selectAttackSkillLv]);
 
     React.useEffect(() => {
         dispatch({ type: "SET_ENEMY", enemyInfo: state.enemyInfo, tactics, burst });

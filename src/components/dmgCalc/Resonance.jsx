@@ -26,4 +26,4 @@ const Resonance = ({ resonanceList }) => {
     );
 };
 
-export default Resonance;
+export default React.memo(Resonance);

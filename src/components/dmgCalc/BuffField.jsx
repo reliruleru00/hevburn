@@ -75,4 +75,5 @@ const BuffField = ({ buffKey, index, rowSpan, buffDef, attackInfo,
     )
 }
 
-export default BuffField;
+// props は BuffArea 側で参照が安定するようにしてある（ハンドラは useCallback、空配列は共有定数）
+export default React.memo(BuffField);

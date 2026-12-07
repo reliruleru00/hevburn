@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
 import ReactModal from "react-modal";
 import { useStyleList } from "components/StyleListProvider";
 import {
@@ -14,6 +14,9 @@ import PassiveCheckbox from "./PassiveCheckbox";
 import Resonance from "./Resonance";
 import BuffBulkSetting from "./BuffBulkSetting";
 import BuffDetail from "./BuffDetail";
+
+// React.memo の子に渡す空配列。描画のたびに新しい [] を渡すと memo が効かないため共有する（書き換えないこと）
+const EMPTY_LIST = Object.freeze([]);
 
 const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList, resonanceList, isWeak, isDp, selectList, tactics, burst }) => {
     const {
@@ -149,7 +152,10 @@ const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList
         const updateMap = buffLogic.mapBuffSettings(refBuffSettingMap.current, (buffSetting) => {
             const buff = buffSetting.buffInfo;
             const memberInfo = logic.getCharaIdToMember(styleList, buff.use_chara_id);
-            return { ...buffSetting, calcEffectSize: logic.getEffectSize(argument, buff, buffSetting, memberInfo) };
+            const calcEffectSize = logic.getEffectSize(argument, buff, buffSetting, memberInfo);
+            // 値が変わらない設定は差し替えない（全件同じなら setState が同値になり再描画されない）
+            if (calcEffectSize === buffSetting.calcEffectSize) return undefined;
+            return { ...buffSetting, calcEffectSize };
         });
 
         setBuffSettingMap(updateMap);
@@ -157,9 +163,17 @@ const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList
     }, [styleList, state.enemyInfo, state.hard.tearsOfDreams, abilitySettingMap, passiveSettingMap, passiveList, resonanceList, 
         damageOption.attackUpEffectUp, damageOption.defenseDownEffectUp, tactics, burst]);
 
+    // React.memo の子に渡すハンドラを参照の変わらない関数にするため、最新の値を ref で参照する
+    const latestRef = useRef(null);
+    useLayoutEffect(() => {
+        latestRef.current = { buffGroup, styleList, argument };
+    });
+
     // スキルレベル変更
     // 1個目・2個目の両方の設定に同じスキルレベルを反映する
-    const handleChangeSkillLv = (buffKindKey, buffKey, lv, index) => {
+    const handleChangeSkillLv = useCallback((buffKindKey, buffKey, lv, index) => {
+        const { buffGroup, styleList, argument } = latestRef.current;
+        const buffSettingMap = argument.buffSettingMap;
         const buff = buffGroup[buffKindKey][index].filter(buff => buff.key === buffKey)[0];
         const memberInfo = logic.getCharaIdToMember(styleList, buff.use_chara_id);
         const updateMap = {
@@ -174,21 +188,21 @@ const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList
         };
         refBuffSettingMap.current = updateMap;
         setBuffSettingMap(updateMap);
-    };
+    }, [setBuffSettingMap]);
 
-    const handleSelectChange = (buffKey, newSelect) => {
+    const handleSelectChange = useCallback((buffKey, newSelect) => {
         setSelectBuffKeyMap(prev => ({ ...prev, [buffKey]: newSelect }));
-    };
+    }, [setSelectBuffKeyMap]);
 
-    const handleAbilityChange = (e, key) => {
+    const handleAbilityChange = useCallback((e, key) => {
         const checked = e.target.checked;
         setAbilitySettingMap(prev => ({ ...prev, [key]: { ...prev[key], checked } }));
-    };
+    }, [setAbilitySettingMap]);
 
-    const handlePassiveChange = (e, key) => {
+    const handlePassiveChange = useCallback((e, key) => {
         const checked = e.target.checked;
         setPassiveSettingMap(prev => ({ ...prev, [key]: { ...prev[key], checked } }));
-    };
+    }, [setPassiveSettingMap]);
 
     // 全て外す
     const selectNoneBuff = () => {
@@ -347,8 +361,8 @@ const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList
         buffInfo: {},
         index: 0,
     });
-    const openModal = (mode, buffInfo, index) =>
-        setModal({ isOpen: true, mode: mode, buffInfo: buffInfo, index: index });
+    const openModal = useCallback((mode, buffInfo, index) =>
+        setModal({ isOpen: true, mode: mode, buffInfo: buffInfo, index: index }), []);
     const closeModal = () => setModal({ isOpen: false, mode: "" });
 
     return (
@@ -402,10 +416,10 @@ const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList
                                     rowSpan={totalRowCount}
                                     buffKey={buffKey}
                                     attackInfo={attackInfo}
-                                    buffInnerList={buffGroup[buffKey] || []}
-                                    buffSettingMap={buffSettingMap[buffKey] || []}
+                                    buffInnerList={buffGroup[buffKey] || EMPTY_LIST}
+                                    buffSettingMap={buffSettingMap[buffKey] || EMPTY_LIST}
                                     handleChangeSkillLv={handleChangeSkillLv}
-                                    selectedKey={selectBuffKeyMap[buffKey] || []}
+                                    selectedKey={selectBuffKeyMap[buffKey] || EMPTY_LIST}
                                     handleSelectChange={handleSelectChange}
                                     openModal={openModal}
                                 />
@@ -428,10 +442,10 @@ const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList
                                     buffDef={buffDef}
                                     buffKey={buffKey}
                                     attackInfo={attackInfo}
-                                    buffInnerList={buffGroup[buffKey] || []}
-                                    buffSettingMap={buffSettingMap[buffKey] || []}
+                                    buffInnerList={buffGroup[buffKey] || EMPTY_LIST}
+                                    buffSettingMap={buffSettingMap[buffKey] || EMPTY_LIST}
                                     handleChangeSkillLv={handleChangeSkillLv}
-                                    selectedKey={selectBuffKeyMap[buffKey] || []}
+                                    selectedKey={selectBuffKeyMap[buffKey] || EMPTY_LIST}
                                     handleSelectChange={handleSelectChange}
                                     openModal={openModal}
                                 />
@@ -451,10 +465,10 @@ const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList
                                     buffDef={buffDef}
                                     buffKey={buffKey}
                                     attackInfo={attackInfo}
-                                    buffInnerList={buffGroup[buffKey] || []}
-                                    buffSettingMap={buffSettingMap[buffKey] || []}
+                                    buffInnerList={buffGroup[buffKey] || EMPTY_LIST}
+                                    buffSettingMap={buffSettingMap[buffKey] || EMPTY_LIST}
                                     handleChangeSkillLv={handleChangeSkillLv}
-                                    selectedKey={selectBuffKeyMap[buffKey] || []}
+                                    selectedKey={selectBuffKeyMap[buffKey] || EMPTY_LIST}
                                     handleSelectChange={handleSelectChange}
                                     openModal={openModal}
                                 />

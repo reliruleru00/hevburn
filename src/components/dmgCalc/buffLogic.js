@@ -448,19 +448,34 @@ export const isExistBuff = (attackUpBuffs, defDownBuffs, criticalBuffs, key) => 
 // updater で作り直した新しいマップを返す。元のマップと設定オブジェクトは書き換えない。
 // updater(setting, buffKindKey, index, buffKey) が undefined を返した設定はそのまま残す。
 export const mapBuffSettings = (buffSettingMap, updater) => {
+    // 変化のなかった部分は元の参照を使い回す（React.memo の子や setState の同値判定が効くように）。
+    // 1 件も変わらなければ元のマップをそのまま返す。
+    let mapChanged = false;
     const newMap = {};
     Object.keys(buffSettingMap).forEach(buffKindKey => {
-        newMap[buffKindKey] = buffSettingMap[buffKindKey].map((innerMap, index) => {
+        const kindList = buffSettingMap[buffKindKey];
+        let kindChanged = false;
+        const newKindList = kindList.map((innerMap, index) => {
+            let innerChanged = false;
             const newInnerMap = {};
             Object.keys(innerMap).forEach(buffKey => {
                 const setting = innerMap[buffKey];
                 const updated = setting ? updater(setting, buffKindKey, index, buffKey) : undefined;
-                newInnerMap[buffKey] = updated === undefined ? setting : updated;
+                if (updated === undefined || updated === setting) {
+                    newInnerMap[buffKey] = setting;
+                } else {
+                    newInnerMap[buffKey] = updated;
+                    innerChanged = true;
+                }
             });
+            if (!innerChanged) return innerMap;
+            kindChanged = true;
             return newInnerMap;
         });
+        newMap[buffKindKey] = kindChanged ? newKindList : kindList;
+        if (kindChanged) mapChanged = true;
     });
-    return newMap;
+    return mapChanged ? newMap : buffSettingMap;
 };
 
 // バフ設定マップの1件だけを差し替えた新しいマップを返す。元のマップは書き換えない。

@@ -1,0 +1,79 @@
+# CLAUDE.md
+
+このファイルは、Claude Code (claude.ai/code) がこのリポジトリのコードを扱う際のガイドです。
+
+## 概要
+
+ゲーム「ヘブンバーンズレッド」のファン製ツールサイト（https://www.hbr-tool.com/ で公開）の**開発用リポジトリ**。ダメージ計算機、ターンシミュレーター（コード上では SP/OD と呼ぶ）、スタイルチェッカー、アーツ一覧、キャラ管理を備える。UI テキストとコードコメントは日本語。バックエンドのない Create React App プロジェクト（React 19、react-router-dom 7、Tailwind 3）で、ユーザーデータはすべて `localStorage` に保存する。
+
+### 開発用と本番用のリポジトリ
+
+- このリポジトリ（`react-app`、remote は `reliruleru00/hevburn`）が開発用で、`src` の正本。
+- 本番用は隣のフォルダ `../damage-calculator`（remote は `hbr-tool/damage-calculator`）。**本番用のフォルダでは作業しない。**
+- `sync-src.ps1` は、このリポジトリの `src` を本番用の `src` へ `robocopy /MIR` でミラーする。本番側にしかないファイルは削除される。同期されるのは `src` だけで、`package.json`、`public`、CLAUDE.md などは同期されない。
+
+## コマンド
+
+- `npm start`: http://localhost:3000 で開発サーバーを起動
+- `npm run build`: `build/` に本番ビルドを出力
+- `npm run deploy`: ビルド後、`gh-pages` で `build/` を GitHub Pages に公開する。公開先は `package.json` の `homepage`（https://reliruleru00.github.io/hevburn）で、本番サイトではない。
+- `npm test`: CRA/Jest のテストランナー。現在リポジトリにテストファイルはない。Jest では `require.context` が使えないため、`utils/const` などを読み込むテストでは `jest.mock("assets/attribute", () => ({}))` と `jest.mock("assets/teamlogo", () => ({}))` が必要。
+- Lint: ESLint（`react-app` 設定）が `npm start` と `npm run build` の中で実行される。単独の lint スクリプトはない。
+
+ソースファイルは UTF-8 で日本語を含む。Windows PowerShell 5.1 では `-Encoding utf8` なしの `Get-Content` だと文字化けするため、読み込みと検索はファイルツールを使うこと。コミットメッセージは日本語の短い要約（例: `破壊率修正`、`タクティクス概ねOK`）。
+
+## アーキテクチャ
+
+**ルーティング**: [src/App.js](src/App.js) は `HashRouter` を使うため、URL は `/#/damage` のような形になる。各ルートは `src/pages/` の薄いラッパーに対応し、実際の UI は `src/components/<機能>/` にある:
+- `/damage` → `components/dmgCalc/`（ダメージ計算機）
+- `/simulator` → `components/spodSim/`（ターン制バトルシミュレーター）
+- `/checker` → `components/styleChecker/`
+- `/artslist` → `components/artsList/`
+- `/management` → 旧来の静的ページ `public/chara_mgmt.html` の iframe。このページは `public/js/*.js` と `public/css/*` を使い、キャラデータも `public/js/chara_data.js` に独自のコピーを持っていて、React アプリとは独立している。
+
+**インポート**: `jsconfig.json` で `baseUrl: "src"` を設定しているため、インポートは `src` からの絶対パスで書く（例: `import skillList from "data/skillList"`、`"utils/common"`、`"components/StyleListProvider"`）。jsconfig にある `@components`/`@data`/`@utils` エイリアスは CRA の webpack 設定に反映されて**いない**ので使わないこと。
+
+**ゲームマスターデータ**（`src/data/*.js`）: JSON 風オブジェクトの巨大なフラット配列で、それぞれ default export されている。外部ソースから生成またはエクスポートしたものと思われる。編集は通常、行の追加か変更になる。各行は数値 ID で互いを参照する:
+- `styleList`（`style_id`、`chara_id`、`ability*` の各 ID、`element`、`role`）
+- `skillList`（`skill_id`、`chara_id`/`style_id`）は `skillAttack`、`skillBuff`、`skillEffect` を引くキーになる
+- `abilityList`/`abilityEffect`、`passiveList`/`passiveEffect`、`resonanceList`/`resonanceEffect`
+- `enemyList` と、スコア関連データ（`scoreData`、`scoreBonus`、`scoreGrade`）
+
+数値 enum の意味（バフ種別、効果タイプ、属性/物理コード、アビリティ ID、敵クラス）は [src/utils/const.js](src/utils/const.js) にある。`getStyleData` や `getEnemyInfo` などの検索ヘルパーは [src/utils/common.js](src/utils/common.js) にある。これらのヘルパーは初回アクセス時に Map の索引を作って使い回すため、**実行時にマスタ配列へ行を追加・削除したり、キー項目（ID）を書き換えたりしないこと**。マスタの行オブジェクトはそのまま返るので、受け取った行を書き換える場合はコピーしてから行う。
+
+**敵の自由入力（enemy_class 99）**: 自由入力の敵は「保存」ボタン（`components/EnemySelect.jsx`）で `localStorage` の `free_enemy_<n>` に保存し、同時に `updateEnemyStatus` で `enemyList` の該当行に反映する。起動時は `DamageCalculation` の初期化処理で `loadSavedFreeEnemies()`（`utils/enemy.js`）を呼び、保存済みの値をマスタに反映してから初期の敵を読み込む。マスタに書き込んでよいのはこの 2 か所だけ。画面での編集（`dmgCalc/contents/EnemyArea.jsx`）は state 上の新しいオブジェクトに対して行い、保存しないまま敵を切り替えた場合は編集内容を破棄する仕様。
+
+**パーティ状態の共有**: [src/components/StyleListProvider.jsx](src/components/StyleListProvider.jsx) は React コンテキスト（`useStyleList()`）。これでコンテンツを包んでいるのは `DmgCalcPage` と `SpodSimPage` のみで、それぞれ別インスタンスなので、2 つのページは `localStorage` 経由でのみ部隊状態を共有する。コンテキストは選択中の部隊（6 人）と、任意のサブ部隊を保持し、`localStorage` を直接読み書きする:
+- `troops_<n>_<i>`: スロット i のスタイル ID、`troops_<n>_name`: 部隊名
+- `select_troops`: 選択中の部隊
+- `style_<styleId>`: スタイルごとのステータスと装備を、カンマ区切りの位置依存リストで保持する。後方互換性のためフィールド順が重要なので、新しいフィールドは必ず末尾に追加すること。
+- `exclusion_<styleId>`: 除外したスキル
+
+`setLastUpdatedIndex(index)` は「次の styleList 更新が確定したあとに、そのスロットを保存する」という保存予約（実際の書き込みは 500ms まとめて遅らせ、`loadStyle` の前・Provider が外れるとき・`pagehide` で必ず書き出す）。呼び出し側は `setStyleList` と同じイベント内で呼んでよい（スキル選択モーダルのように、`setStyleList` の直後に呼ぶ側の closure の styleList が古いままのケースがあるため、イベントハンドラ内で直接 `saveStyle` しないこと）。
+
+**ダメージ計算機**（`components/dmgCalc/`）: `DamageCalculation.jsx` が状態を持つ最上位コンポーネントで、敵まわりの reducer と初期値は `enemyStateReducer.js` にある。画面の部品は領域ごとのサブフォルダに置く: `chara/`（キャラステータス、その他設定）、`attack/`（攻撃スキル選択とスキル詳細）、`buff/`（バフ・アビリティ・パッシブ・共鳴）、`contents/`（敵選択、高難度・スコアアタック設定）、`result/`（ダメージ結果、予想スコア）、`parts/`（数値入力やグラフなどの共通部品）。同じフォルダ内は相対パス、フォルダをまたぐときは `components/dmgCalc/...` の絶対パスでインポートする。純粋な計算処理は `dmgCalc/logic/` にあり、依存は一方向（循環させないこと）:
+- `member.js`: 部隊・メンバーの検索（`getCharaIdToMember` など）
+- `abilityEffect.js`: アビリティ・パッシブ・共鳴のループと条件判定
+- `status.js`: ステータス計算（`getStatus` など）
+- `effectSize.js`: バフ・デバフの効果量（`getEffectSize`、`getResistDownEffectSize` など）
+- `damage.js`: ダメージ計算（`getDamageResult`、`getSkillPower` など）
+- `buffCandidates.js`: バフ・アビリティ・パッシブ・共鳴の候補の生成（`getAttackUpBuffs` など）
+- `buffSettings.js`: バフ設定マップの構築（`buildBuffSettingMap` など）
+- `buffSelection.js`: バフキーと最適バフの選択（`getBuffKey`、`getBestBuffKeys` など）
+
+dmgCalc 内の定数（`TROOP_KBN` など）は `dmgCalc/const.js`、表示用ヘルパー（グラデーション、カンマ除去）は `utils/display.js`、敵マスタの更新（`updateEnemyStatus`、`loadSavedFreeEnemies`）は `utils/enemy.js` にある。
+
+バフ設定マップ（`buffSettingMap`: バフ種別キー → [1個目, 2個目] → バフキー → 設定）、`abilitySettingMap`、`passiveSettingMap`、`state.resistDown` は **state に持たず、`DamageCalculation` で描画時に派生値として計算する**。state に持つのは利用者が変えた分だけ（`buffOverrides`: skill_lv と collect、`abilityOverrides`/`passiveOverrides`: チェック）で、候補（`buffGroup`）や既定値が作り直されたら破棄する。設定を変えるときは argument の `setBuffSkillLv`/`setBuffCollect`/`setAbilityChecked`/`setPassiveChecked` を使う。効果量（`calcEffectSize`）は `buildBuffSettingMap`（`logic/buffSettings.js`）が `getEffectSize` で計算する。`getEffectSize` に渡す state は `effectState`（enemyInfo/correction/hard/hardEx/score が変わったときだけ変わる）なので、`getEffectSize` の経路で state のほかの項目を読むようにしたら `DamageCalculation` の `effectState` の deps も直すこと。また `getEffectSize` はほかのバフの `calcEffectSize` や `state.resistDown` を読まない前提で計算順を組んでいる（読むと循環する）。最適バフの自動選択は `buff/BuffArea.jsx` の 1 つの effect で行う。`getBestBuffKeys` は効果量 → `use_cost` の順に並べ、同点なら入力順を保つので、`buffGroup` の並び順を変えると同点時の選択が変わる。
+
+子コンポーネントに渡す `argument` には `state`（敵まわりの reducer state）を**入れない**（HP/DP/破壊率の変更で、`React.memo` にした CharaStatus/AttackList/BuffArea を再描画しないため）。state が必要なところは props か `useDamageState()`（`dmgCalc/DamageStateContext.js`）から読み、logic の関数には `{ ...argument, state }` を渡す。ダメージ計算（`getDamageResult`）は `useDeferredValue` で遅延して行う。
+
+**シミュレーター**（`components/spodSim/`）: `turnData` オブジェクトを扱うターンエンジン。
+- `logicInit.js`: 初期バトルデータを構築
+- `logic.js`: ターン進行（`startTurn`、`startAction`、`recreateTurnData`、OD ゲージ、ターゲット選択、SP 消費）
+- `logicBuff.js`: バフ・デバフの付与と消費
+- `logicAbility.js`: タイミングに応じたアビリティの発動（`spodSim/const.js` の `ABILITY_TIMING`）
+- `logicOverDrive.js`: OD ゲージの処理
+
+ユーザーの操作はユーザー操作リストとして記録され、それを再生することでターンリストを再構築する（`recreateTurnData`）。保存と読み込みは `ModalSaveLoad.jsx` で行う。`pako` による圧縮ヘルパーは `utils/common.js` にある。
+
+**アセット**: 画像は `src/assets/<カテゴリ>/` 以下の `.webp` ファイル。各フォルダの `index.js` が `require.context` でフォルダ内の `.webp` をすべて自動で読み込み、拡張子を除いたファイル名をキーにする。画像を追加するにはファイルを置くだけでよい。データの各行はこのキーで画像を参照する（例: `styleList` の `image_url`）。

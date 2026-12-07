@@ -17,3 +17,7 @@ export const TROOP_KBN = {
 
 // 超越ゲージ
 export const TRANSCEND_LIST = [ABILITY_ID.TRANSCEND_FIRE, ABILITY_ID.TRANSCEND_ICE, ABILITY_ID.TRANSCEND_THUNDER, ABILITY_ID.TRANSCEND_LIGHT, ABILITY_ID.TRANSCEND_DARK];
+
+// 物理・属性コードに対応する画像キー（assets/attribute）
+export const TYPE_PHYSICAL = ["none", "slash", "stab", "strike"];
+export const TYPE_ELEMENT = ["none", "fire", "ice", "thunder", "light", "dark"];

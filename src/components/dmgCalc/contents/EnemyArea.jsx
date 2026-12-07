@@ -1,7 +1,7 @@
 import React from "react";
 import { ENEMY_CLASS } from "utils/const";
 import attribute from 'assets/attribute';
-import NumberInput from "./NumberInput";
+import NumberInput from "components/dmgCalc/parts/NumberInput";
 import { getApplyGradient, removeComma } from "utils/display";
 
 const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {

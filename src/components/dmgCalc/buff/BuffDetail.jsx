@@ -3,11 +3,11 @@ import {
     BUFF, EFFECT, STATUS_KBN, JEWEL_EXPLAIN, ATTRIBUTE, COST_TYPE
 } from "utils/const";
 import { getSkillData, getPassiveInfo, getPassiveEffectList, getAbilityInfo, getAbilityEffectList } from "utils/common";
-import { BuffLineChart, DebuffLineChart } from "./SimpleLineChart";
+import { BuffLineChart, DebuffLineChart } from "components/dmgCalc/parts/SimpleLineChart";
 import { CHARA_ID, JEWEL_TYPE } from "utils/const";
 import * as constant from "utils/const";
 import * as common from "utils/common";
-import { useDamageState } from "./DamageStateContext";
+import { useDamageState } from "components/dmgCalc/DamageStateContext";
 import { getCharaIdToMember, getCharaIdToTroopKbn, getStyleIdToTroopKbn } from "components/dmgCalc/logic/member";
 import { getBuffKey } from "components/dmgCalc/logic/buffSelection";
 import { getStatAllUp, getStatus } from "components/dmgCalc/logic/status";

@@ -1,7 +1,7 @@
 import React from 'react';
 import { ENEMY_CLASS } from "utils/const";
 import { getScoreAttack, NO_BREAK_BONUS, DAMAGE_LIMIT, LEVEL_BONUS, TURN_BONUS } from "data/scoreData";
-import NumberInput from "./NumberInput";
+import NumberInput from "components/dmgCalc/parts/NumberInput";
 
 const PredictionScore = ({ damageResult, state, enemyClass }) => {
     let enemyInfo = state.enemyInfo

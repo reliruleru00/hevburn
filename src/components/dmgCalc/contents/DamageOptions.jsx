@@ -1,5 +1,5 @@
 import React from "react";
-import NumberInput from "./NumberInput";
+import NumberInput from "components/dmgCalc/parts/NumberInput";
 
 const DamageOptions = ({ argument }) => {
     const {

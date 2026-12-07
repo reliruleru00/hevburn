@@ -12,6 +12,7 @@ import * as constant from "utils/const";
 import * as common from "utils/common";
 import * as logic from "./logic";
 import * as logicBuff from "./logicBuff.js";
+import * as buffLogic from "./buffLogic.js";
 
 const BUFF_LIST = [EFFECT.ATTACKUP, EFFECT.CRITICALRATEUP];
 const DEBUFF_LIST = [EFFECT.DEFFENCEDOWN, EFFECT.RESISTDOWN];
@@ -93,15 +94,14 @@ const BuffDetail = ({ argument, buffInfo, index, closeModal }) => {
     let isDebuffChart = DEBUFF_LIST.includes(effect);
 
     const changeBuffSetting = (item, value) => {
-        const updateSettingMap = { ...buffSettingMap };
-        const buffSetting = updateSettingMap[buffKey][index][buffInfo.key]
-        if (!buffSetting["collect"]) {
-            buffSetting["collect"] = {};
-        }
-        buffSetting["collect"] = { ...buffSetting["collect"], [item]: value };;
-        buffSetting.calcEffectSize = logic.getEffectSize(argument, buffInfo, buffSetting, memberInfo);
+        const currentSetting = buffSettingMap[buffKey][index][buffInfo.key];
+        const newSetting = {
+            ...currentSetting,
+            collect: { ...(currentSetting.collect ?? {}), [item]: value },
+        };
+        newSetting.calcEffectSize = logic.getEffectSize(argument, buffInfo, newSetting, memberInfo);
 
-        setBuffSettingMap(updateSettingMap);
+        setBuffSettingMap(buffLogic.replaceBuffSetting(buffSettingMap, buffKey, index, buffInfo.key, newSetting));
     };
     const handlers = {
         collect: buffSetting.collect,

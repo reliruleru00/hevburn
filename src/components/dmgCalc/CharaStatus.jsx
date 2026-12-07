@@ -54,10 +54,7 @@ const CharaStatus = ({ argument }) => {
         if (e.target.value === styleList.selectTroops) {
             return;
         }
-        const updatedStyleList = [...styleList.selectStyleList];
-        updatedStyleList.forEach((style, index) => {
-            removeMember(index);
-        })
+        // loadTroops が部隊全体を置き換えるため、事前のメンバー削除は不要
         let selectTroops = e.target.value;
         localStorage.setItem('select_troops', selectTroops);
         loadTroops(selectTroops, setTactics);

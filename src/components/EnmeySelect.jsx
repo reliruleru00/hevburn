@@ -1,8 +1,10 @@
 import React from "react";
 import { ENEMY_CLASS } from "utils/const";
 import enemyList from "data/enemyList";
+import { updateEnemyStatus } from "components/dmgCalc/logic";
 
-const EnmeySelect = ({ enemyClass, enemySelect, handleChange, isFreeInput }) => {
+// currentEnemyInfo: 画面で編集中の敵情報（自由入力の保存に使う）。省略時はマスタの値を保存する。
+const EnmeySelect = ({ enemyClass, enemySelect, handleChange, isFreeInput, currentEnemyInfo }) => {
     const reverseClass = [ENEMY_CLASS.SCORE_ATTACK, ENEMY_CLASS.SCORE_ATTACK_EX, ENEMY_CLASS.EVENT_PRISMATIC];
 
     let classList = enemyList.filter((obj) => obj.enemy_class === enemyClass);
@@ -37,8 +39,10 @@ const EnmeySelect = ({ enemyClass, enemySelect, handleChange, isFreeInput }) => 
         if (enemyName === null) {
             return;
         }
-        enemyInfo.enemy_name = enemyName;
-        localStorage.setItem("free_enemy_" + enemySelect, JSON.stringify(enemyInfo));
+        const saveEnemyInfo = { ...(currentEnemyInfo ?? enemyInfo), enemy_name: enemyName };
+        localStorage.setItem("free_enemy_" + enemySelect, JSON.stringify(saveEnemyInfo));
+        // 保存した値をマスタに反映し、再選択したときに読み込まれるようにする
+        updateEnemyStatus(Number(enemySelect), saveEnemyInfo);
         handleChange(Number(enemyClass), Number(enemySelect));
     }
 

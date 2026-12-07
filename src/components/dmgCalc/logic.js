@@ -746,6 +746,19 @@ export function calcAttackEffectSize(attackInfo, status, enemyStat, skillLv, jew
 }
 
 // 効果量合計
+// effect_type → buff_kbn の一覧（buffEffect の並び順のまま）。初回アクセス時に作る。
+let buffKbnByEffectType = null;
+function getBuffKbnListByEffectType(effectType) {
+    if (!buffKbnByEffectType) {
+        buffKbnByEffectType = new Map();
+        for (const buff of buffEffect) {
+            if (!buffKbnByEffectType.has(buff.effect_type)) buffKbnByEffectType.set(buff.effect_type, []);
+            buffKbnByEffectType.get(buff.effect_type).push(buff.buff_kbn);
+        }
+    }
+    return buffKbnByEffectType.get(effectType) ?? [];
+}
+
 export function getSumEffectSize(argument, grant, effectType) {
     const {
         selectBuffKeyMap,
@@ -760,7 +773,7 @@ export function getSumEffectSize(argument, grant, effectType) {
     if (effectType === EFFECT.FIELD_DEPLOYMENT) {
         buffKindList = [""];
     } else {
-        buffKindList = buffEffect.filter(buff => buff.effect_type === effectType).map(buff => buff.buff_kbn);
+        buffKindList = getBuffKbnListByEffectType(effectType);
     }
     buffKindList.forEach(buffKind => {
         const buffKey = logicBuff.getBuffKey(grant, buffKind);
@@ -1264,6 +1277,21 @@ export function updateEnemyStatus(enemyClassNo, enemyInfo) {
     let filteredEnemy = enemyList.filter((obj) => obj.enemy_class === enemyClass && obj.enemy_class_no === enemyClassNo);
     let index = enemyList.findIndex((obj) => obj === filteredEnemy[0]);
     Object.assign(enemyList[index], enemyInfo);
+}
+
+// 保存済みの自由入力敵をマスタに反映する（初期データを作る前に呼ぶ）
+export function loadSavedFreeEnemies() {
+    for (let i = 0; i < 10; i++) {
+        const freeEnemy = localStorage.getItem("free_enemy_" + i);
+        if (freeEnemy !== null) {
+            try {
+                updateEnemyStatus(i, JSON.parse(freeEnemy));
+            } catch (e) {
+                // パースエラー時の処理
+                console.error(`free_enemy_${i} の取得に失敗しました`, e);
+            }
+        }
+    }
 }
 
 export const getStatus = (argument, handlers, info, statUp) => {

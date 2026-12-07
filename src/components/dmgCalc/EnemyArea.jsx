@@ -12,19 +12,16 @@ const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {
     let enemyInfo = state.enemyInfo;
     let max_dp_list = enemyInfo.max_dp.split(",");
 
+    // enemyInfo は敵マスタの行を指していることがあるため、書き換えずに新しいオブジェクトを作る
     const handleEnemyChange = (key, value) => {
-        const newEnemyInfo = enemyInfo;
-        let newValue = removeComma(value);
-        newEnemyInfo[key] = newValue;
+        const newEnemyInfo = { ...enemyInfo, [key]: removeComma(value) };
         dispatch({ type: "UPDATE_ENEMY", enemyInfo: newEnemyInfo });
     };
 
     const handleMaxDpEnemyChange = (index, value) => {
-        max_dp_list[index] = removeComma(value);
-        const newMaxDpList = max_dp_list;
-        const newMaxDp = newMaxDpList.join(",")
-        const newEnemyInfo = enemyInfo;
-        newEnemyInfo["max_dp"] = newMaxDp;
+        const newMaxDpList = [...max_dp_list];
+        newMaxDpList[index] = removeComma(value);
+        const newEnemyInfo = { ...enemyInfo, max_dp: newMaxDpList.join(",") };
         dispatch({ type: "UPDATE_ENEMY", enemyInfo: newEnemyInfo });
     };
 
@@ -46,8 +43,7 @@ const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {
     };
 
     const handleMaxDamageRate = (value) => {
-        const newEnemyInfo = enemyInfo;
-        newEnemyInfo["destruction_limit"] = value;
+        const newEnemyInfo = { ...enemyInfo, destruction_limit: value };
         dispatch({ type: "MAX_DAMAGE_RATE", enemyInfo: newEnemyInfo, tactics, burst });
     };
 

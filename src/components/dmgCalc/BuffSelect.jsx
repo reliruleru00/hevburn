@@ -3,11 +3,12 @@ import * as logicBuff from "./logicBuff.js";
 import { getBuffIdToEffect, getSkillData } from "utils/common";
 import ConfirmModal from 'components/ConfirmModal';
 
-const BuffSelect = ({ attackInfo, buffList, buffKey, buffSettingMap, handleChangeSkillLv, selectedKey, index, handleSelectChange, openModal }) => {
+const BuffSelect = ({ attackInfo, buffList: sourceBuffList, buffKey, buffSettingMap, handleChangeSkillLv, selectedKey, index, handleSelectChange, openModal }) => {
     const [modalData, setModalData] = useState(null);
-    if (Object.keys(buffSettingMap).length > 0) {
-        buffList.sort((a, b) => buffSettingMap[b.key]?.calcEffectSize - buffSettingMap[a.key]?.calcEffectSize);
-    }
+    // 効果量の大きい順に表示する。props の配列（buffGroup）は書き換えずにコピーを並べ替える。
+    const buffList = Object.keys(buffSettingMap).length > 0
+        ? [...sourceBuffList].sort((a, b) => buffSettingMap[b.key]?.calcEffectSize - buffSettingMap[a.key]?.calcEffectSize)
+        : sourceBuffList;
 
     const confirmSet = (message, onConfirm) => {
         setModalData({

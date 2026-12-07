@@ -1,4 +1,4 @@
-import React, { createContext, useState, useEffect, useContext } from "react";
+import React, { createContext, useState, useEffect, useContext, useRef, useCallback } from "react";
 import { getStyleData, styleIdToTactics } from "utils/common";
 
 const statusKbn = ["", "str", "dex", "con", "mnd", "int", "luk"];
@@ -142,35 +142,45 @@ const removeStyleMember = (list, index) => {
 
 // ----------------- Provider Component -----------------
 const StyleListProvider = ({ children }) => {
-  let selectTroops = Number(localStorage.getItem("select_troops") || 0);
-
-  const [styleList, setStyleList] = useState({
-    selectStyleList: loadTroopsList(selectTroops),
-    selectTroops,
-    subStyleList: Array(6).fill(undefined),
-    troopsName: localStorage.getItem(`troops_${selectTroops}_name`),
-    subTroops: "-1",
+  // 初期値は初回描画時のみ作る（localStorage の読み込みとスタイル検索を毎回走らせない）
+  const [styleList, setStyleList] = useState(() => {
+    const selectTroops = Number(localStorage.getItem("select_troops") || 0);
+    return {
+      selectStyleList: loadTroopsList(selectTroops),
+      selectTroops,
+      subStyleList: Array(6).fill(undefined),
+      troopsName: localStorage.getItem(`troops_${selectTroops}_name`),
+      subTroops: "-1",
+    };
   });
 
-  const [lastUpdatedIndex, setLastUpdatedIndex] = useState(null);
+  // 保存予約されたスロット番号。styleList の更新が確定したあとに保存する。
+  // state にすると保存のためだけに再描画が 1 回増えるため ref で持つ。
+  const pendingSaveIndexesRef = useRef(new Set());
 
   useEffect(() => {
-    if (lastUpdatedIndex !== null) {
-      saveStyle(styleList.selectStyleList[lastUpdatedIndex]);
-      setLastUpdatedIndex(null);
-    }
-  }, [styleList, lastUpdatedIndex]);
+    const pending = pendingSaveIndexesRef.current;
+    if (pending.size === 0) return;
+    pending.forEach((index) => saveStyle(styleList.selectStyleList[index]));
+    pending.clear();
+  }, [styleList]);
+
+  // 指定スロットを、次の styleList 更新の確定後に保存する
+  const setLastUpdatedIndex = useCallback((index) => {
+    if (index === null || index === undefined) return;
+    pendingSaveIndexesRef.current.add(index);
+  }, []);
 
   const loadTroops = (troops, setTactics) => {
     const updatedList = loadTroopsList(troops, setTactics);
-    setStyleList({
-      ...styleList,
+    setStyleList((prev) => ({
+      ...prev,
       selectStyleList: updatedList,
       selectTroops: troops,
       subStyleList: Array(6).fill(undefined),
       troopsName: localStorage.getItem(`troops_${troops}_name`),
       subTroops: "-1",
-    });
+    }));
   };
 
   const loadSubTroops = (subTroops) => {
@@ -185,9 +195,11 @@ const StyleListProvider = ({ children }) => {
   };
 
   const removeMember = (index) => {
-    const updatedList = [...styleList.selectStyleList];
-    removeStyleMember(updatedList, index);
-    setStyleList({ ...styleList, selectStyleList: updatedList });
+    setStyleList((prev) => {
+      const updatedList = [...prev.selectStyleList];
+      removeStyleMember(updatedList, index);
+      return { ...prev, selectStyleList: updatedList };
+    });
   };
 
   const loadMember = (styleId) => {
@@ -195,9 +207,11 @@ const StyleListProvider = ({ children }) => {
   };
 
   const setStyle = (style, index) => {
-    const updatedList = [...styleList.selectStyleList];
-    updatedList[index] = style;
-    setStyleList({ ...styleList, selectStyleList: updatedList });
+    setStyleList((prev) => {
+      const updatedList = [...prev.selectStyleList];
+      updatedList[index] = style;
+      return { ...prev, selectStyleList: updatedList };
+    });
   };
 
   return (

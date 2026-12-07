@@ -443,3 +443,29 @@ export const isExistBuff = (attackUpBuffs, defDownBuffs, criticalBuffs, key) => 
         criticalBuffs.some(item => logicBuff.getBuffKey(item.effect, item.kind) === key)
     );
 };
+
+// バフ設定マップ（バフ種別キー → [1個目, 2個目] → バフキー → 設定）の各設定を
+// updater で作り直した新しいマップを返す。元のマップと設定オブジェクトは書き換えない。
+// updater(setting, buffKindKey, index, buffKey) が undefined を返した設定はそのまま残す。
+export const mapBuffSettings = (buffSettingMap, updater) => {
+    const newMap = {};
+    Object.keys(buffSettingMap).forEach(buffKindKey => {
+        newMap[buffKindKey] = buffSettingMap[buffKindKey].map((innerMap, index) => {
+            const newInnerMap = {};
+            Object.keys(innerMap).forEach(buffKey => {
+                const setting = innerMap[buffKey];
+                const updated = setting ? updater(setting, buffKindKey, index, buffKey) : undefined;
+                newInnerMap[buffKey] = updated === undefined ? setting : updated;
+            });
+            return newInnerMap;
+        });
+    });
+    return newMap;
+};
+
+// バフ設定マップの1件だけを差し替えた新しいマップを返す。元のマップは書き換えない。
+export const replaceBuffSetting = (buffSettingMap, buffKindKey, index, buffKey, newSetting) => {
+    const kindList = [...buffSettingMap[buffKindKey]];
+    kindList[index] = { ...kindList[index], [buffKey]: newSetting };
+    return { ...buffSettingMap, [buffKindKey]: kindList };
+};

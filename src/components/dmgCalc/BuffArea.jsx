@@ -40,7 +40,13 @@ const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList
         buffKeyList[logicBuff.getBuffKey(buff.effect, buff.kind)] = [];
     });
 
+    // 同じコミット内の effect 同士で最新のバフ設定を受け渡すための ref。
+    // 他コンポーネント（BuffDetail、一括設定）からの更新にも追従させる。
+    // この effect は下の effect より先に実行されるよう、最初に宣言しておく。
     const refBuffSettingMap = useRef(buffSettingMap);
+    useEffect(() => {
+        refBuffSettingMap.current = buffSettingMap;
+    }, [buffSettingMap]);
 
     // バフ初期化
     useEffect(() => {
@@ -140,17 +146,10 @@ const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList
 
     // バフ効果量更新
     useEffect(() => {
-        const updateMap = { ...refBuffSettingMap.current };
-        Object.keys(updateMap).forEach(buffKind => {
-            updateMap[buffKind].forEach((buffInnerList, index) => {
-                Object.keys(buffInnerList).forEach(buffKey => {
-                    let buffSetting = buffInnerList[buffKey];
-                    if (!buffSetting) return;
-                    let buff = buffSetting.buffInfo;
-                    const memberInfo = logic.getCharaIdToMember(styleList, buff.use_chara_id);
-                    buffSetting.calcEffectSize = logic.getEffectSize(argument, buff, buffSetting, memberInfo);
-                })
-            });
+        const updateMap = buffLogic.mapBuffSettings(refBuffSettingMap.current, (buffSetting) => {
+            const buff = buffSetting.buffInfo;
+            const memberInfo = logic.getCharaIdToMember(styleList, buff.use_chara_id);
+            return { ...buffSetting, calcEffectSize: logic.getEffectSize(argument, buff, buffSetting, memberInfo) };
         });
 
         setBuffSettingMap(updateMap);
@@ -159,17 +158,21 @@ const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList
         damageOption.attackUpEffectUp, damageOption.defenseDownEffectUp, tactics, burst]);
 
     // スキルレベル変更
+    // 1個目・2個目の両方の設定に同じスキルレベルを反映する
     const handleChangeSkillLv = (buffKindKey, buffKey, lv, index) => {
-        const updateMap = { ...buffSettingMap };
-        updateMap[buffKindKey].forEach(buffInnerList => {
-            if (Object.keys(buffInnerList).length > 0) {
-                let settingBuff = buffInnerList[buffKey];
-                settingBuff.skill_lv = lv
-                let buff = buffGroup[buffKindKey][index].filter(buff => buff.key === buffKey)[0];
-                const memberInfo = logic.getCharaIdToMember(styleList, buff.use_chara_id);
-                settingBuff.calcEffectSize = logic.getEffectSize(argument, buff, settingBuff, memberInfo);
-            }
-        })
+        const buff = buffGroup[buffKindKey][index].filter(buff => buff.key === buffKey)[0];
+        const memberInfo = logic.getCharaIdToMember(styleList, buff.use_chara_id);
+        const updateMap = {
+            ...buffSettingMap,
+            [buffKindKey]: buffSettingMap[buffKindKey].map(buffInnerList => {
+                const settingBuff = buffInnerList[buffKey];
+                if (!settingBuff) return buffInnerList;
+                const newSetting = { ...settingBuff, skill_lv: lv };
+                newSetting.calcEffectSize = logic.getEffectSize(argument, buff, newSetting, memberInfo);
+                return { ...buffInnerList, [buffKey]: newSetting };
+            }),
+        };
+        refBuffSettingMap.current = updateMap;
         setBuffSettingMap(updateMap);
     };
 
@@ -178,15 +181,13 @@ const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList
     };
 
     const handleAbilityChange = (e, key) => {
-        const newAbilitySettingMap = { ...abilitySettingMap };
-        newAbilitySettingMap[key].checked = e.target.checked;
-        setAbilitySettingMap(newAbilitySettingMap);
+        const checked = e.target.checked;
+        setAbilitySettingMap(prev => ({ ...prev, [key]: { ...prev[key], checked } }));
     };
 
     const handlePassiveChange = (e, key) => {
-        const newPassiveSettingMap = { ...passiveSettingMap };
-        newPassiveSettingMap[key].checked = e.target.checked;
-        setPassiveSettingMap(newPassiveSettingMap);
+        const checked = e.target.checked;
+        setPassiveSettingMap(prev => ({ ...prev, [key]: { ...prev[key], checked } }));
     };
 
     // 全て外す

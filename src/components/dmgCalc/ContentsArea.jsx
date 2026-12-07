@@ -44,7 +44,8 @@ const ContentsArea = ({ argument, attackInfo, enemyClass, enemySelect, setEnemyC
         <>
             <div id="contents_area" className="surround_area adjust_width mx-auto mt-2">
                 <label className="area_title">コンテンツ情報</label>
-                <EnmeySelect enemyClass={enemyClass} enemySelect={enemySelect} handleChange={handleChange} isFreeInput={true} />
+                <EnmeySelect enemyClass={enemyClass} enemySelect={enemySelect} handleChange={handleChange} isFreeInput={true}
+                    currentEnemyInfo={state.enemyInfo} />
                 {contentComponent}
                 {/* <BikePartsComponent enemyInfo={enemyInfo} /> */}
                 {/* <SeraphCardList enemyInfo={enemyInfo} /> */}

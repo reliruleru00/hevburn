@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useReducer } from "react";
 import { useStyleList } from "components/StyleListProvider";
-import { getDamageResult, getCharaIdToMember } from "./logic";
+import { getDamageResult, getCharaIdToMember, loadSavedFreeEnemies } from "./logic";
 import { getEnemyInfo, } from "utils/common";
 import AttackList from "./AttackList";
 import CharaStatus from "./CharaStatus";
@@ -221,6 +221,80 @@ const reducer = (state, action) => {
     }
 };
 
+// 敵の初期値を決める（初回描画時のみ呼ぶ）
+const getInitialEnemyData = () => {
+    // 保存済みの自由入力敵をマスタに反映してから読み込む
+    loadSavedFreeEnemies();
+
+    let enemyClass = Number(localStorage.getItem("enemy_class")) || 1;
+    let enemySelect = Number(localStorage.getItem("enemy_select")) || 1;
+
+    let info = getEnemyInfo(enemyClass, enemySelect);
+
+    // undefined の場合は 1,1 に強制
+    if (!info) {
+        enemyClass = 1;
+        enemySelect = 1;
+        localStorage.setItem("enemy_class", "1");
+        localStorage.setItem("enemy_select", "1");
+        info = getEnemyInfo(enemyClass, enemySelect);
+    }
+
+    return { enemyClass, enemySelect, info };
+};
+
+// 選択中の部隊からタクティクスの初期値を決める（初回描画時のみ呼ぶ）
+const getInitialTactics = () => {
+    let initialTactics = 0;
+    const troopsNo = Number(localStorage.getItem("select_troops") || 0);
+    for (let i = 0; i < 6; i++) {
+        const styleId = Number(localStorage.getItem(`troops_${troopsNo}_${i}`));
+        initialTactics = Math.max(initialTactics, common.styleIdToTactics(styleId));
+    }
+    return initialTactics;
+};
+
+// reducer の初期 state を作る（useReducer の第3引数として初回のみ呼ばれる）
+const createInitialState = (initEnemyInfo) => ({
+    enemyInfo: initEnemyInfo,
+    hpRate: 100,
+    dpRate: Array(initEnemyInfo.max_dp.split(",").length).fill(0),
+    damageRate: initEnemyInfo.destruction_limit,
+    maxDamageRate: initEnemyInfo.destruction_limit,
+    strongBreak: false,
+    superDown: false,
+    score: {
+        lv: 40,
+        turnCount: 1,
+        totalGradeRate: 0,
+        half: 1,
+    },
+    correction: {
+        physical_1: 0,
+        physical_2: 0,
+        physical_3: 0,
+        element_0: 0,
+        element_1: 0,
+        element_2: 0,
+        element_3: 0,
+        element_4: 0,
+        element_5: 0,
+        hp_rate: 0,
+        dp_rate: 0,
+        destruction_limit: 0,
+        destruction_resist: 0,
+    },
+    hard: {
+        tearsOfDreams: 0,
+        skullFeatherDeffense: 0,
+    },
+    hardEx: {
+        bonusElement: [false, false, false, false, false, false],
+    },
+    resistDown: [0, 0, 0, 0, 0, 0],
+    physicalDown: [0, 0, 0, 0],
+});
+
 const DamageCalculation = () => {
     const { styleList } = useStyleList();
     const [attackInfo, setAttackInfo] = useState(undefined);
@@ -229,83 +303,19 @@ const DamageCalculation = () => {
     // 攻撃力アップ/1個目/エンハンス=効果量 の形
     const [buffSettingMap, setBuffSettingMap] = useState({});
 
-    // 初期値を決める関数
-    const getInitialEnemyData = () => {
-        let enemyClass = Number(localStorage.getItem("enemy_class")) || 1;
-        let enemySelect = Number(localStorage.getItem("enemy_select")) || 1;
-
-        let info = getEnemyInfo(enemyClass, enemySelect);
-
-        // undefined の場合は 1,1 に強制
-        if (!info) {
-            enemyClass = 1;
-            enemySelect = 1;
-            localStorage.setItem("enemy_class", "1");
-            localStorage.setItem("enemy_select", "1");
-            info = getEnemyInfo(enemyClass, enemySelect);
-        }
-
-        return { enemyClass, enemySelect, info };
-    };
-
-    // 初期データ取得
-    const { enemyClass: initialClass, enemySelect: initialSelect, info: initEnemyInfo } = getInitialEnemyData();
+    // 初期データ取得（初回描画時のみ）
+    const [initialEnemyData] = useState(getInitialEnemyData);
 
     // 状態管理
-    const [enemyClass, setEnemyClass] = useState(initialClass);
-    const [enemySelect, setEnemySelect] = useState(initialSelect);
-    const initialState = {
-        enemyInfo: initEnemyInfo,
-        hpRate: 100,
-        dpRate: Array(initEnemyInfo.max_dp.split(",").length).fill(0),
-        damageRate: initEnemyInfo.destruction_limit,
-        maxDamageRate: initEnemyInfo.destruction_limit,
-        strongBreak: false,
-        superDown: false,
-        score: {
-            lv: 40,
-            turnCount: 1,
-            totalGradeRate: 0,
-            half: 1,
-        },
-        correction: {
-            physical_1: 0,
-            physical_2: 0,
-            physical_3: 0,
-            element_0: 0,
-            element_1: 0,
-            element_2: 0,
-            element_3: 0,
-            element_4: 0,
-            element_5: 0,
-            hp_rate: 0,
-            dp_rate: 0,
-            destruction_limit: 0,
-            destruction_resist: 0,
-        },
-        hard: {
-            tearsOfDreams: 0,
-            skullFeatherDeffense: 0,
-        },
-        hardEx: {
-            bonusElement: [false, false, false, false, false, false],
-        },
-        resistDown: [0, 0, 0, 0, 0, 0],
-        physicalDown: [0, 0, 0, 0],
-    };
-    const [state, dispatch] = useReducer(reducer, initialState);
+    const [enemyClass, setEnemyClass] = useState(initialEnemyData.enemyClass);
+    const [enemySelect, setEnemySelect] = useState(initialEnemyData.enemySelect);
+    const [state, dispatch] = useReducer(reducer, initialEnemyData.info, createInitialState);
 
     const [selectBuffKeyMap, setSelectBuffKeyMap] = useState({});
     const [abilitySettingMap, setAbilitySettingMap] = useState([]);
     const [passiveSettingMap, setPassiveSettingMap] = useState([]);
 
-    let initialTactics = 0;
-    const troopsNo = Number(localStorage.getItem("select_troops") || 0);
-    for (let i = 0; i < 6; i++) {
-        const styleId = Number(localStorage.getItem(`troops_${troopsNo}_${i}`));
-        initialTactics = Math.max(initialTactics, common.styleIdToTactics(styleId));
-    }
-    const [tactics, setTactics] = useState(initialTactics);
+    const [tactics, setTactics] = useState(getInitialTactics);
     const [burst, setBurst] = useState(true);
 
     const [otherSetting, setOtherSetting] = useState({
@@ -339,21 +349,15 @@ const DamageCalculation = () => {
                 ...collect,      // 渡された項目で上書き
             },
         }));
-        const newBuffSettingMap = { ...buffSettingMap };
-        Object.keys(newBuffSettingMap).forEach(buffKey =>
-            newBuffSettingMap[buffKey].forEach((buffList, index) => {
-                if (!selectBuffKeyMap[buffKey] || selectBuffKeyMap[buffKey].length <= index) return;
-
-                Object.keys(buffList).forEach((buffkey) => {
-                    const buffSetting = buffList[buffkey];
-                    const buffInfo = buffSetting.buffInfo;
-                    const charaId = buffInfo.use_chara_id;
-                    const memberInfo = getCharaIdToMember(styleList, charaId);
-                    buffSetting["collect"] = collect;
-                    buffSetting.calcEffectSize = logic.getEffectSize(argument, buffInfo, buffSetting, memberInfo);
-                })
-            })
-        );
+        // 選択欄が存在する位置のバフ設定にだけ一括設定を反映する
+        const newBuffSettingMap = buffLogic.mapBuffSettings(buffSettingMap, (buffSetting, buffKey, index) => {
+            if (!selectBuffKeyMap[buffKey] || selectBuffKeyMap[buffKey].length <= index) return undefined;
+            const buffInfo = buffSetting.buffInfo;
+            const memberInfo = getCharaIdToMember(styleList, buffInfo.use_chara_id);
+            const newSetting = { ...buffSetting, collect };
+            newSetting.calcEffectSize = logic.getEffectSize(argument, buffInfo, newSetting, memberInfo);
+            return newSetting;
+        });
         setBuffSettingMap(newBuffSettingMap);
     }
 

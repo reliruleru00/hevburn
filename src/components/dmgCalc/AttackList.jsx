@@ -22,10 +22,11 @@ const AttackList = ({ argument }) => {
     } = argument;
 
     const handleChangeAttackId = (value) => {
-        let selectAttackInfo = getAttackInfo(value);
-        if (selectAttackInfo) {
-            const physical = common.getCharaData(selectAttackInfo.chara_id).physical;
-            selectAttackInfo.attack_physical = physical;
+        const masterAttackInfo = getAttackInfo(value);
+        if (masterAttackInfo) {
+            // skillAttack マスタの行を書き換えないよう、コピーしてから値を加える
+            const physical = common.getCharaData(masterAttackInfo.chara_id).physical;
+            const selectAttackInfo = { ...masterAttackInfo, attack_physical: physical };
             setSelectAttackSkillLv(selectAttackInfo.max_lv);
             if (attackInfo.collect?.statDown) {
                 selectAttackInfo.collect = {
@@ -211,11 +212,13 @@ const YamawakiServant = ({ attackInfo, setAttackInfo }) => {
         } else {
             val = 400;
         }
-        const newAttackInfo = { ...attackInfo, servantCount: servantCount, penetration: val };
-        if (!newAttackInfo.collect) {
-            newAttackInfo.collect = {};
-        }
-        newAttackInfo.collect.sphalf = servantCount >= 3;
+        // collect は前の attackInfo と共有しないよう作り直す
+        const newAttackInfo = {
+            ...attackInfo,
+            servantCount: servantCount,
+            penetration: val,
+            collect: { ...(attackInfo.collect ?? {}), sphalf: servantCount >= 3 },
+        };
         setServantCount(servantCount);
         setAttackInfo(newAttackInfo);
     }

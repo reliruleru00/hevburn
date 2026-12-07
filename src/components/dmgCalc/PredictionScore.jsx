@@ -137,4 +137,5 @@ function getDamageBonus(damage, turnDamage, damageLimitValue, maxDamageRate, soc
     return Math.floor(damageBonus * maxDamageRate);
 }
 
-export default PredictionScore
+// 計算結果（遅延して計算される）が変わったときだけ描画する
+export default React.memo(PredictionScore)

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useReducer, useRef, useLayoutEffect, useCallback } from "react";
+import React, { useState, useMemo, useReducer, useRef, useLayoutEffect, useCallback, useDeferredValue } from "react";
 import { useStyleList } from "components/StyleListProvider";
 import { getDamageResult, getCharaIdToMember, loadSavedFreeEnemies } from "./logic";
 import { getEnemyInfo, } from "utils/common";
@@ -340,18 +340,6 @@ const DamageCalculation = () => {
         enemyDefenseRate: 100,
     });
 
-    // タクティクス/バーストの変更。敵の状態（破壊率の上限など）も同じイベントで初期化する
-    const setTactics = (value) => {
-        if (value === tactics) return;
-        setTacticsValue(value);
-        dispatch({ type: "SET_ENEMY", tactics: value, burst });
-    };
-    const setBurst = (value) => {
-        if (value === burst) return;
-        setBurstValue(value);
-        dispatch({ type: "SET_ENEMY", tactics, burst: value });
-    };
-
     let attackCharaId = attackInfo?.chara_id;
     let selectList = styleList.selectStyleList.concat(styleList.subStyleList).map(style => {
         return style?.styleInfo.style_id + style?.exclusionSkillList.map(skill => skill).join(',');
@@ -453,8 +441,24 @@ const DamageCalculation = () => {
     // ---- 設定の更新（イベントハンドラから呼ぶ。参照は変わらない） ----
     const latestRef = useRef(null);
     useLayoutEffect(() => {
-        latestRef.current = { buffGroup, abilityDefaults, passiveDefaults };
+        latestRef.current = { buffGroup, abilityDefaults, passiveDefaults, selectBuffKeyMap, tactics, burst };
     });
+
+    // タクティクス/バーストの変更。敵の状態（破壊率の上限など）も同じイベントで初期化する
+    const setTactics = useCallback((value) => {
+        const { tactics, burst } = latestRef.current;
+        if (value === tactics) return;
+        latestRef.current = { ...latestRef.current, tactics: value };
+        setTacticsValue(value);
+        dispatch({ type: "SET_ENEMY", tactics: value, burst });
+    }, []);
+    const setBurst = useCallback((value) => {
+        const { tactics, burst } = latestRef.current;
+        if (value === burst) return;
+        latestRef.current = { ...latestRef.current, burst: value };
+        setBurstValue(value);
+        dispatch({ type: "SET_ENEMY", tactics, burst: value });
+    }, []);
 
     // 現在の buffGroup に対する変更分を更新する。buffGroup が変わっていたら古い変更分は捨てる
     const updateBuffEntries = useCallback((updater) => {
@@ -502,7 +506,7 @@ const DamageCalculation = () => {
         });
     }, []);
 
-    const bulkSetting = (collect) => {
+    const bulkSetting = useCallback((collect) => {
         setAttackInfo(prev => ({
             ...prev,
             collect: {
@@ -511,6 +515,7 @@ const DamageCalculation = () => {
             },
         }));
         // 選択欄が存在する位置のバフ設定にだけ一括設定を反映する
+        const { buffGroup, selectBuffKeyMap } = latestRef.current;
         updateBuffEntries(entries => {
             const newEntries = { ...entries };
             Object.keys(buffGroup).forEach(buffKindKey => {
@@ -524,10 +529,10 @@ const DamageCalculation = () => {
             });
             return newEntries;
         });
-    }
+    }, [updateBuffEntries]);
 
-    // setter と dispatch は参照が変わらないので、値が変わったときだけ作り直される
-    const argument = {
+    // 関数はすべて参照が変わらないので、値が変わったときだけ作り直される
+    const argument = useMemo(() => ({
         styleList, state, dispatch, otherSetting, setOtherSetting, tactics, setTactics, burst, setBurst,
         attackInfo, setAttackInfo,
         selectAttackSkillLv, setSelectAttackSkillLv,
@@ -537,14 +542,16 @@ const DamageCalculation = () => {
         passiveSettingMap, setPassiveChecked,
         damageOption, setDamageOption,
         resonanceList, attackUpBuffs, defDownBuffs, criticalBuffs,
-    };
+    }), [styleList, state, otherSetting, tactics, setTactics, burst, setBurst, attackInfo, selectAttackSkillLv,
+        selectBuffKeyMap, buffSettingMap, setBuffSkillLv, setBuffCollect, abilitySettingMap, setAbilityChecked,
+        passiveSettingMap, setPassiveChecked, damageOption, resonanceList, attackUpBuffs, defDownBuffs, criticalBuffs]);
 
-    const damageResult = useMemo(() => getDamageResult(argument, selectAttackSkillLv),
-        // argument の中身のうち、計算に使う値だけを deps にする（関数は計算に使わない）
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        [styleList, state, otherSetting, tactics, burst, attackInfo, selectAttackSkillLv, selectBuffKeyMap,
-            buffSettingMap, abilitySettingMap, passiveSettingMap, damageOption, resonanceList,
-            attackUpBuffs, defDownBuffs, criticalBuffs]);
+    // ダメージ計算は入力より優先度を下げる。入力中（スライダーのドラッグやステータスの入力）は前回の結果を表示したまま、
+    // 入力の描画を先に済ませ、計算は後から行う。結果の表示（DamageResult/PredictionScore）は計算に使った state と揃える。
+    const deferredArgument = useDeferredValue(argument);
+    const damageResult = useMemo(
+        () => getDamageResult(deferredArgument, deferredArgument.selectAttackSkillLv), [deferredArgument]);
+    const resultState = deferredArgument.state;
 
     return (
         <div className="damage_frame pt-3">
@@ -558,7 +565,7 @@ const DamageCalculation = () => {
                     <OtherSetting attackInfo={attackInfo} enemyClass={enemyClass}
                         otherSetting={otherSetting} setOtherSetting={setOtherSetting} bulkSetting={bulkSetting} />
                     {(enemyClass === ENEMY_CLASS.SCORE_ATTACK || enemyClass === ENEMY_CLASS.SCORE_ATTACK_EX) && damageResult ?
-                        <PredictionScore damageResult={damageResult} state={state} enemyClass={enemyClass} />
+                        <PredictionScore damageResult={damageResult} state={resultState} enemyClass={enemyClass} />
                         : null
                     }
                 </div>
@@ -566,7 +573,7 @@ const DamageCalculation = () => {
                     buffGroup={buffGroup} abilityList={abilityList} passiveList={passiveList} resonanceList={resonanceList}
                     isWeak={isWeak} isDp={isDp} selectList={selectList} tactics={tactics} burst={burst} />
             </div>
-            <DamageResult damageResult={damageResult} state={state} dispatch={dispatch} />
+            <DamageResult damageResult={damageResult} state={resultState} dispatch={dispatch} />
         </div>
     );
 }

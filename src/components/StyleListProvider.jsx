@@ -61,7 +61,45 @@ const saveStyle = (memberInfo, skill = true) => {
   }
 };
 
+// ----------------- 保存の遅延（debounce） -----------------
+// ステータス入力の 1 文字ごとに localStorage へ書かないよう、保存予約は少し遅らせてまとめて書く。
+// 保存待ちは style_id ごとに最新のメンバー情報だけを持つ。
+// localStorage の style_/exclusion_ を読むのは loadStyle だけなので、loadStyle の前には必ず書き出す
+// （部隊の切り替えや、別ページの Provider の初期化で古い値を読まないように）。
+const SAVE_DELAY_MS = 500;
+const pendingSaves = new Map();
+let saveTimer = null;
+
+const flushPendingSaves = () => {
+  if (saveTimer !== null) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+  }
+  if (pendingSaves.size === 0) return;
+  pendingSaves.forEach((memberInfo) => saveStyle(memberInfo));
+  pendingSaves.clear();
+};
+
+const scheduleSave = (memberInfo) => {
+  if (!memberInfo || !memberInfo.styleInfo) return;
+  pendingSaves.set(memberInfo.styleInfo.style_id, memberInfo);
+  if (saveTimer !== null) clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushPendingSaves, SAVE_DELAY_MS);
+};
+
+// 画面を閉じる・再読み込みするときも書き出す
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", flushPendingSaves);
+}
+
+// 利用側から直接保存するとき用。保存待ちの古い値で後から上書きされないよう、先に書き出してから保存する
+const saveStyleNow = (memberInfo, skill = true) => {
+  flushPendingSaves();
+  saveStyle(memberInfo, skill);
+};
+
 const loadStyle = (styleId) => {
+  flushPendingSaves();
   const styleInfo = getStyleData(styleId);
   if (!styleInfo) return null;
 
@@ -158,12 +196,16 @@ const StyleListProvider = ({ children }) => {
   // state にすると保存のためだけに再描画が 1 回増えるため ref で持つ。
   const pendingSaveIndexesRef = useRef(new Set());
 
+  // 更新が確定したら、予約されたスロットのメンバーを保存待ちに入れる（実際の書き込みは scheduleSave で遅らせる）
   useEffect(() => {
     const pending = pendingSaveIndexesRef.current;
     if (pending.size === 0) return;
-    pending.forEach((index) => saveStyle(styleList.selectStyleList[index]));
+    pending.forEach((index) => scheduleSave(styleList.selectStyleList[index]));
     pending.clear();
   }, [styleList]);
+
+  // ページ遷移などで Provider が外れるときは保存待ちを書き出す
+  useEffect(() => flushPendingSaves, []);
 
   // 指定スロットを、次の styleList 更新の確定後に保存する
   const setLastUpdatedIndex = useCallback((index) => {
@@ -219,7 +261,7 @@ const StyleListProvider = ({ children }) => {
     setMember,
     removeMember,
     loadMember: loadStyle,
-    saveStyle,
+    saveStyle: saveStyleNow,
     loadStyle,
     setStyle,
     setLastUpdatedIndex,

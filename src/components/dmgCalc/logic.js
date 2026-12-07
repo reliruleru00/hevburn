@@ -301,10 +301,10 @@ const passiveLoop = (func, passiveSettingMap, effectType, argument, handlers) =>
 const resonaceLoop = (func, resonanceList, effectType, argument, handlers) => {
     resonanceList
         .forEach(resonance => {
-            const resonanceInfo = common.getResonanceInfo(resonance.resonance_id);
-            for (const resonanceEffect of common.getResonanceEffectList(resonance.resonance_id)) {
-                resonanceInfo.target_element = resonance.targetElement;
-                resonanceEffect.range_area = constants.RANGE.SELF;
+            // マスタの行は書き換えず、判定用のコピーに対象属性と範囲（共鳴は本人のみ）を付ける
+            const resonanceInfo = { ...common.getResonanceInfo(resonance.resonance_id), target_element: resonance.targetElement };
+            for (const masterEffect of common.getResonanceEffectList(resonance.resonance_id)) {
+                const resonanceEffect = { ...masterEffect, range_area: constants.RANGE.SELF };
                 if (judgeEffect(resonance.charaId, resonanceInfo, resonanceEffect, effectType, argument, handlers)) {
                     func(resonanceEffect, resonance)
                 }

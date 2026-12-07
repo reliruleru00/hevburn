@@ -529,4 +529,5 @@ const CharaStatus = ({ argument }) => {
     )
 };
 
-export default CharaStatus;
+// argument に state を含めないので、HP/DP/破壊率の変更では再描画されない
+export default React.memo(CharaStatus);

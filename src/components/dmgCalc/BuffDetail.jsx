@@ -12,13 +12,17 @@ import * as constant from "utils/const";
 import * as common from "utils/common";
 import * as logic from "./logic";
 import * as logicBuff from "./logicBuff.js";
+import { useDamageState } from "./DamageStateContext";
 
 const BUFF_LIST = [EFFECT.ATTACKUP, EFFECT.CRITICALRATEUP];
 const DEBUFF_LIST = [EFFECT.DEFFENCEDOWN, EFFECT.RESISTDOWN];
 
-const BuffDetail = ({ argument, buffInfo, index, closeModal }) => {
+const BuffDetail = ({ argument: argumentWithoutState, buffInfo, index, closeModal }) => {
+    // logic の関数には state 入りの argument を渡す
+    const state = useDamageState();
+    const argument = { ...argumentWithoutState, state };
     const {
-        styleList, state,
+        styleList,
         buffSettingMap, setBuffCollect,
         abilitySettingMap, passiveSettingMap,
     } = argument;

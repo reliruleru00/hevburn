@@ -110,4 +110,4 @@ const OtherSetting = ({ attackInfo, enemyClass, otherSetting, setOtherSetting, b
     )
 };
 
-export default OtherSetting;
+export default React.memo(OtherSetting);

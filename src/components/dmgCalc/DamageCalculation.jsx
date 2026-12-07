@@ -9,6 +9,7 @@ import OtherSetting from "./OtherSetting";
 import PredictionScore from "./PredictionScore";
 import DamageResult from "./DamageResult";
 import BuffArea from "./BuffArea";
+import { DamageStateContext } from "./DamageStateContext";
 import { ENEMY_CLASS } from "utils/const";
 import * as logic from "./logic";
 import * as common from "utils/common";
@@ -369,10 +370,12 @@ const DamageCalculation = () => {
     }, [attackInfo?.attack_id, selectList, supportList]);
 
     // ---- アビリティ/パッシブ設定（既定値 + 利用者の変更分） ----
-    // 既定値は従来の初期化 effect と同じ条件（styleList/abilityList/攻撃キャラの変更）で作り直し、そのとき変更分も破棄する
+    // 既定値はアビリティ候補・攻撃キャラ・限界突破数が変わったときだけ作り直し、そのとき変更分も破棄する。
+    // 既定値が styleList から読むのは各メンバーの限界突破数だけなので、ステータス入力ではチェックを初期化しない。
     const abilityDefaults = useMemo(
         () => buffLogic.createAbilitySettingMap(abilityList, styleList, attackCharaId),
-        [abilityList, styleList, attackCharaId]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [abilityList, limitList, attackCharaId]);
     const abilitySettingMap = useMemo(
         () => abilityOverrides.base === abilityDefaults ? buffLogic.applyChecked(abilityDefaults, abilityOverrides.checked) : abilityDefaults,
         [abilityDefaults, abilityOverrides]);
@@ -531,9 +534,11 @@ const DamageCalculation = () => {
         });
     }, [updateBuffEntries]);
 
+    // 子に渡す argument。state は入れない（HP/DP/破壊率の変更で、state を使わない CharaStatus/AttackList/BuffArea を
+    // 再描画しないため）。state が必要なところは props か DamageStateContext から読む。
     // 関数はすべて参照が変わらないので、値が変わったときだけ作り直される
     const argument = useMemo(() => ({
-        styleList, state, dispatch, otherSetting, setOtherSetting, tactics, setTactics, burst, setBurst,
+        styleList, dispatch, otherSetting, setOtherSetting, tactics, setTactics, burst, setBurst,
         attackInfo, setAttackInfo,
         selectAttackSkillLv, setSelectAttackSkillLv,
         selectBuffKeyMap, setSelectBuffKeyMap,
@@ -542,39 +547,44 @@ const DamageCalculation = () => {
         passiveSettingMap, setPassiveChecked,
         damageOption, setDamageOption,
         resonanceList, attackUpBuffs, defDownBuffs, criticalBuffs,
-    }), [styleList, state, otherSetting, tactics, setTactics, burst, setBurst, attackInfo, selectAttackSkillLv,
+    }), [styleList, otherSetting, tactics, setTactics, burst, setBurst, attackInfo, selectAttackSkillLv,
         selectBuffKeyMap, buffSettingMap, setBuffSkillLv, setBuffCollect, abilitySettingMap, setAbilityChecked,
         passiveSettingMap, setPassiveChecked, damageOption, resonanceList, attackUpBuffs, defDownBuffs, criticalBuffs]);
+    // 計算用（logic の関数に渡す）は state 入り
+    const calcArgument = useMemo(() => ({ ...argument, state }), [argument, state]);
 
     // ダメージ計算は入力より優先度を下げる。入力中（スライダーのドラッグやステータスの入力）は前回の結果を表示したまま、
     // 入力の描画を先に済ませ、計算は後から行う。結果の表示（DamageResult/PredictionScore）は計算に使った state と揃える。
-    const deferredArgument = useDeferredValue(argument);
+    const deferredArgument = useDeferredValue(calcArgument);
     const damageResult = useMemo(
         () => getDamageResult(deferredArgument, deferredArgument.selectAttackSkillLv), [deferredArgument]);
     const resultState = deferredArgument.state;
 
     return (
-        <div className="damage_frame pt-3">
-            <div className="display_area mx-auto">
-                <div className="status_area mx-auto">
-                    <CharaStatus argument={argument} />
-                    <AttackList argument={argument} />
-                    <ContentsArea argument={argument} attackInfo={attackInfo} enemyClass={enemyClass}
-                        enemySelect={enemySelect} setEnemyClass={setEnemyClass} setEnemySelect={setEnemySelect}
-                        state={state} dispatch={dispatch} />
-                    <OtherSetting attackInfo={attackInfo} enemyClass={enemyClass}
-                        otherSetting={otherSetting} setOtherSetting={setOtherSetting} bulkSetting={bulkSetting} />
-                    {(enemyClass === ENEMY_CLASS.SCORE_ATTACK || enemyClass === ENEMY_CLASS.SCORE_ATTACK_EX) && damageResult ?
-                        <PredictionScore damageResult={damageResult} state={resultState} enemyClass={enemyClass} />
-                        : null
-                    }
+        <DamageStateContext.Provider value={state}>
+            <div className="damage_frame pt-3">
+                <div className="display_area mx-auto">
+                    <div className="status_area mx-auto">
+                        <CharaStatus argument={argument} />
+                        <AttackList argument={argument} />
+                        <ContentsArea argument={argument} attackInfo={attackInfo} enemyClass={enemyClass}
+                            enemySelect={enemySelect} setEnemyClass={setEnemyClass} setEnemySelect={setEnemySelect}
+                            state={state} dispatch={dispatch} />
+                        <OtherSetting attackInfo={attackInfo} enemyClass={enemyClass}
+                            otherSetting={otherSetting} setOtherSetting={setOtherSetting} bulkSetting={bulkSetting} />
+                        {(enemyClass === ENEMY_CLASS.SCORE_ATTACK || enemyClass === ENEMY_CLASS.SCORE_ATTACK_EX) && damageResult ?
+                            <PredictionScore damageResult={damageResult} state={resultState} enemyClass={enemyClass} />
+                            : null
+                        }
+                    </div>
+                    <BuffArea argument={argument}
+                        buffGroup={buffGroup} abilityList={abilityList} passiveList={passiveList} resonanceList={resonanceList}
+                        isWeak={isWeak} isDp={isDp} selectList={selectList} tactics={tactics} burst={burst}
+                        enemyName={state.enemyInfo.enemy_name} />
                 </div>
-                <BuffArea argument={argument}
-                    buffGroup={buffGroup} abilityList={abilityList} passiveList={passiveList} resonanceList={resonanceList}
-                    isWeak={isWeak} isDp={isDp} selectList={selectList} tactics={tactics} burst={burst} />
+                <DamageResult damageResult={damageResult} state={resultState} dispatch={dispatch} />
             </div>
-            <DamageResult damageResult={damageResult} state={resultState} dispatch={dispatch} />
-        </div>
+        </DamageStateContext.Provider>
     );
 }
 

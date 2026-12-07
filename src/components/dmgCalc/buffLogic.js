@@ -422,7 +422,10 @@ export function addBuffAbilityPassiveLists(styleList, targetStyleList, attackInf
                     for (const resonanceEffect of resonanceEffectList) {
                         switch (resonanceEffect.effect_type) {
                             case EFFECT.GRANT_BUFF: // バフ付与
-                                addBuffAbility("ability", 0, resonanceInfo.resonance_name, EFFECT.GRANT_BUFF, resonanceEffect.effect_no, resonanceEffect);
+                                // 共鳴は本人のみに効く。以前は logic.resonaceLoop がマスタ行に range_area を書き込んでいたため、
+                                // それと同じ結果になるよう明示的に付ける（filteredBuffList で攻撃者本人以外は除外される）
+                                addBuffAbility("ability", 0, resonanceInfo.resonance_name, EFFECT.GRANT_BUFF, resonanceEffect.effect_no,
+                                    { ...resonanceEffect, range_area: RANGE.SELF });
                                 break;
                             default:
                                 break;

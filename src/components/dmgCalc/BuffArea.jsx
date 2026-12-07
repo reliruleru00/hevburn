@@ -29,9 +29,9 @@ const DP_BUFF_KEY_LIST = [
 ];
 const FUNNEL_BUFF_KEY = logicBuff.getBuffKey(EFFECT.GRANT_BUFF, BUFF.FUNNEL);
 
-const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList, isWeak, isDp, selectList, tactics, burst }) => {
+const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList, isWeak, isDp, selectList, tactics, burst, enemyName }) => {
     const {
-        attackInfo, state,
+        attackInfo,
         selectBuffKeyMap, setSelectBuffKeyMap,
         buffSettingMap, setBuffSkillLv,
         abilitySettingMap, setAbilityChecked,
@@ -131,7 +131,7 @@ const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList
     const prevTriggerRef = useRef(null);
     useEffect(() => {
         const trigger = {
-            selectList, attackId: attackInfo?.attack_id, enemyName: state.enemyInfo.enemy_name, tactics, burst,
+            selectList, attackId: attackInfo?.attack_id, enemyName, tactics, burst,
             isWeak, isDp, servantCount: attackInfo?.servantCount,
         };
         const prev = prevTriggerRef.current;
@@ -172,7 +172,7 @@ const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList
         });
         // 選び直しのきっかけになる値だけを deps にする（効果量やチェックの変更では選び直さない。従来どおり）
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [selectList, attackInfo?.attack_id, state.enemyInfo.enemy_name, tactics, burst, isWeak, isDp, attackInfo?.servantCount]);
+    }, [selectList, attackInfo?.attack_id, enemyName, tactics, burst, isWeak, isDp, attackInfo?.servantCount]);
 
     const [modal, setModal] = React.useState({
         isOpen: false,
@@ -396,4 +396,5 @@ const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList
     )
 };
 
-export default BuffArea;
+// argument に state を含めないので、HP/DP/破壊率の変更では再描画されない
+export default React.memo(BuffArea);

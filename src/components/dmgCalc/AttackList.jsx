@@ -8,6 +8,7 @@ import { getCharaIdToMember, getApplyGradient } from "./logic";
 import * as logic from "./logic";
 import attribute from 'assets/attribute';
 import { AttackLineChart } from "./SimpleLineChart";
+import { useDamageState } from "./DamageStateContext";
 
 const TYPE_PHYSICAL = ["none", "slash", "stab", "strike"];
 const TYPE_ELEMENT = ["none", "fire", "ice", "thunder", "light", "dark"];
@@ -238,9 +239,11 @@ const YamawakiServant = ({ attackInfo, setAttackInfo }) => {
 }
 
 
-const AttackDetail = ({ argument, attackInfo, setAttackInfo, selectAttackSkillLv, closeModal }) => {
+const AttackDetail = ({ argument: argumentWithoutState, attackInfo, setAttackInfo, selectAttackSkillLv, closeModal }) => {
+    // logic の関数には state 入りの argument を渡す
+    const state = useDamageState();
+    const argument = { ...argumentWithoutState, state };
     const styleList = argument.styleList;
-    const state = argument.state;
     const minPower = attackInfo.min_power * (1 + 0.05 * (selectAttackSkillLv - 1));
     const maxPower = attackInfo.max_power * (1 + 0.02 * (selectAttackSkillLv - 1));
 
@@ -401,4 +404,5 @@ const AttackDetail = ({ argument, attackInfo, setAttackInfo, selectAttackSkillLv
     )
 }
 
-export default AttackList;
+// argument に state を含めないので、HP/DP/破壊率の変更では再描画されない
+export default React.memo(AttackList);

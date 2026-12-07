@@ -108,7 +108,7 @@ export function getDamageResult(argument, selectSkillLv) {
     let debuff = getSumDebuffEffectSize(argument, handlers);
     let debuffDp = getSumEffectSize(argument, EFFECT.GRANT_DEBUFF, EFFECT.DP_DEFFENCEDOWN) / 100;
 
-    let damageRateUp = getDamagerateEffectSize(argument, handlers, attackInfo.hit_count);
+    let damageRateUp = getDamageRateEffectSize(argument, handlers, attackInfo.hit_count);
     let funnelList = getSumFunnelEffectList(argument, handlers);
 
     let token = getSumTokenEffectSize(attackInfo, memberInfo);
@@ -506,7 +506,7 @@ function getSumFunnelEffectList(argument, handlers) {
 }
 
 // 破壊率上昇
-function getDamagerateEffectSize(argument, handlers, hitCount) {
+function getDamageRateEffectSize(argument, handlers, hitCount) {
     const {
         state, attackInfo, otherSetting, tactics, burst
     } = argument;
@@ -605,7 +605,7 @@ function getEnemyDefenceRate(argument) {
             // スカルフェザー
             if (enemyInfo?.enemy_class_no === 12 || enemyInfo?.enemy_class_no === 13) {
                 const defenceRate = 5 / 100;
-                enemyDefenceRate = (1 - defenceRate) ** state.hard.skullFeatherDeffense;
+                enemyDefenceRate = (1 - defenceRate) ** state.hard.skullFeatherDefense;
             }
             break;
         case ENEMY_CLASS.VISIONARY_SPIRAL:

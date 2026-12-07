@@ -3,7 +3,7 @@ import { ELEMENT, BUFF, EFFECT, ENEMY_CLASS, JEWEL_TYPE } from "utils/const";
 import * as common from "utils/common";
 import buffEffect from "data/buffEffect";
 import { KIND_ATTACKUP, KIND_DEFENSEDOWN } from "components/dmgCalc/const";
-import { abilityLoop, passiveLoop, resonaceLoop } from "components/dmgCalc/logic/abilityEffect";
+import { abilityLoop, passiveLoop, resonanceLoop } from "components/dmgCalc/logic/abilityEffect";
 import { getStatus, getStatAllUp, isTacticsBurst } from "components/dmgCalc/logic/status";
 import { getDefenseDownBuffs, isExistBuff } from "components/dmgCalc/logic/buffCandidates";
 import { getBuffKey } from "components/dmgCalc/logic/buffSelection";
@@ -56,7 +56,7 @@ export function getEffectSize(argument, effect, buffSetting, memberInfo) {
     return effectSize * (1 + strengthen / 100);
 }
 
-const getJwewelLv = (memberInfo, effect) => {
+const getJewelLv = (memberInfo, effect) => {
     let jewelLv = 0;
     let targetJewelType;
     switch (effect.effect_no) {
@@ -100,7 +100,7 @@ function getStrengthen(argument, handlers, effect) {
                     strengthen += passiveEffect.effect_size;
                 }, passiveSettingMap, EFFECT.GIVEATTACKBUFFUP, argument, handlers);
 
-                resonaceLoop((resonanceEffect, resonance) => {
+                resonanceLoop((resonanceEffect, resonance) => {
                     const limitCount = resonance.limitCount;
                     const effectSize = resonanceEffect[`effect_limit_${limitCount}`];
                     strengthen += effectSize;
@@ -131,7 +131,7 @@ function getStrengthen(argument, handlers, effect) {
                     strengthen += passiveEffect.effect_size;
                 }, passiveSettingMap, EFFECT.GIVEDEBUFFUP, argument, handlers);
 
-                resonaceLoop((resonanceEffect, resonance) => {
+                resonanceLoop((resonanceEffect, resonance) => {
                     const limitCount = resonance.limitCount;
                     const effectSize = resonanceEffect[`effect_limit_${limitCount}`];
                     strengthen += effectSize;
@@ -288,7 +288,7 @@ function getBuffEffectSize(argument, handlers, effect, buffSetting, effectType) 
     const statUp = getStatAllUp(argument, handlers);
     const status = getStatus(argument, handlers, buffEffect, statUp);
     const skillLv = buffSetting.skill_lv;
-    const jewelLv = getJwewelLv(handlers.memberInfo, effect);
+    const jewelLv = getJewelLv(handlers.memberInfo, effect);
     // バフ自体の規定値、固定の値、可変の順
     const minPower = buffEffect.effect_size ?? effect.effect_size ?? effect.min_power;
     const maxPower = buffEffect.effect_size ?? effect.effect_size ?? effect.max_power;

@@ -20,7 +20,7 @@ const HardLayer = ({ state, dispatch }) => {
 
     // スカルフェザー防御ダウン変更
     const handleSkullFeatherDefenseDownChange = (e) => {
-        dispatch({ type: "SET_SKULL_FEATHER_DEFFENSE_DOWN", value: e.target.value });
+        dispatch({ type: "SET_SKULL_FEATHER_DEFENSE_DOWN", value: e.target.value });
     }
 
     const ENEMY_CLASS_SKULL_FEATHER = [12, 13]
@@ -69,7 +69,7 @@ const HardLayer = ({ state, dispatch }) => {
                         <div className="ml-2">
                             防御力アップ×
                             <input type="number" className="text-center h-6" max="20" min="0"
-                                value={state.hard.skullFeatherDeffense} onChange={handleSkullFeatherDefenseDownChange}
+                                value={state.hard.skullFeatherDefense} onChange={handleSkullFeatherDefenseDownChange}
                             />
                         </div>
                         : null}

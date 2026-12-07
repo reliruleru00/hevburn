@@ -1,5 +1,5 @@
 import React from "react";
-import EnmeySelect from "components/EnmeySelect";
+import EnemySelect from "components/EnemySelect";
 import attribute from 'assets/attribute';
 
 const EnemyArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect, enemyInfo, detailSetting }) => {
@@ -14,7 +14,7 @@ const EnemyArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect, ene
     return (
         <div className="surround_area mx-auto mt-2 adjust_width" id="enemy_area">
             <label className="area_title">敵情報</label>
-            <EnmeySelect enemyClass={enemyClass} enemySelect={enemySelect} handleChange={setEnemyStatus} isFreeInput={false} />
+            <EnemySelect enemyClass={enemyClass} enemySelect={enemySelect} handleChange={setEnemyStatus} isFreeInput={false} />
             <div className="resist_area mx-auto mt-2">
                 <div className="grid grid-cols-9">
                     {Object.keys(PHYSICAL_LIST).map(key => {

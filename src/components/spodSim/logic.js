@@ -1,5 +1,5 @@
 import {
-    ABILIRY_TIMING, KB_NEXT, ELEMENT_NAME
+    ABILITY_TIMING, KB_NEXT, ELEMENT_NAME
 } from "./const";
 import {
     CHARA_ID, SKILL_ID, ABILITY_ID, ELEMENT, BUFF, EFFECT, RANGE, FIELD, CONDITIONS, ATTRIBUTE, KIND,
@@ -58,7 +58,7 @@ export function sumBuffEffect(buffList, effectType) {
 
 // 効果存在チェック
 export function checkEffectTypeExist(turnData, unitData, effectType) {
-    const abilityList = unitData[`ability_${ABILIRY_TIMING.OTHER}`]
+    const abilityList = unitData[`ability_${ABILITY_TIMING.OTHER}`]
     const passiveList = unitData.passiveSkillList
     let existAbilityList = abilityList.filter(function (ability) {
         if (!judgmentCondition(ability, turnData, unitData, null)) {
@@ -164,7 +164,7 @@ export const changeStyleInfo = (unit, styleId) => {
         return copiedObj;
     });
     // アビリティ設定
-    Object.values(ABILIRY_TIMING).forEach(timing => {
+    Object.values(ABILITY_TIMING).forEach(timing => {
         unit[`ability_${timing}`] = [];
     });
     let abilitylimitList = ["_orgn", "0", "00", "1", "3", "4", "5", "10"];
@@ -502,19 +502,19 @@ const skillActivation = (skillInfo, unitData, turnData, autoPursuitUnit, spCost)
             effectSize = turnData.enemyCount;
         }
         let params = { effectSize };
-        logicAbility.abilityActionUnit(turnData, ABILIRY_TIMING.DEAL_DAMAGE, unitData, params);
+        logicAbility.abilityActionUnit(turnData, ABILITY_TIMING.DEAL_DAMAGE, unitData, params);
         // バフ消費
         logicBuff.consumeBuffUnit(turnData, unitData, attackInfo, skillInfo);
 
         // アビリティ(攻撃スキル使用)
-        logicAbility.abilityActionUnit(turnData, ABILIRY_TIMING.SKILL_USE, unitData);
+        logicAbility.abilityActionUnit(turnData, ABILITY_TIMING.SKILL_USE, unitData);
 
         if (attackInfo.attack_id !== 0) {
             isSkill = true;
         }
         if (skillInfo.skill_kind === KIND.EX_GENERATE || skillInfo.skill_kind === KIND.EX_EXCLUSIVE) {
             // アビリティ（EXスキル使用）
-            logicAbility.abilityActionUnit(turnData, ABILIRY_TIMING.EX_SKILL_USE, unitData);
+            logicAbility.abilityActionUnit(turnData, ABILITY_TIMING.EX_SKILL_USE, unitData);
             // EXスキル使用時は、没入状態解除
             unitData.immersion = 0;
         }
@@ -529,7 +529,7 @@ const skillActivation = (skillInfo, unitData, turnData, autoPursuitUnit, spCost)
         // フレッダメンテ特殊処理
         if (skillId !== SKILL_ID.FREDDAMENTE || turnData.camp === 2) {
             // アビリティ(アクティブスキル使用)
-            logicAbility.abilityActionUnit(turnData, ABILIRY_TIMING.ACTIVE_SKILL_USE, unitData);
+            logicAbility.abilityActionUnit(turnData, ABILITY_TIMING.ACTIVE_SKILL_USE, unitData);
         }
     }
 
@@ -550,7 +550,7 @@ const skillActivation = (skillInfo, unitData, turnData, autoPursuitUnit, spCost)
             const catJetInfo = getSkillData(constants.SKILL_ID.CAT_JET_SHOOTING);
             skillActivation(catJetInfo, autoPursuitUnit, turnData, null, 0);
             // 追撃アビリティ発動
-            logicAbility.abilityActionUnit(turnData, ABILIRY_TIMING.PURSUIT, autoPursuitUnit);
+            logicAbility.abilityActionUnit(turnData, ABILITY_TIMING.PURSUIT, autoPursuitUnit);
             // 以降は自動追撃
             autoPursuitUnit.selectSkillId = constants.SKILL_ID.AUTO_PURSUIT;
         }
@@ -596,7 +596,7 @@ const actionPursuit = (turnData, unitData) => {
     turnData.setLog(`${charaName}の${skillName}`);
     turnData.setLog(`　OverDriveゲージ+${unitOdPlus}%`);
     turnData.overDriveGauge += unitOdPlus;
-    logicAbility.abilityActionUnit(turnData, ABILIRY_TIMING.PURSUIT, unitData);
+    logicAbility.abilityActionUnit(turnData, ABILITY_TIMING.PURSUIT, unitData);
 
     // 超越ゲージを加算
     addTranscendGauge(turnData, unitData);
@@ -779,11 +779,11 @@ export const getSpCost = (turnData, skillInfo, unit) => {
     // オーバードライブ中
     if (turnData.overDriveMaxTurn > 0) {
         // 獅子に鰭
-        if (checkAbilityExist(unit[`ability_${ABILIRY_TIMING.EVERY_TURN}`], ABILITY_ID.WINGS_TO_TIGER)) {
+        if (checkAbilityExist(unit[`ability_${ABILITY_TIMING.EVERY_TURN}`], ABILITY_ID.WINGS_TO_TIGER)) {
             spCostDown = 2;
         }
         // 飛躍
-        if (checkAbilityExist(unit[`ability_${ABILIRY_TIMING.EVERY_TURN}`], ABILITY_ID.LEAP_FORWARD)) {
+        if (checkAbilityExist(unit[`ability_${ABILITY_TIMING.EVERY_TURN}`], ABILITY_ID.LEAP_FORWARD)) {
             spCostDown = 2;
         }
     }
@@ -891,7 +891,7 @@ export const judgmentCondition = (info, turnData, unitData, skillId) => {
         case CONDITIONS.FIELD_ELEMENT: // 属性フィールド
             return common.checkElement(turnData.field, null, conditionsId);
         case CONDITIONS.HAS_ABILITY: // アビリティ
-            return checkAbilityExist(unitData[`ability_${ABILIRY_TIMING.OTHER}`], conditionsId);
+            return checkAbilityExist(unitData[`ability_${ABILITY_TIMING.OTHER}`], conditionsId);
         case CONDITIONS.USE_SKILL: // スキル使用
             return conditionsId === skillId;
         case CONDITIONS.HAS_BUFF: // バフ発動中
@@ -1175,12 +1175,12 @@ export const startTurn = (turnData) => {
         turnProceed(KB_NEXT.ADDITIONALTURN, turnData);
         turnInit(turnData);
         // 追加ターン開始
-        logicAbility.abilityAction(ABILIRY_TIMING.ADDITIONALTURN, turnData);
+        logicAbility.abilityAction(ABILITY_TIMING.ADDITIONALTURN, turnData);
     } else {
         let kbAction = turnData.userOperation.kbAction;
         if (kbAction === KB_NEXT.ACTION) {
             // 行動開始時
-            logicAbility.abilityAction(ABILIRY_TIMING.ACTION_START, turnData);
+            logicAbility.abilityAction(ABILITY_TIMING.ACTION_START, turnData);
         }
         // 最初のターンはターン移行無し
         let turnProgress = true;
@@ -1188,7 +1188,7 @@ export const startTurn = (turnData) => {
             turnProgress = turnProceed(kbAction, turnData);
             if (turnProgress) {
                 // 敵のターン
-                // abilityAction(ABILIRY_TIMING.RECEIVE_DAMAGE, turnData);
+                // abilityAction(ABILITY_TIMING.RECEIVE_DAMAGE, turnData);
             }
         }
         if (turnProgress) {
@@ -1198,13 +1198,13 @@ export const startTurn = (turnData) => {
         turnInit(turnData, turnProgress);
         if (turnProgress) {
             // ターン開始時
-            logicAbility.abilityAction(ABILIRY_TIMING.SELF_START, turnData);
+            logicAbility.abilityAction(ABILITY_TIMING.SELF_START, turnData);
         }
         // ターン跨ぎ時
-        logicAbility.abilityAction(ABILIRY_TIMING.STEP_TURN, turnData);
+        logicAbility.abilityAction(ABILITY_TIMING.STEP_TURN, turnData);
     }
     // 毎ターン処理
-    logicAbility.abilityAction(ABILIRY_TIMING.EVERY_TURN, turnData);
+    logicAbility.abilityAction(ABILITY_TIMING.EVERY_TURN, turnData);
 
     // 初期OD値はアビリティ終了後を反映
     turnData.startOverDriveGauge = turnData.overDriveGauge;
@@ -1368,7 +1368,7 @@ export const startOverDrive = (turnData, overDriveLevel) => {
         unit.overDriveSp = spList[overDriveLevel];
         unit.overDriveEp = 0;
         unit.spCost = getSpCost(turnData, getSkillData(unit.selectSkillId), unit);
-        unit[`ability_${ABILIRY_TIMING.OD_START}`].filter(ability => ability.effect_type === EFFECT.OVERDRIVE_COST_DOWN).forEach(ability => {
+        unit[`ability_${ABILITY_TIMING.OD_START}`].filter(ability => ability.effect_type === EFFECT.OVERDRIVE_COST_DOWN).forEach(ability => {
             overDriveCostDown += ability.effect_size;
         });
     }, turnData.unitList);
@@ -1380,7 +1380,7 @@ export const startOverDrive = (turnData, overDriveLevel) => {
     turnData.overDriveGauge = turnData.overDriveGauge - overDriveLevel * (100 - overDriveCostDown);
     turnData.calcOverDriveGauge = turnData.overDriveGauge;
 
-    logicAbility.abilityAction(ABILIRY_TIMING.OD_START, turnData);
+    logicAbility.abilityAction(ABILITY_TIMING.OD_START, turnData);
     turnData.triggerOverDrive = true;
 }
 
@@ -1522,7 +1522,7 @@ export const setInitSkill = (unit) => {
         unit.selectSkillId = unit.initSkillId;
         unit.spCost = 0;
     } else {
-        if (checkAbilityExist(unit[`ability_${ABILIRY_TIMING.OTHER}`], 1530)) {
+        if (checkAbilityExist(unit[`ability_${ABILITY_TIMING.OTHER}`], 1530)) {
             // 湯めぐり
             unit.selectSkillId = constants.SKILL_ID.AUTO_PURSUIT;
         } else {

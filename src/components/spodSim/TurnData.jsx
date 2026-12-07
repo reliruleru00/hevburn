@@ -8,8 +8,8 @@ import UnitComponent from "./UnitComponent";
 import ModalTargetSelection from "./ModalTargetSelection";
 import ModalEffectSelection from "./ModalEffectSelection";
 import ModalTriggerOverDrive from "./ModalTriggerOverDrive";
-import BuffDetailListComponent from "./ModalBuffDetailLlist";
-import ModalUnitConfing from "./ModalUnitConfing";
+import BuffDetailListComponent from "./ModalBuffDetailList";
+import ModalUnitConfig from "./ModalUnitConfig";
 import BuffIconComponent from "./BuffIconComponent";
 import OverDriveGauge from "./OverDriveGauge";
 import TranscendGauge from "./TranscendGauge";
@@ -436,7 +436,7 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, hideMode, 
                                         <ModalTriggerOverDrive triggerOverDrive={triggerOverDrive} closeModal={closeModal}
                                             overDriveLevel={Math.floor(initOverDrivrGauge / 100)} maxOverDriveGauge={turn.maxOverDriveGauge} />
                                         : modalSetting.modalType === "unitConfig" &&
-                                        <ModalUnitConfing turn={turn} placeNo={modalSetting.modalIndex} closeModal={closeModal} updateUnitData={updateUnitData} />
+                                        <ModalUnitConfig turn={turn} placeNo={modalSetting.modalIndex} closeModal={closeModal} updateUnitData={updateUnitData} />
                     }
                 </ReactModal>
             </div>

@@ -2,7 +2,7 @@
 import { ROLE, BUFF } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";
-import { ABILIRY_TIMING, NOT_USE_STYLE, CONSTRAINTS_ABILITY, CONSTRAINTS_PASSIVE } from "./const";
+import { ABILITY_TIMING, NOT_USE_STYLE, CONSTRAINTS_ABILITY, CONSTRAINTS_PASSIVE } from "./const";
 import { checkPassiveExist, setUserOperation } from "./logic";
 import skillList from "data/skillList";
 import * as logicAbility from "./logicAbility.js";
@@ -117,7 +117,7 @@ export const getInitBattleData = (selectStyleList, enemyInfo, saveStyle, detailS
                 unit.normalAttackElement = 4;
             }
             // アビリティ設定
-            Object.values(ABILIRY_TIMING).forEach(timing => {
+            Object.values(ABILITY_TIMING).forEach(timing => {
                 unit[`ability_${timing}`] = [];
             });
 
@@ -197,7 +197,7 @@ export const getInitBattleData = (selectStyleList, enemyInfo, saveStyle, detailS
                 }
             }
 
-            unit[`ability_${ABILIRY_TIMING.PASSIVE}`].forEach(abilityEffect => {
+            unit[`ability_${ABILITY_TIMING.PASSIVE}`].forEach(abilityEffect => {
                 if (abilityEffect.effect_type === constants.EFFECT.OVERDRIVE_RATE_UP) {
                     unit.overDriveRateUp += abilityEffect.effect_size;
                 }
@@ -238,7 +238,7 @@ export const getInitBattleData = (selectStyleList, enemyInfo, saveStyle, detailS
     }
     // 戦闘開始アビリティ
     turnInit.setLog("■戦闘開始");
-    logicAbility.abilityAction(ABILIRY_TIMING.BATTLE_START, turnInit);
+    logicAbility.abilityAction(ABILITY_TIMING.BATTLE_START, turnInit);
     setUserOperation(turnInit);
 
     setConstraintsAbility(constraintsAbility);

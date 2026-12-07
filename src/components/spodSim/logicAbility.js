@@ -1,5 +1,5 @@
 import {
-    ABILIRY_TIMING, ELEMENT_NAME, ACTION_ORDER
+    ABILITY_TIMING, ELEMENT_NAME, ACTION_ORDER
 } from "./const";
 import {
     ABILITY_ID, FIELD, EFFECT, CONDITIONS, RANGE
@@ -20,7 +20,7 @@ const unitOrderLoop = (func, unitList) => {
 
 export const abilityAction = (actionKbn, turnData) => {
     unitOrderLoop(function (unitData) {
-        if (actionKbn === ABILIRY_TIMING.ADDITIONALTURN && !unitData.additionalTurn) {
+        if (actionKbn === ABILITY_TIMING.ADDITIONALTURN && !unitData.additionalTurn) {
             return;
         }
         abilityActionUnit(turnData, actionKbn, unitData);
@@ -59,7 +59,7 @@ export const abilityActionUnit = (turnData, actionKbn, unitData, params) => {
         return true;
     });
     // 被ダメージ時
-    if (actionKbn === ABILIRY_TIMING.RECEIVE_DAMAGE) {
+    if (actionKbn === ABILITY_TIMING.RECEIVE_DAMAGE) {
         // 前衛のみ
         if (unitData.placeNo >= 3) {
             actionList = [];
@@ -137,7 +137,7 @@ export const abilityActionUnit = (turnData, actionKbn, unitData, params) => {
                 break;
             case EFFECT.HEALEP: // EP回復
                 let maxEp = Math.max(10, unitData.ep + unitData.overDriveEp);
-                if (logic.checkAbilityExist(unitData[`ability_${ABILIRY_TIMING.OD_START}`], ABILITY_ID.OVER_GEAR) && turnData.overDriveNumber > 0) {
+                if (logic.checkAbilityExist(unitData[`ability_${ABILITY_TIMING.OD_START}`], ABILITY_ID.OVER_GEAR) && turnData.overDriveNumber > 0) {
                     maxEp = 20;
                 }
                 if (unitData.ep < maxEp) {

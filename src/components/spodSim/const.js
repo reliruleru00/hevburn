@@ -1,6 +1,6 @@
 import { FIELD } from "utils/const";
 
-export const ABILIRY_TIMING = {
+export const ABILITY_TIMING = {
     BATTLE_START: 0,
     SELF_START: 1,
     ACTION_START: 2,

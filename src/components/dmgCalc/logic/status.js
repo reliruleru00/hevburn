@@ -83,12 +83,12 @@ export function getStatAllUp(argument, handler) {
         tearsOfDreams = tearsOfDreamsList[enemyInfo.enemy_class_no] * Number(state.hard.tearsOfDreams);
     }
     // 属性ボーナス
-    let elemetalBonus = 0;
+    let elementalBonus = 0;
     if (enemyInfo?.enemy_class === ENEMY_CLASS.HARD_LAYER_EX) {
         state.hardEx.bonusElement.forEach((bonus, index) => {
             if (bonus) {
                 if (isElementInclude(memberInfo.styleInfo, index)) {
-                    elemetalBonus = 30;
+                    elementalBonus = 30;
                 }
             }
         });
@@ -133,7 +133,7 @@ export function getStatAllUp(argument, handler) {
     if (tactics > 10) {
         syncBonus = isTacticsBurst(tactics, burst, memberInfo) ? 50 : 0;
     }
-    return tearsOfDreams + scoreBonus + elemetalBonus + statUp + passiveStatusUp + syncBonus;
+    return tearsOfDreams + scoreBonus + elementalBonus + statUp + passiveStatusUp + syncBonus;
 }
 
 export const isTacticsBurst = (tactics, burst, memberInfo) => {

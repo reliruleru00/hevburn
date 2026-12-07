@@ -1,7 +1,7 @@
 import React from "react";
 import { getCharaData, getSkillData } from "utils/common";
 import { ABILITY_ID, SKILL_ID, BUFF, ROLE, ATTRIBUTE, COST_TYPE } from "utils/const";
-import { PHYSICAL_NAME, ELEMENT_NAME, ABILIRY_TIMING } from "./const";
+import { PHYSICAL_NAME, ELEMENT_NAME, ABILITY_TIMING } from "./const";
 import * as constants from "utils/const";
 import BuffIconComponent from "./BuffIconComponent";
 import { getSkillIdToAttackInfo, getSpCost, checkAbilityExist } from "./logic";
@@ -81,7 +81,7 @@ const UnitSkillSelect = React.memo(({ turn, field, unit, placeNo, selectSkillId,
         skillList = unit.skillList.filter(skill => {
             switch (skill.skill_id) {
                 case SKILL_ID.AUTO_PURSUIT:
-                    if (checkAbilityExist(unit[`ability_${ABILIRY_TIMING.OTHER}`], ABILITY_ID.AUTO_PURSUIT)) {
+                    if (checkAbilityExist(unit[`ability_${ABILITY_TIMING.OTHER}`], ABILITY_ID.AUTO_PURSUIT)) {
                         // 自動追撃
                         return true;
                     }

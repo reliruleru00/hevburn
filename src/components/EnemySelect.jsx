@@ -4,7 +4,7 @@ import enemyList from "data/enemyList";
 import { updateEnemyStatus } from "utils/enemy";
 
 // currentEnemyInfo: 画面で編集中の敵情報（自由入力の保存に使う）。省略時はマスタの値を保存する。
-const EnmeySelect = ({ enemyClass, enemySelect, handleChange, isFreeInput, currentEnemyInfo }) => {
+const EnemySelect = ({ enemyClass, enemySelect, handleChange, isFreeInput, currentEnemyInfo }) => {
     const reverseClass = [ENEMY_CLASS.SCORE_ATTACK, ENEMY_CLASS.SCORE_ATTACK_EX, ENEMY_CLASS.EVENT_PRISMATIC];
 
     let classList = enemyList.filter((obj) => obj.enemy_class === enemyClass);
@@ -98,4 +98,4 @@ const EnmeySelect = ({ enemyClass, enemySelect, handleChange, isFreeInput, curre
     )
 };
 
-export default EnmeySelect;
+export default EnemySelect;

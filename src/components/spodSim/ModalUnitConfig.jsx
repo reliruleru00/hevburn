@@ -1,6 +1,6 @@
 import React from "react";
 
-const ModalUnitConfing = ({ turn, closeModal, placeNo, updateUnitData }) => {
+const ModalUnitConfig = ({ turn, closeModal, placeNo, updateUnitData }) => {
     const filterUnit = turn.unitList.filter(unit => unit.placeNo === placeNo);
     const unit = filterUnit[0];
 
@@ -36,4 +36,4 @@ const ModalUnitConfing = ({ turn, closeModal, placeNo, updateUnitData }) => {
     )
 };
 
-export default ModalUnitConfing;
+export default ModalUnitConfig;

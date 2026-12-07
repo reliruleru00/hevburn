@@ -12,7 +12,7 @@ const DamageDetail = ({ mode, state, detail, result, dispatch, closeModal }) => 
     const maxRate = Math.round(result.max.damageRate * 10) / 10;
     const minRate = Math.round(result.min.damageRate * 10) / 10;
 
-    const handleChilckRefrection = () => {
+    const handleClickReflection = () => {
         if (result.avg.restDp[0] <= 0) {
             dispatch({ type: "RESET_DP" });
             dispatch({ type: "SET_HP", value: Math.floor(result.min.restHp / maxHp * 100) });
@@ -77,7 +77,7 @@ const DamageDetail = ({ mode, state, detail, result, dispatch, closeModal }) => 
                         </div>
                     </div>
                 </div>
-                <input type="button" className="durability_reflection" defaultValue="敵情報に反映" onClick={handleChilckRefrection} />
+                <input type="button" className="durability_reflection" defaultValue="敵情報に反映" onClick={handleClickReflection} />
             </div>
             <div className="w-[250px] mx-auto mt-3">
                 <div className="font-bold">補正詳細(初段Hit時点)</div>

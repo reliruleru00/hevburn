@@ -1,6 +1,6 @@
 import * as logic from "./logic";
 import {
-    ABILIRY_TIMING, ELEMENT_NAME,
+    ABILITY_TIMING, ELEMENT_NAME,
 } from "./const";
 import {
     SKILL_ID, ABILITY_ID, BUFF, RANGE, EFFECT, ELEMENT
@@ -98,7 +98,7 @@ export const procEffectUnit = (turnData, effectInfo, useUnitData, overDriveRateU
             executeEffect = () => {
                 targetLoop(function (targetUnitData) {
                     let maxEp = Math.max(10, targetUnitData.ep + targetUnitData.overDriveEp);
-                    if (logic.checkAbilityExist(targetUnitData[`ability_${ABILIRY_TIMING.OD_START}`], ABILITY_ID.OVER_GEAR) && turnData.overDriveNumber > 0) {
+                    if (logic.checkAbilityExist(targetUnitData[`ability_${ABILITY_TIMING.OD_START}`], ABILITY_ID.OVER_GEAR) && turnData.overDriveNumber > 0) {
                         maxEp = 20;
                     }
                     if (targetUnitData.ep < maxEp) {
@@ -159,7 +159,7 @@ export const procEffectUnit = (turnData, effectInfo, useUnitData, overDriveRateU
                     }
                 }
                 // フィールド展開アビリティ発動
-                logicAbility.abilityAction(ABILIRY_TIMING.FIELD_DEPLOY, turnData);
+                logicAbility.abilityAction(ABILITY_TIMING.FIELD_DEPLOY, turnData);
                 turnData.fieldTurn = fieldTurn;
             }
             effectDesc = `${ELEMENT_NAME[effectInfo.element]}属性フィールド`;
@@ -368,7 +368,7 @@ function skillHealSp(turnData, unitData, addSp, limitSp, usePlaceNo) {
         unitData.sp = unitSp;
 
         if (targetNo !== usePlaceNo) {
-            logicAbility.abilityActionUnit(turnData, ABILIRY_TIMING.OTHER_HEAL_SP, unitData);
+            logicAbility.abilityActionUnit(turnData, ABILITY_TIMING.OTHER_HEAL_SP, unitData);
         }
     } else {
         unitData.sp += addSp;
@@ -386,7 +386,7 @@ export const createBuffData = (skillEffectInfo, useUnitData) => {
     switch (skillEffectInfo.effect_type) {
         case EFFECT.GRANT_DEBUFF:
             // ダブルリフト
-            if (logic.checkAbilityExist(useUnitData[`ability_${ABILIRY_TIMING.OTHER}`], ABILITY_ID.DOUBLE_LIFT)) {
+            if (logic.checkAbilityExist(useUnitData[`ability_${ABILITY_TIMING.OTHER}`], ABILITY_ID.DOUBLE_LIFT)) {
                 buff.rest_turn++;
             }
             // ドミネーション・グラビティ

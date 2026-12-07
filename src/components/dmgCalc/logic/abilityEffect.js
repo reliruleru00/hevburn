@@ -78,7 +78,7 @@ export const passiveLoop = (func, passiveSettingMap, effectType, argument, handl
         })
 }
 
-export const resonaceLoop = (func, resonanceList, effectType, argument, handlers) => {
+export const resonanceLoop = (func, resonanceList, effectType, argument, handlers) => {
     resonanceList
         .forEach(resonance => {
             // マスタの行は書き換えず、判定用のコピーに対象属性と範囲（共鳴は本人のみ）を付ける
@@ -229,7 +229,7 @@ export function getSumAbilityEffectSize(argument, handlers, effectType) {
     }, passiveSettingMap, effectType, argument, handlers);
 
     if (resonanceList) {
-        resonaceLoop((resonanceEffect, resonance) => {
+        resonanceLoop((resonanceEffect, resonance) => {
             const limitCount = resonance.limitCount;
             const effectSize = resonanceEffect[`effect_limit_${limitCount}`];
             abilityEffectSize += effectSize;

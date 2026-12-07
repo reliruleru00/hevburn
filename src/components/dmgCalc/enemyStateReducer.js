@@ -176,10 +176,10 @@ export const reducer = (state, action) => {
                 hard: { ...state.hard, tearsOfDreams: action.value }
             };
 
-        case "SET_SKULL_FEATHER_DEFFENSE_DOWN":
+        case "SET_SKULL_FEATHER_DEFENSE_DOWN":
             return {
                 ...state,
-                hard: { ...state.hard, skullFeatherDeffense: action.value }
+                hard: { ...state.hard, skullFeatherDefense: action.value }
             };
 
         case "SET_BONUS_ELEMENT":
@@ -270,7 +270,7 @@ const createBaseState = (initEnemyInfo) => ({
     },
     hard: {
         tearsOfDreams: 0,
-        skullFeatherDeffense: 0,
+        skullFeatherDefense: 0,
     },
     hardEx: {
         bonusElement: [false, false, false, false, false, false],

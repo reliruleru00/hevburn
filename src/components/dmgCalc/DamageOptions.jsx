@@ -13,11 +13,9 @@ const DamageOptions = ({ argument }) => {
         let newSetting = { ...damageOption, [key]: Number(value) ?? 0 };
         setDamageOption(newSetting);
 
+        // 属性耐性ダウン（elementDown）は、DamageCalculation で選択中のバフと合わせて state.resistDown に反映される
         if (attackInfo) {
             switch (key) {
-                case "elementDown":
-                    dispatch({ type: "SET_RRGIST_DOWN", element: attackInfo.attack_element, value: Number(value) });
-                    break;
                 case "physicalDown":
                     dispatch({ type: "SET_PHYSICAL_DOWN", element: attackInfo.attack_physical, value: Number(value) });
                     break;

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useReducer } from "react";
+import React, { useState, useMemo, useReducer, useRef, useLayoutEffect, useCallback } from "react";
 import { useStyleList } from "components/StyleListProvider";
 import { getDamageResult, getCharaIdToMember, loadSavedFreeEnemies } from "./logic";
 import { getEnemyInfo, } from "utils/common";
@@ -14,8 +14,9 @@ import * as logic from "./logic";
 import * as common from "utils/common";
 import * as buffLogic from "./buffLogic.js";
 
+// 敵を設定し、敵に関する状態を初期化する。enemyInfo を省略すると現在の敵のまま初期化する（タクティクス変更時）
 const setEnemy = (state, action) => {
-    const enemy = action.enemyInfo;
+    const enemy = action.enemyInfo ?? state.enemyInfo;
     const maxDamageRateUp = getMaxDamageRate(state.strongBreak, state.superDown, action.tactics, action.burst);
     return {
         ...state,
@@ -27,7 +28,6 @@ const setEnemy = (state, action) => {
         strongBreak: false,
         superDown: false,
         correction: Object.fromEntries(Object.keys(state.correction).map(k => [k, 0])),
-        resistDown: [0, 0, 0, 0, 0, 0],
         physicalDown: [0, 0, 0, 0],
     };
 };
@@ -199,15 +199,6 @@ const reducer = (state, action) => {
                 hardEx: { ...state.hardEx, bonusElement: action.value }
             };
 
-        case "SET_RRGIST_DOWN": {
-            const newResist = [0, 0, 0, 0, 0, 0];
-            newResist[action.element] = Number(action.value);
-            return {
-                ...state,
-                resistDown: newResist,
-            };
-        }
-
         case "SET_PHYSICAL_DOWN": {
             const newPhysical = [0, 0, 0, 0];
             newPhysical[action.element] = Number(action.value);
@@ -254,8 +245,12 @@ const getInitialTactics = () => {
     return initialTactics;
 };
 
-// reducer の初期 state を作る（useReducer の第3引数として初回のみ呼ばれる）
-const createInitialState = (initEnemyInfo) => ({
+// reducer の初期 state を作る（useReducer の第3引数として初回のみ呼ばれる）。
+// タクティクスによる破壊率上限の補正も含めるため、最後に SET_ENEMY と同じ初期化を通す。
+const createInitialState = ({ enemyInfo, tactics }) =>
+    setEnemy(createBaseState(enemyInfo), { enemyInfo, tactics, burst: true });
+
+const createBaseState = (initEnemyInfo) => ({
     enemyInfo: initEnemyInfo,
     hpRate: 100,
     dpRate: Array(initEnemyInfo.max_dp.split(",").length).fill(0),
@@ -291,32 +286,36 @@ const createInitialState = (initEnemyInfo) => ({
     hardEx: {
         bonusElement: [false, false, false, false, false, false],
     },
-    resistDown: [0, 0, 0, 0, 0, 0],
     physicalDown: [0, 0, 0, 0],
 });
+
+// 変更分がないときの共有オブジェクト（書き換えないこと）
+const EMPTY_ENTRIES = Object.freeze({});
 
 const DamageCalculation = () => {
     const { styleList } = useStyleList();
     const [attackInfo, setAttackInfo] = useState(undefined);
     const [selectAttackSkillLv, setSelectAttackSkillLv] = useState(undefined);
-    // バフ設定マップの状態管理
-    // 攻撃力アップ/1個目/エンハンス=効果量 の形
-    const [buffSettingMap, setBuffSettingMap] = useState({});
 
     // 初期データ取得（初回描画時のみ）
     const [initialEnemyData] = useState(getInitialEnemyData);
+    const [initialTactics] = useState(getInitialTactics);
 
     // 状態管理
     const [enemyClass, setEnemyClass] = useState(initialEnemyData.enemyClass);
     const [enemySelect, setEnemySelect] = useState(initialEnemyData.enemySelect);
-    const [state, dispatch] = useReducer(reducer, initialEnemyData.info, createInitialState);
+    // reducerState には resistDown を持たない（選択中のバフから描画時に計算して state に合成する）
+    const [reducerState, dispatch] = useReducer(reducer, { enemyInfo: initialEnemyData.info, tactics: initialTactics }, createInitialState);
 
     const [selectBuffKeyMap, setSelectBuffKeyMap] = useState({});
-    const [abilitySettingMap, setAbilitySettingMap] = useState([]);
-    const [passiveSettingMap, setPassiveSettingMap] = useState([]);
+    // 利用者が変えたバフ設定（skill_lv、collect）だけを持つ。buffGroup が作り直されたら破棄する
+    const [buffOverrides, setBuffOverrides] = useState({ group: null, entries: {} });
+    // 利用者が変えたアビリティ/パッシブのチェックだけを持つ。既定値が作り直されたら破棄する
+    const [abilityOverrides, setAbilityOverrides] = useState({ base: null, checked: {} });
+    const [passiveOverrides, setPassiveOverrides] = useState({ base: null, checked: {} });
 
-    const [tactics, setTactics] = useState(getInitialTactics);
-    const [burst, setBurst] = useState(true);
+    const [tactics, setTacticsValue] = useState(initialTactics);
+    const [burst, setBurstValue] = useState(true);
 
     const [otherSetting, setOtherSetting] = useState({
         ring: "0",
@@ -341,36 +340,17 @@ const DamageCalculation = () => {
         enemyDefenseRate: 100,
     });
 
-    const bulkSetting = (collect) => {
-        setAttackInfo(prev => ({
-            ...prev,
-            collect: {
-                ...prev.collect, // 既存の項目を保持
-                ...collect,      // 渡された項目で上書き
-            },
-        }));
-        // 選択欄が存在する位置のバフ設定にだけ一括設定を反映する
-        const newBuffSettingMap = buffLogic.mapBuffSettings(buffSettingMap, (buffSetting, buffKey, index) => {
-            if (!selectBuffKeyMap[buffKey] || selectBuffKeyMap[buffKey].length <= index) return undefined;
-            const buffInfo = buffSetting.buffInfo;
-            const memberInfo = getCharaIdToMember(styleList, buffInfo.use_chara_id);
-            const newSetting = { ...buffSetting, collect };
-            newSetting.calcEffectSize = logic.getEffectSize(argument, buffInfo, newSetting, memberInfo);
-            return newSetting;
-        });
-        setBuffSettingMap(newBuffSettingMap);
-    }
-
-    // 元々BUFFAREAの計算
-    let isElement = false;
-    let isWeak = false;
-    let isDamageRate = Number(state.maxDamageRate) !== Number(state.damageRate);
-    if (attackInfo) {
-        isElement = attackInfo.attack_element;
-        const [physicalResist, elementResist] = logic.getEnemyResist(attackInfo, state);
-        isWeak = physicalResist * elementResist > 10000;
-    }
-    let isDp = Number(state.dpRate[0]) !== 0;
+    // タクティクス/バーストの変更。敵の状態（破壊率の上限など）も同じイベントで初期化する
+    const setTactics = (value) => {
+        if (value === tactics) return;
+        setTacticsValue(value);
+        dispatch({ type: "SET_ENEMY", tactics: value, burst });
+    };
+    const setBurst = (value) => {
+        if (value === burst) return;
+        setBurstValue(value);
+        dispatch({ type: "SET_ENEMY", tactics, burst: value });
+    };
 
     let attackCharaId = attackInfo?.chara_id;
     let selectList = styleList.selectStyleList.concat(styleList.subStyleList).map(style => {
@@ -388,8 +368,76 @@ const DamageCalculation = () => {
         return `${styleId},${limitCount}`;
     }).join(',');
 
+    // バフ・アビリティ・パッシブの候補。isWeak/isDp には依存しない（耐性ダウンの選択 → isWeak → 候補、の循環を作らないため）
+    const { buffGroup, abilityList, passiveList } = useMemo(() => {
+        return buffLogic.generateBuffAbilityPassiveLists(styleList, attackInfo, tactics, burst);
+        // styleList/attackInfo は下の値が変わったときだけ見直す（ステータス入力のたびにバフ設定を初期化しないため。従来どおり）
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [attackInfo?.attack_id, attackInfo?.servantCount, limitList, selectList, tactics, burst]);
+
+    const resonanceList = useMemo(() => {
+        return buffLogic.generateResonanceList(styleList);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [attackInfo?.attack_id, selectList, supportList]);
+
+    // ---- アビリティ/パッシブ設定（既定値 + 利用者の変更分） ----
+    // 既定値は従来の初期化 effect と同じ条件（styleList/abilityList/攻撃キャラの変更）で作り直し、そのとき変更分も破棄する
+    const abilityDefaults = useMemo(
+        () => buffLogic.createAbilitySettingMap(abilityList, styleList, attackCharaId),
+        [abilityList, styleList, attackCharaId]);
+    const abilitySettingMap = useMemo(
+        () => abilityOverrides.base === abilityDefaults ? buffLogic.applyChecked(abilityDefaults, abilityOverrides.checked) : abilityDefaults,
+        [abilityDefaults, abilityOverrides]);
+    const passiveDefaults = useMemo(() => buffLogic.createPassiveSettingMap(passiveList), [passiveList]);
+    const passiveSettingMap = useMemo(
+        () => passiveOverrides.base === passiveDefaults ? buffLogic.applyChecked(passiveDefaults, passiveOverrides.checked) : passiveDefaults,
+        [passiveDefaults, passiveOverrides]);
+
+    // ---- バフ設定（候補 + 利用者の変更分 + 効果量） ----
+    // 効果量の計算（logic.getEffectSize）が読む state の項目だけで作り直す。HP/DP/破壊率の変更では再計算しない
+    const effectState = useMemo(() => reducerState,
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [reducerState.enemyInfo, reducerState.correction, reducerState.hard, reducerState.hardEx, reducerState.score]);
+    const buffEntries = buffOverrides.group === buffGroup ? buffOverrides.entries : EMPTY_ENTRIES;
+    // 前回の結果。値が変わらない設定は同じオブジェクトを使い回し、React.memo の子を再描画させない
+    const prevBuffSettingMapRef = useRef(null);
+    const buffSettingMap = useMemo(() => {
+        const effectArgument = {
+            styleList, state: effectState, abilitySettingMap, passiveSettingMap, resonanceList, tactics, burst, damageOption,
+        };
+        const result = buffLogic.buildBuffSettingMap(buffGroup, buffEntries, (setting) => {
+            const memberInfo = getCharaIdToMember(styleList, setting.buffInfo.use_chara_id);
+            return logic.getEffectSize(effectArgument, setting.buffInfo, setting, memberInfo);
+        }, prevBuffSettingMapRef.current);
+        prevBuffSettingMapRef.current = result;
+        return result;
+    }, [buffGroup, buffEntries, styleList, effectState, abilitySettingMap, passiveSettingMap, resonanceList, tactics, burst, damageOption]);
+
+    // ---- 耐性ダウン（選択中のバフから計算） ----
+    const attackElement = attackInfo?.attack_element;
+    const resistDownSize = attackInfo
+        ? logic.getResistDownEffectSize({ selectBuffKeyMap, buffSettingMap, attackInfo, damageOption, state: reducerState }, attackElement)
+        : 0;
+    const state = useMemo(() => {
+        const resistDown = [0, 0, 0, 0, 0, 0];
+        if (attackElement !== undefined) {
+            resistDown[attackElement] = Number(resistDownSize);
+        }
+        return { ...reducerState, resistDown };
+    }, [reducerState, attackElement, resistDownSize]);
+
+    // 元々BUFFAREAの計算
+    let isElement = false;
+    let isWeak = false;
+    let isDamageRate = Number(state.maxDamageRate) !== Number(state.damageRate);
+    if (attackInfo) {
+        isElement = attackInfo.attack_element;
+        const [physicalResist, elementResist] = logic.getEnemyResist(attackInfo, state);
+        isWeak = physicalResist * elementResist > 10000;
+    }
+    let isDp = Number(state.dpRate[0]) !== 0;
+
     // バフ欄の定義。選択中の部隊は、スタイル構成（selectList/supportList）が変わったときだけ見直す。
-    // ステータス入力などで styleList が変わるたびに作り直すと、下の buffGroup が作り直されてバフ設定が初期化されるため。
     const attackUpBuffs = useMemo(() => {
         return buffLogic.getAttackUpBuffs(isElement, isWeak, isDamageRate, attackInfo, styleList.selectStyleList);
         // attackInfo は chara_id、selectStyleList はスタイル構成しか使わないため、それぞれの値で判定する
@@ -402,35 +450,101 @@ const DamageCalculation = () => {
     }, [isElement, isWeak, isDp, selectList]);
     const criticalBuffs = useMemo(() => buffLogic.getCriticalBuffs(isElement), [isElement]);
 
-    // attackUpBuffs/criticalBuffs は deps に入れない（破壊率の変更などでバフ設定が初期化されないようにするため。従来どおり）
-    const { buffGroup, abilityList, passiveList } = useMemo(() => {
-        return buffLogic.generateBuffAbilityPassiveLists(styleList, attackInfo, attackUpBuffs, defDownBuffs, criticalBuffs, tactics, burst);
-    }, [attackInfo?.attack_id, attackInfo?.servantCount, limitList, selectList, isWeak, defDownBuffs, tactics, burst]);
+    // ---- 設定の更新（イベントハンドラから呼ぶ。参照は変わらない） ----
+    const latestRef = useRef(null);
+    useLayoutEffect(() => {
+        latestRef.current = { buffGroup, abilityDefaults, passiveDefaults };
+    });
 
-    const resonanceList = useMemo(() => {
-        return buffLogic.generateResonanceList(styleList);
-    }, [attackInfo?.attack_id, selectList, supportList]);
+    // 現在の buffGroup に対する変更分を更新する。buffGroup が変わっていたら古い変更分は捨てる
+    const updateBuffEntries = useCallback((updater) => {
+        setBuffOverrides(prev => {
+            const group = latestRef.current.buffGroup;
+            const entries = prev.group === group ? prev.entries : EMPTY_ENTRIES;
+            return { group, entries: updater(entries) };
+        });
+    }, []);
+
+    // スキルレベル変更。1個目・2個目の両方に同じスキルレベルを反映する
+    const setBuffSkillLv = useCallback((buffKindKey, buffKey, lv) => {
+        updateBuffEntries(entries => {
+            const newEntries = { ...entries };
+            [0, 1].forEach(index => {
+                const key = buffLogic.getBuffEntryKey(buffKindKey, index, buffKey);
+                newEntries[key] = { ...newEntries[key], skill_lv: lv };
+            });
+            return newEntries;
+        });
+    }, [updateBuffEntries]);
+
+    // 「詳細」での強化設定の変更
+    const setBuffCollect = useCallback((buffKindKey, index, buffKey, item, value) => {
+        updateBuffEntries(entries => {
+            const key = buffLogic.getBuffEntryKey(buffKindKey, index, buffKey);
+            const current = entries[key];
+            return { ...entries, [key]: { ...current, collect: { ...(current?.collect ?? {}), [item]: value } } };
+        });
+    }, [updateBuffEntries]);
+
+    const setAbilityChecked = useCallback((key, checked) => {
+        setAbilityOverrides(prev => {
+            const base = latestRef.current.abilityDefaults;
+            const current = prev.base === base ? prev.checked : {};
+            return { base, checked: { ...current, [key]: checked } };
+        });
+    }, []);
+
+    const setPassiveChecked = useCallback((key, checked) => {
+        setPassiveOverrides(prev => {
+            const base = latestRef.current.passiveDefaults;
+            const current = prev.base === base ? prev.checked : {};
+            return { base, checked: { ...current, [key]: checked } };
+        });
+    }, []);
+
+    const bulkSetting = (collect) => {
+        setAttackInfo(prev => ({
+            ...prev,
+            collect: {
+                ...prev.collect, // 既存の項目を保持
+                ...collect,      // 渡された項目で上書き
+            },
+        }));
+        // 選択欄が存在する位置のバフ設定にだけ一括設定を反映する
+        updateBuffEntries(entries => {
+            const newEntries = { ...entries };
+            Object.keys(buffGroup).forEach(buffKindKey => {
+                buffGroup[buffKindKey].forEach((buffList, index) => {
+                    if (!selectBuffKeyMap[buffKindKey] || selectBuffKeyMap[buffKindKey].length <= index) return;
+                    buffList.forEach(buff => {
+                        const key = buffLogic.getBuffEntryKey(buffKindKey, index, buff.key);
+                        newEntries[key] = { ...newEntries[key], collect };
+                    });
+                });
+            });
+            return newEntries;
+        });
+    }
 
     // setter と dispatch は参照が変わらないので、値が変わったときだけ作り直される
-    const argument = useMemo(() => ({
+    const argument = {
         styleList, state, dispatch, otherSetting, setOtherSetting, tactics, setTactics, burst, setBurst,
         attackInfo, setAttackInfo,
         selectAttackSkillLv, setSelectAttackSkillLv,
         selectBuffKeyMap, setSelectBuffKeyMap,
-        buffSettingMap, setBuffSettingMap,
-        abilitySettingMap, setAbilitySettingMap,
-        passiveSettingMap, setPassiveSettingMap,
+        buffSettingMap, setBuffSkillLv, setBuffCollect,
+        abilitySettingMap, setAbilityChecked,
+        passiveSettingMap, setPassiveChecked,
         damageOption, setDamageOption,
         resonanceList, attackUpBuffs, defDownBuffs, criticalBuffs,
-    }), [styleList, state, otherSetting, tactics, burst, attackInfo, selectAttackSkillLv, selectBuffKeyMap,
-        buffSettingMap, abilitySettingMap, passiveSettingMap, damageOption, resonanceList,
-        attackUpBuffs, defDownBuffs, criticalBuffs]);
+    };
 
-    const damageResult = useMemo(() => getDamageResult(argument, selectAttackSkillLv), [argument, selectAttackSkillLv]);
-
-    React.useEffect(() => {
-        dispatch({ type: "SET_ENEMY", enemyInfo: state.enemyInfo, tactics, burst });
-    }, [tactics, burst]);
+    const damageResult = useMemo(() => getDamageResult(argument, selectAttackSkillLv),
+        // argument の中身のうち、計算に使う値だけを deps にする（関数は計算に使わない）
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [styleList, state, otherSetting, tactics, burst, attackInfo, selectAttackSkillLv, selectBuffKeyMap,
+            buffSettingMap, abilitySettingMap, passiveSettingMap, damageOption, resonanceList,
+            attackUpBuffs, defDownBuffs, criticalBuffs]);
 
     return (
         <div className="damage_frame pt-3">
@@ -448,7 +562,7 @@ const DamageCalculation = () => {
                         : null
                     }
                 </div>
-                <BuffArea argument={argument} attackCharaId={attackCharaId}
+                <BuffArea argument={argument}
                     buffGroup={buffGroup} abilityList={abilityList} passiveList={passiveList} resonanceList={resonanceList}
                     isWeak={isWeak} isDp={isDp} selectList={selectList} tactics={tactics} burst={burst} />
             </div>

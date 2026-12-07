@@ -785,7 +785,8 @@ export function getSumEffectSize(argument, grant, effectType) {
         if (selectedKeys) {
             selectedKeys.forEach((selectedKey, index) => {
                 if (selectedKey) {
-                    effectSize += buffSettingMap[buffKey][index][selectedKey]?.calcEffectSize || 0;
+                    // バフ設定は候補から描画時に作るため、選択（selectBuffKeyMap）の更新より先に候補が変わることがある
+                    effectSize += buffSettingMap[buffKey]?.[index]?.[selectedKey]?.calcEffectSize || 0;
                 }
             })
         }
@@ -794,6 +795,18 @@ export function getSumEffectSize(argument, grant, effectType) {
     // 自由入力はバフ扱い
     effectSize += getDamageOption(argument, effectType);
     return effectSize;
+}
+
+// 耐性ダウンの効果量合計（選択中のバフ + 自由入力）。state.resistDown の元になる。
+// 耐性ダウンの欄は属性攻撃のときだけあるので、欄の有無は攻撃属性だけで決まる（isWeak に依存しない）。
+// argument には selectBuffKeyMap、buffSettingMap、attackInfo、damageOption、state が必要。
+export function getResistDownEffectSize(argument, attackElement) {
+    return getSumEffectSize({
+        ...argument,
+        attackUpBuffs: [],
+        defDownBuffs: buffLogic.getDefenseDownBuffs(attackElement, false, false, []),
+        criticalBuffs: [],
+    }, EFFECT.GRANT_DEBUFF, EFFECT.RESISTDOWN);
 }
 
 const getDamageOption = (argument, effectType) => {

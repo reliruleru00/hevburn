@@ -12,7 +12,6 @@ import * as constant from "utils/const";
 import * as common from "utils/common";
 import * as logic from "./logic";
 import * as logicBuff from "./logicBuff.js";
-import * as buffLogic from "./buffLogic.js";
 
 const BUFF_LIST = [EFFECT.ATTACKUP, EFFECT.CRITICALRATEUP];
 const DEBUFF_LIST = [EFFECT.DEFFENCEDOWN, EFFECT.RESISTDOWN];
@@ -20,7 +19,7 @@ const DEBUFF_LIST = [EFFECT.DEFFENCEDOWN, EFFECT.RESISTDOWN];
 const BuffDetail = ({ argument, buffInfo, index, closeModal }) => {
     const {
         styleList, state,
-        buffSettingMap, setBuffSettingMap,
+        buffSettingMap, setBuffCollect,
         abilitySettingMap, passiveSettingMap,
     } = argument;
     const charaId = buffInfo.use_chara_id;
@@ -93,15 +92,9 @@ const BuffDetail = ({ argument, buffInfo, index, closeModal }) => {
     let isBuffChart = BUFF_LIST.includes(effect);
     let isDebuffChart = DEBUFF_LIST.includes(effect);
 
+    // 効果量は DamageCalculation で設定から計算し直される
     const changeBuffSetting = (item, value) => {
-        const currentSetting = buffSettingMap[buffKey][index][buffInfo.key];
-        const newSetting = {
-            ...currentSetting,
-            collect: { ...(currentSetting.collect ?? {}), [item]: value },
-        };
-        newSetting.calcEffectSize = logic.getEffectSize(argument, buffInfo, newSetting, memberInfo);
-
-        setBuffSettingMap(buffLogic.replaceBuffSetting(buffSettingMap, buffKey, index, buffInfo.key, newSetting));
+        setBuffCollect(buffKey, index, buffInfo.key, item, value);
     };
     const handlers = {
         collect: buffSetting.collect,

@@ -1,10 +1,8 @@
-import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import ReactModal from "react-modal";
-import { useStyleList } from "components/StyleListProvider";
 import {
-    BUFF, EFFECT, RANGE
+    BUFF, EFFECT
 } from "utils/const";
-import * as common from "utils/common";
 import * as logic from "./logic";
 import * as buffLogic from "./buffLogic.js";
 import * as logicBuff from "./logicBuff.js";
@@ -18,18 +16,29 @@ import BuffDetail from "./BuffDetail";
 // React.memo の子に渡す空配列。描画のたびに新しい [] を渡すと memo が効かないため共有する（書き換えないこと）
 const EMPTY_LIST = Object.freeze([]);
 
-const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList, resonanceList, isWeak, isDp, selectList, tactics, burst }) => {
+// 弱点になったときに選び直すバフ（心眼・脆弱）
+const WEAK_BUFF_KEY_LIST = [
+    logicBuff.getBuffKey(EFFECT.GRANT_BUFF, BUFF.MINDEYE),
+    logicBuff.getBuffKey(EFFECT.GRANT_DEBUFF, BUFF.FRAGILE),
+    logicBuff.getBuffKey(EFFECT.GRANT_DEBUFF, BUFF.ETERNAL_FRAGILE),
+];
+// DP が残っているときに選び直すバフ（DP 防御力ダウン）
+const DP_BUFF_KEY_LIST = [
+    logicBuff.getBuffKey(EFFECT.GRANT_DEBUFF, BUFF.DEFENSEDP),
+    logicBuff.getBuffKey(EFFECT.GRANT_DEBUFF, BUFF.ETERNAL_DEFENSEDP),
+];
+const FUNNEL_BUFF_KEY = logicBuff.getBuffKey(EFFECT.GRANT_BUFF, BUFF.FUNNEL);
+
+const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList, isWeak, isDp, selectList, tactics, burst }) => {
     const {
-        attackInfo, state, dispatch,
+        attackInfo, state,
         selectBuffKeyMap, setSelectBuffKeyMap,
-        buffSettingMap, setBuffSettingMap,
-        abilitySettingMap, setAbilitySettingMap,
-        passiveSettingMap, setPassiveSettingMap,
+        buffSettingMap, setBuffSkillLv,
+        abilitySettingMap, setAbilityChecked,
+        passiveSettingMap, setPassiveChecked,
         attackUpBuffs, defDownBuffs, criticalBuffs,
-        damageOption
     } = argument;
 
-    const { styleList } = useStyleList();
     const [checkUpdate, setCheckUpdate] = useState(true);
 
     let buffKeyList = {};
@@ -43,166 +52,22 @@ const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList
         buffKeyList[logicBuff.getBuffKey(buff.effect, buff.kind)] = [];
     });
 
-    // 同じコミット内の effect 同士で最新のバフ設定を受け渡すための ref。
-    // 他コンポーネント（BuffDetail、一括設定）からの更新にも追従させる。
-    // この effect は下の effect より先に実行されるよう、最初に宣言しておく。
-    const refBuffSettingMap = useRef(buffSettingMap);
-    useEffect(() => {
-        refBuffSettingMap.current = buffSettingMap;
-    }, [buffSettingMap]);
-
-    // バフ初期化
-    useEffect(() => {
-        const initialMap = {};
-        Object.keys(buffGroup).forEach(key => {
-            const initialList = [];
-            buffGroup[key].forEach(buffList => {
-                const innerMap = {};
-                buffList.forEach(buff => {
-                    innerMap[buff.key] = {
-                        effect_id: buff.effect_id,
-                        skill_lv: buff.max_lv,
-                        buffInfo: buff,
-                        troopKbn: buff.troopKbn,
-                    };
-                });
-                initialList.push(innerMap);
-            });
-            initialMap[key] = initialList;
-        });
-        refBuffSettingMap.current = initialMap;
-        setBuffSettingMap(initialMap);
-    }, [buffGroup, setBuffSettingMap]);
-
-    // アビリティ初期化
-    useEffect(() => {
-        const initialMap = {};
-        abilityList.forEach(ability => {
-            const key = `${ability.ability_id}-${ability.chara_id}`
-            let checked = true;
-            const abilityEffectList = common.getAbilityEffectList(ability.ability_id);
-            let disabled = abilityEffectList.some(effect => !effect.conditions);
-            let limitBorder = ability.limit_border;
-            let memberInfo = logic.getCharaIdToMember(styleList, ability.chara_id);
-            let limitCount = memberInfo.limitCount;
-            switch (abilityEffectList[0].range_area) {
-                case RANGE.SELF:	// 自分
-                    disabled = limitCount < limitBorder || (ability.chara_id === attackCharaId && disabled);
-                    checked = limitCount >= limitBorder && ability.chara_id === attackCharaId;
-                    break
-                case RANGE.ALLY_FRONT:	// 味方前衛
-                case RANGE.ALLY_BACK:	// 味方後衛
-                    // 前衛または後衛かつ、本人以外
-                    if (((ability.activation_place === 1 || ability.activation_place === 2) && !ability.chara_id !== attackCharaId) || !disabled) {
-                        disabled = false;
-                    } else {
-                        disabled = true;
-                    }
-                    checked = limitCount >= limitBorder && ability.chara_id === attackCharaId;
-                    break
-                case RANGE.ALLY_ALL:	// 味方全体
-                case RANGE.ENEMY_ALL:	// 敵全体
-                case RANGE.OTHER:	    // その他
-                    // 前衛または後衛かつ、本人以外
-                    if (((ability.activation_place === 1 || ability.activation_place === 2) && ability.chara_id !== attackCharaId) || !disabled) {
-                        disabled = false;
-                    } else {
-                        disabled = true;
-                    }
-                    if (limitCount < limitBorder) {
-                        disabled = true;
-                        checked = false;
-                    }
-                    break;
-                default:
-                    break;
-            }
-            initialMap[key] = {
-                key: key,
-                ability_id: ability.ability_id,
-                chara_id: ability.chara_id,
-                checked: checked,
-                disabled: disabled,
-                name: ability.chara_name,
-            }
-        });
-        // refAbilitySettingMap.current = initialMap;
-        setAbilitySettingMap(initialMap);
-    }, [styleList, abilityList, attackCharaId, setAbilitySettingMap]);
-
-    // パッシブ初期化
-    useEffect(() => {
-        const initialMap = {};
-        passiveList.forEach(passive => {
-            const key = passive.key;
-            initialMap[key] = {
-                key: passive.key,
-                skill_id: passive.skill_id,
-                chara_id: passive.chara_id,
-                name: passive.chara_name,
-                troopKbn: passive.troopKbn,
-                checked: true,
-            }
-        });
-        setPassiveSettingMap(initialMap);
-    }, [passiveList, setPassiveSettingMap]);
-
-    // バフ効果量更新
-    useEffect(() => {
-        const updateMap = buffLogic.mapBuffSettings(refBuffSettingMap.current, (buffSetting) => {
-            const buff = buffSetting.buffInfo;
-            const memberInfo = logic.getCharaIdToMember(styleList, buff.use_chara_id);
-            const calcEffectSize = logic.getEffectSize(argument, buff, buffSetting, memberInfo);
-            // 値が変わらない設定は差し替えない（全件同じなら setState が同値になり再描画されない）
-            if (calcEffectSize === buffSetting.calcEffectSize) return undefined;
-            return { ...buffSetting, calcEffectSize };
-        });
-
-        setBuffSettingMap(updateMap);
-        refBuffSettingMap.current = updateMap;
-    }, [styleList, state.enemyInfo, state.hard.tearsOfDreams, abilitySettingMap, passiveSettingMap, passiveList, resonanceList, 
-        damageOption.attackUpEffectUp, damageOption.defenseDownEffectUp, tactics, burst]);
-
-    // React.memo の子に渡すハンドラを参照の変わらない関数にするため、最新の値を ref で参照する
-    const latestRef = useRef(null);
-    useLayoutEffect(() => {
-        latestRef.current = { buffGroup, styleList, argument };
-    });
-
-    // スキルレベル変更
-    // 1個目・2個目の両方の設定に同じスキルレベルを反映する
-    const handleChangeSkillLv = useCallback((buffKindKey, buffKey, lv, index) => {
-        const { buffGroup, styleList, argument } = latestRef.current;
-        const buffSettingMap = argument.buffSettingMap;
-        const buff = buffGroup[buffKindKey][index].filter(buff => buff.key === buffKey)[0];
-        const memberInfo = logic.getCharaIdToMember(styleList, buff.use_chara_id);
-        const updateMap = {
-            ...buffSettingMap,
-            [buffKindKey]: buffSettingMap[buffKindKey].map(buffInnerList => {
-                const settingBuff = buffInnerList[buffKey];
-                if (!settingBuff) return buffInnerList;
-                const newSetting = { ...settingBuff, skill_lv: lv };
-                newSetting.calcEffectSize = logic.getEffectSize(argument, buff, newSetting, memberInfo);
-                return { ...buffInnerList, [buffKey]: newSetting };
-            }),
-        };
-        refBuffSettingMap.current = updateMap;
-        setBuffSettingMap(updateMap);
-    }, [setBuffSettingMap]);
+    // スキルレベル変更（1個目・2個目の両方に反映する）
+    const handleChangeSkillLv = useCallback((buffKindKey, buffKey, lv) => {
+        setBuffSkillLv(buffKindKey, buffKey, lv);
+    }, [setBuffSkillLv]);
 
     const handleSelectChange = useCallback((buffKey, newSelect) => {
         setSelectBuffKeyMap(prev => ({ ...prev, [buffKey]: newSelect }));
     }, [setSelectBuffKeyMap]);
 
     const handleAbilityChange = useCallback((e, key) => {
-        const checked = e.target.checked;
-        setAbilitySettingMap(prev => ({ ...prev, [key]: { ...prev[key], checked } }));
-    }, [setAbilitySettingMap]);
+        setAbilityChecked(key, e.target.checked);
+    }, [setAbilityChecked]);
 
     const handlePassiveChange = useCallback((e, key) => {
-        const checked = e.target.checked;
-        setPassiveSettingMap(prev => ({ ...prev, [key]: { ...prev[key], checked } }));
-    }, [setPassiveSettingMap]);
+        setPassiveChecked(key, e.target.checked);
+    }, [setPassiveChecked]);
 
     // 全て外す
     const selectNoneBuff = () => {
@@ -211,44 +76,26 @@ const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList
         })
     }
 
-    // 上から2番目のbuffを子にセット
-    const selectBestBuff = (selectbuffKeyList) => {
-        Object.keys(selectbuffKeyList).forEach((buffKey) => {
-            let kindBuffList = buffGroup[buffKey] ? buffGroup[buffKey][0] : [];
-            kindBuffList = logic.filteredOrb(kindBuffList, false);
-
-            const buffItemList = [
-                ...kindBuffList.filter(buffInfo =>
-                    !logicBuff.isOnlyUse(attackInfo, buffInfo)
-                ),
-                ...kindBuffList.filter(buffInfo =>
-                    !(logicBuff.isAloneActivation(buffInfo) || logicBuff.isOnlyBuff(attackInfo, buffInfo) || logicBuff.isOnlyUse(attackInfo, buffInfo))
-                ),
-            ];
-            const overlap = buffLogic.isOverlap(attackUpBuffs, defDownBuffs, criticalBuffs, buffKey);
-            handleSelectChange(buffKey, logicBuff.getBestBuffKeys(buffKey, buffItemList, refBuffSettingMap.current, overlap));
-        })
-    }
-
-    // 存在しないバフの設定を外す
-    const outNotExistBuff = () => {
-        Object.keys(selectBuffKeyMap).forEach((buffKey) => {
-            const selectedKeys = selectBuffKeyMap[buffKey].map(selectedKey => {
-                if (refBuffSettingMap.current?.[buffKey]?.[0]?.[selectedKey]) {
-                    return selectedKey;
-                } else {
-                    return "";
-                }
-            })
-            handleSelectChange(buffKey, selectedKeys);
-        })
-    }
-
-    // 選択内から最良を設定
-    const setBestBuff = (buffKey, buffItemList) => {
+    // 指定したバフの中から最良の組み合わせを選ぶ
+    const getBestKeys = (buffKey, buffItemList) => {
         const overlap = buffLogic.isOverlap(attackUpBuffs, defDownBuffs, criticalBuffs, buffKey);
-        const bestKeys = logicBuff.getBestBuffKeys(buffKey, buffItemList, refBuffSettingMap.current, overlap);
-        handleSelectChange(buffKey, bestKeys);
+        return logicBuff.getBestBuffKeys(buffKey, buffItemList, buffSettingMap, overlap);
+    }
+
+    // 種別の全候補から最良の組み合わせを選ぶ
+    const getBestKeysOfKind = (buffKey) => {
+        let kindBuffList = buffGroup[buffKey] ? buffGroup[buffKey][0] : [];
+        kindBuffList = logic.filteredOrb(kindBuffList, false);
+
+        const buffItemList = [
+            ...kindBuffList.filter(buffInfo =>
+                !logicBuff.isOnlyUse(attackInfo, buffInfo)
+            ),
+            ...kindBuffList.filter(buffInfo =>
+                !(logicBuff.isAloneActivation(buffInfo) || logicBuff.isOnlyBuff(attackInfo, buffInfo) || logicBuff.isOnlyUse(attackInfo, buffInfo))
+            ),
+        ];
+        return getBestKeys(buffKey, buffItemList);
     }
 
     // バフ一括設定
@@ -273,87 +120,59 @@ const BuffArea = ({ argument, attackCharaId, buffGroup, abilityList, passiveList
                 // countが1なら1回、2なら2回追加（同じ要素を重複追加）
                 return Array(count).fill(matchedBuffs).flat();
             });
-            setBestBuff(buffKey, buffItemList)
+            handleSelectChange(buffKey, getBestKeys(buffKey, buffItemList));
         });
         closeModal();
     };
 
-    let resistDownEffectSize = logic.getSumEffectSize(argument, EFFECT.GRANT_DEBUFF, EFFECT.RESISTDOWN);
+    // ---- 最適バフの自動選択 ----
+    // 条件（部隊・攻撃スキル・敵・タクティクス・弱点・DP・しもべ数）が変わったら、1 回の setSelectBuffKeyMap でまとめて選び直す。
+    // バフ設定（効果量）は同じ描画で計算済みの値なので、最新の効果量で選ぶ。
+    const prevTriggerRef = useRef(null);
     useEffect(() => {
-        if (attackInfo) {
-            dispatch({ type: "SET_RRGIST_DOWN", element: attackInfo.attack_element, value: resistDownEffectSize });
-        }
-    }, [state.enemyInfo, attackInfo?.attack_id, resistDownEffectSize]);
+        const trigger = {
+            selectList, attackId: attackInfo?.attack_id, enemyName: state.enemyInfo.enemy_name, tactics, burst,
+            isWeak, isDp, servantCount: attackInfo?.servantCount,
+        };
+        const prev = prevTriggerRef.current;
+        prevTriggerRef.current = trigger;
+        const changed = (name) => !prev || prev[name] !== trigger[name];
+        const mainChanged = ["selectList", "attackId", "enemyName", "tactics", "burst"].some(changed);
 
-    useEffect(() => {
-        const BUFF_KEY_LIST = [
-            logicBuff.getBuffKey(EFFECT.GRANT_BUFF, BUFF.MINDEYE),
-            logicBuff.getBuffKey(EFFECT.GRANT_DEBUFF, BUFF.FRAGILE),
-            logicBuff.getBuffKey(EFFECT.GRANT_DEBUFF, BUFF.ETERNAL_FRAGILE),
-        ]
+        setSelectBuffKeyMap(current => {
+            let next = current;
+            const set = (buffKey, keys) => { next = { ...next, [buffKey]: keys }; };
 
-        if (attackInfo) {
-            if (isWeak) {
+            // 弱点になったら心眼・脆弱を選び直す
+            if (changed("isWeak") && attackInfo && isWeak) {
+                WEAK_BUFF_KEY_LIST.forEach(buffKey => set(buffKey, checkUpdate ? getBestKeysOfKind(buffKey) : []));
+            }
+            // DP が残っていたら DP 防御力ダウンを選び直す
+            if (changed("isDp") && attackInfo && isDp) {
+                DP_BUFF_KEY_LIST.forEach(buffKey => set(buffKey, checkUpdate ? getBestKeysOfKind(buffKey) : []));
+            }
+            if (mainChanged) {
                 if (checkUpdate) {
-                    let resistKey = {};
-                    BUFF_KEY_LIST.forEach(buffKey => {
-                        resistKey[buffKey] = [];
-                    })
-                    selectBestBuff(resistKey);
+                    next = { ...buffKeyList };
+                    if (attackInfo) {
+                        Object.keys(buffKeyList).forEach(buffKey => set(buffKey, getBestKeysOfKind(buffKey)));
+                    }
                 } else {
-                    BUFF_KEY_LIST.forEach(buffKey => {
-                        handleSelectChange(buffKey, []);
-                    })
-
+                    // 存在しないバフの選択を外す
+                    Object.keys(next).forEach(buffKey => {
+                        set(buffKey, next[buffKey].map(selectedKey => buffSettingMap[buffKey]?.[0]?.[selectedKey] ? selectedKey : ""));
+                    });
                 }
             }
-        }
-    }, [isWeak]);
-
-    
-    useEffect(() => {
-        const BUFF_KEY_LIST = [
-            logicBuff.getBuffKey(EFFECT.GRANT_DEBUFF, BUFF.DEFENSEDP),
-            logicBuff.getBuffKey(EFFECT.GRANT_DEBUFF, BUFF.ETERNAL_DEFENSEDP),
-        ]
-
-        if (attackInfo) {
-            if (isDp) {
-                if (checkUpdate) {
-                    let resistKey = {};
-                    BUFF_KEY_LIST.forEach(buffKey => {
-                        resistKey[buffKey] = [];
-                    })
-                    selectBestBuff(resistKey);
-                } else {
-                    BUFF_KEY_LIST.forEach(buffKey => {
-                        handleSelectChange(buffKey, []);
-                    })
-
-                }
+            // 山脇様のしもべ変更
+            if (changed("servantCount") && checkUpdate && buffGroup[FUNNEL_BUFF_KEY]) {
+                set(FUNNEL_BUFF_KEY, getBestKeys(FUNNEL_BUFF_KEY, buffGroup[FUNNEL_BUFF_KEY][0]));
             }
-        }
-    }, [isDp]);
-
-    useEffect(() => {
-        if (checkUpdate) {
-            setSelectBuffKeyMap(buffKeyList);
-            if (attackInfo) {
-                selectBestBuff(buffKeyList);
-            }
-        } else {
-            outNotExistBuff();
-        }
-    }, [selectList, attackInfo?.attack_id, state.enemyInfo.enemy_name, tactics, burst]);
-
-    useEffect(() => {
-        // 山脇様のしもべ変更
-        const funnelBuffKey = logicBuff.getBuffKey(EFFECT.GRANT_BUFF, BUFF.FUNNEL);
-        const funnel = buffGroup[funnelBuffKey];
-        if (checkUpdate && funnel) {
-            setBestBuff(funnelBuffKey, funnel[0]);
-        }
-    }, [attackInfo?.servantCount]);
+            return next;
+        });
+        // 選び直しのきっかけになる値だけを deps にする（効果量やチェックの変更では選び直さない。従来どおり）
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [selectList, attackInfo?.attack_id, state.enemyInfo.enemy_name, tactics, burst, isWeak, isDp, attackInfo?.servantCount]);
 
     const [modal, setModal] = React.useState({
         isOpen: false,

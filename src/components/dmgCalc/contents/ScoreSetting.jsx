@@ -1,7 +1,7 @@
 import React from "react";
 import { ENEMY_CLASS } from "utils/const";
 import scoreGrade from "data/scoreGrade";
-import bonusList from "data/scoreBonus";
+import { getScoreBonusList } from "components/dmgCalc/logic/status";
 import attribute from 'assets/attribute';
 import { getScoreAttack, getScoreHpDp, SCORE_STATUS } from "data/scoreData";
 
@@ -32,7 +32,7 @@ const ScoreSetting = ({ argument, state, dispatch, enemyClass }) => {
     }
 
     const uniqueHalf = [...new Set(filteredGrade.map(item => item.half))];
-    let filteredBonus = bonusList.filter((obj) => obj.score_attack_no === scoreAttackNo && (obj.half === 0 || obj.half === selectHalf));
+    let filteredBonus = getScoreBonusList(scoreAttackNo, selectHalf);
 
     let halfGrade = filteredGrade.filter((obj) => obj.half === selectHalf);
 

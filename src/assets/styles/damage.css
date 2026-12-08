@@ -10,8 +10,18 @@
  */
 
 /* 全体 */
+/* 計算エリア（damage_frame）の高さは、画面の高さから上下の固定部分を引いて決める。
+   --dmg-header-h: ヘッダー（header.css の .header）
+   --dmg-top-ad-h: スマホ用の上部広告（AdLayout、768px 以下で表示）
+   --dmg-footer-h: 下部に固定したダメージ表示（div.footer） */
+:where(.dmg-calc-page) {
+    --dmg-header-h: 60px;
+    --dmg-top-ad-h: 0px;
+    --dmg-footer-h: 115px;
+}
+
 :where(.dmg-calc-page) div.damage_frame {
-    height: calc(100svh - 170px);
+    height: calc(100svh - var(--dmg-header-h) - var(--dmg-top-ad-h) - var(--dmg-footer-h) - env(safe-area-inset-bottom, 0px));
     overflow-y: scroll;
     border-bottom-width: 1px;
 }
@@ -21,7 +31,7 @@
     left: 0px;
     bottom: 0px;
     width: 100%;
-    height: calc(115px + env(safe-area-inset-bottom));
+    height: calc(var(--dmg-footer-h) + env(safe-area-inset-bottom, 0px));
     transition: height 0.3s ease;
     background-color: white;
 }
@@ -29,7 +39,18 @@
 :where(.dmg-calc-page) .display_area {
     width: 1085px;
     display: flex;
+    /* 幅が足りないときは、バフ欄をステータス欄の下に回り込ませる */
+    flex-wrap: wrap;
+    row-gap: 8px;
     font-size: 0.85rem;
+}
+
+/* PC の 2 列（1085px）＋左右の広告（AdLayout、120px×2）＋スクロールバーが入らない幅では、1 列にする。
+   幅はバフ欄（.buff_area）に合わせる */
+@media screen and (min-width: 769px) and (max-width: 1359px) {
+    :where(.dmg-calc-page) .display_area {
+        width: 615px;
+    }
 }
 
 .adjust_width {
@@ -37,16 +58,20 @@
 }
 
 @media screen and (max-width: 768px) {
-    :where(.dmg-calc-page) div.damage_frame {
-        height: calc(100svh - 210px);
+    :where(.dmg-calc-page) {
+        --dmg-top-ad-h: 60px;
+        --dmg-footer-h: 95px;
     }
 
-    :where(.dmg-calc-page) div.footer {
-        height: calc(95px + env(safe-area-inset-bottom));
+    /* 計算エリアを画面幅に固定し、中身はその内側（スクロールバーを除いた幅）に合わせる。
+       中身を画面幅（100svw）にすると、計算エリアがスクロールバーの分だけ画面からはみ出し、
+       縦スクロールバーが画面の外に出て見えなくなる */
+    :where(.dmg-calc-page) div.damage_frame {
+        width: 100svw;
     }
 
     :where(.dmg-calc-page) .display_area {
-        width: 100svw;
+        width: 100%;
         min-width: 400px;
         display: block;
         font-size: small;

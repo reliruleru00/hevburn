@@ -7,6 +7,16 @@
  *   シミュレーターや共有部品（EnemySelect、StyleIcon、ModalSkillSelectList）でも使われていて全ページに効く。
  *   変更するとほかの画面の見た目も変わる。
  * 新しく指定を足すときは、ダメージ計算機専用なら ":where(.dmg-calc-page)" を付けること。
+ *
+ * ブレークポイント（画面幅）。各節の中に置いている。同じ詳細度なら後に書いた指定が勝つので、
+ * 通常時の指定より後ろに置くこと（ファイル先頭にまとめると、後ろにある通常時の指定に負ける）。
+ *   769〜1359px: PC の 2 列（1085px）＋左右の広告が入らない幅。1 列表示にする（全体）
+ *   768px 以下 : スマホ表示。上部広告・下部表示の高さ、計算エリアの幅（全体）／敵情報の入力欄・ゲージの幅（敵情報）
+ *                共通の .display_pc_only / .display_sp_only（common.css）と広告（AdLayout）の切り替えも 768px
+ *   630px 以下 : バフ欄をスマホ用の表に切り替える（バフエリア）。バフ欄 615px ＋縦スクロールバー 15px
+ *   560px 以下 : 下部のダメージ表示を小さくする（ダメージ詳細）。下部表示は画面に固定なのでスクロールバーは考えない
+ *   482px 以下 : ステータス欄を縮める（ステータスエリア）。ステータス欄 450px ＋縦スクロールバー＋余白
+ *   430px 以下 : 敵情報のラベルと敵の選択欄を狭くする（敵情報）
  */
 
 /* 全体 */
@@ -612,7 +622,8 @@ table td {
     display: none;
 }
 
-@media screen and (max-width: 615px) {
+/* バフ欄をスマホ用の表に切り替える。バフ欄の幅 615px ＋計算エリアの縦スクロールバー（15px）が入らない幅で切り替える */
+@media screen and (max-width: 630px) {
     :where(.dmg-calc-page) #all_delete {
         margin-left: 0px;
     }
@@ -817,12 +828,6 @@ table td {
 :where(.dmg-calc-page) #half_tab>div {
     border: 1px solid #333;
     padding: 0.5rem;
-}
-
-@media screen and (max-width: 430px) {
-    :where(.dmg-calc-page) #half_tab>label {
-        padding: 0.1rem 1rem;
-    }
 }
 
 /* 異時層 */

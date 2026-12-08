@@ -56,7 +56,7 @@ const AttackDetail = ({ argument: argumentWithoutState, attackInfo, setAttackInf
                 <span className="damage_label">スキル詳細</span>
                 <button className="modal-close" onClick={closeModal} aria-label="閉じる">&times;</button>
             </div>
-            <div className="w-[350px] mx-auto grid grid-cols-[2fr_3fr] text-center">
+            <div className="dmg-modal-body mx-auto grid grid-cols-[2fr_3fr] text-center">
                 <span>スキル</span>
                 <span>{attackInfo.attack_name}</span>
                 <div></div>
@@ -133,7 +133,7 @@ const AttackDetail = ({ argument: argumentWithoutState, attackInfo, setAttackInf
             <div className="mt-2">
                 <span className="damage_label">使用者情報</span>
             </div>
-            <div className="w-[350px] mx-auto grid grid-cols-2 text-center">
+            <div className="dmg-modal-body mx-auto grid grid-cols-2 text-center">
                 <span>ステータス</span>
                 <span>{Math.floor(status * 100) / 100}</span>
                 <span>宝珠強化</span>
@@ -164,7 +164,7 @@ const AttackDetail = ({ argument: argumentWithoutState, attackInfo, setAttackInf
             <div className="mt-2">
                 <label className="damage_label">スキル攻撃力</label>
             </div>
-            <div className="w-[350px] mx-auto grid grid-cols-2 text-center">
+            <div className="dmg-modal-body mx-auto grid grid-cols-2 text-center">
                 <span>クリティカル</span>
                 <span>{criticalPower}</span>
                 <span>通常ダメージ</span>

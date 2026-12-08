@@ -72,7 +72,6 @@
 
     :where(.dmg-calc-page) .display_area {
         width: 100%;
-        min-width: 400px;
         display: block;
         font-size: small;
     }
@@ -81,6 +80,13 @@
         width: 100%;
         max-width: 400px;
         min-width: 375px;
+    }
+
+    /* ダメージ計算機では、幅 400px 未満の画面でも各エリアを画面内に収める。
+       simulator.css が後から .adjust_width { width: 450px } を指定しているため、.dmg-calc-page で詳細度を上げる */
+    .dmg-calc-page .adjust_width {
+        width: 100%;
+        min-width: 0;
     }
 }
 
@@ -200,7 +206,8 @@ img.support_style {
 
 @media screen and (max-width: 482px) {
     :where(.dmg-calc-page) .status_area {
-        width: 400px;
+        width: 100%;
+        max-width: 400px;
     }
 
     .label_status {
@@ -219,6 +226,19 @@ img.support_style {
     .jewel,
     .token {
         width: 50px;
+    }
+
+    /* ダメージ計算機のステータス欄は 7 等分のグリッドなので、幅 400px 未満の画面では列（画面幅 ÷ 7）に収める。
+       .status と img.select_style はシミュレーターと共有しているため、.dmg-calc-page で限定する */
+    .dmg-calc-page .status {
+        width: calc(100% - 3px);
+        max-width: 50px;
+    }
+
+    .dmg-calc-page img.select_style {
+        max-width: calc(100% - 4px);
+        height: auto;
+        aspect-ratio: 1 / 1;
     }
 }
 
@@ -239,6 +259,19 @@ img.support_style {
     cursor: pointer;
     color: #333;
     transition: transform 0.2s, color 0.2s;
+}
+
+/* スキル詳細・バフ詳細のモーダルの中身の幅。モーダルは画面中央に固定され横にスクロールできないので、
+   狭い画面ではモーダル全体が画面に収まる幅にする。
+   100vw から引く値 = モーダルの内側の余白（.modal p-6 の左右 48px）＋縦スクロールバー（15px）＋画面の左右の余白（8px×2） */
+:where(.dmg-calc-page) .dmg-modal-chart {
+    width: min(380px, calc(100vw - 79px));
+    height: 300px;
+}
+
+/* 詳細の表はグラフより 30px 狭い（以前の固定幅 350px と 380px の差に合わせる） */
+:where(.dmg-calc-page) .dmg-modal-body {
+    width: min(350px, calc(100vw - 109px));
 }
 
 /* サポート部隊 */
@@ -585,7 +618,6 @@ table td {
     }
 
     :where(.dmg-calc-page) .buff_area {
-        min-width: 365px;
         width: 95%;
         font-size: small;
     }

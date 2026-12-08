@@ -1,7 +1,17 @@
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, ReferenceLine, Label, Tooltip } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, ReferenceLine, Label, Tooltip, ResponsiveContainer } from 'recharts';
 import * as common from "utils/common";
 import { calcAttackEffectSize } from "components/dmgCalc/logic/damage";
 import { calcBuffEffectSize, calcDebuffEffectSize } from "components/dmgCalc/logic/effectSize";
+
+// グラフの枠。幅は damage.css の .dmg-modal-chart（最大 380px、狭い画面ではモーダルが画面に収まる幅）で決め、
+// グラフはその幅に合わせて描く
+const ChartBox = ({ children }) => (
+    <div className="dmg-modal-chart">
+        <ResponsiveContainer width="100%" height="100%">
+            {children}
+        </ResponsiveContainer>
+    </div>
+);
 
 export function AttackLineChart({ attackInfo, status, enemyStat, enemyStatDown, jewelLv, skillLv }) {
     const data1 = [];
@@ -22,22 +32,24 @@ export function AttackLineChart({ attackInfo, status, enemyStat, enemyStatDown, 
     }
 
     return (
-        <LineChart width={380} height={300} data={data1} >
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="x" domain={['dataMin', 'dataMax']} interval={49} tick={{ fontSize: 12, angle: -45, textAnchor: 'end', }}>
-                <Label value="ステータス" offset={40} position="insideBottom" />
-            </XAxis>
-            <YAxis domain={[0, tickMaxPower * 1.1]} ticks={[tickMinPower, tickMaxPower]}
-                tickFormatter={(value) => value.toLocaleString()} width={40} tick={{ fontSize: 12, angle: -45, textAnchor: 'end', }}>
-                <Label value="攻撃力" offset={50} angle={-90} position="insideLeft" />
-            </YAxis>
-            <Tooltip content={<CustomTooltip2 />} />
-            <Line type="monotone" dataKey="y" stroke="#3399ff" strokeWidth={2} dot={false} name="クリティカル" data={data2} />
-            <Line type="monotone" dataKey="y" stroke="#ff3333" strokeWidth={2} dot={false} name="通常ダメージ" />
-            <ReferenceLine x={status} stroke="deepskyblue" strokeWidth={2}>
-                <Label value={status} position="top" fill="black" fontSize={20} angle={-90} offset={-20} />
-            </ReferenceLine>
-        </LineChart>
+        <ChartBox>
+            <LineChart data={data1} >
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="x" domain={['dataMin', 'dataMax']} interval={49} tick={{ fontSize: 12, angle: -45, textAnchor: 'end', }}>
+                    <Label value="ステータス" offset={40} position="insideBottom" />
+                </XAxis>
+                <YAxis domain={[0, tickMaxPower * 1.1]} ticks={[tickMinPower, tickMaxPower]}
+                    tickFormatter={(value) => value.toLocaleString()} width={40} tick={{ fontSize: 12, angle: -45, textAnchor: 'end', }}>
+                    <Label value="攻撃力" offset={50} angle={-90} position="insideLeft" />
+                </YAxis>
+                <Tooltip content={<CustomTooltip2 />} />
+                <Line type="monotone" dataKey="y" stroke="#3399ff" strokeWidth={2} dot={false} name="クリティカル" data={data2} />
+                <Line type="monotone" dataKey="y" stroke="#ff3333" strokeWidth={2} dot={false} name="通常ダメージ" />
+                <ReferenceLine x={status} stroke="deepskyblue" strokeWidth={2}>
+                    <Label value={status} position="top" fill="black" fontSize={20} angle={-90} offset={-20} />
+                </ReferenceLine>
+            </LineChart>
+        </ChartBox>
     );
 }
 
@@ -59,22 +71,24 @@ export function BuffLineChart({ buffInfo: effect, status, jewelLv, skillLv, effe
     }
 
     return (
-        <LineChart width={380} height={300} data={data} >
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="x" domain={['dataMin', 'dataMax']} interval={49} tick={{ fontSize: 12, angle: -45, textAnchor: 'end', }}>
-                <Label value="ステータス" offset={40} position="insideBottom" />
-            </XAxis>
-            <YAxis domain={[tickMinPower * 0.9, tickMaxPower * 1.1]} ticks={[tickMinPower, tickMaxPower]}
-                tickFormatter={(value) => `${value}%`} width={40} >
-                <Label value="効果量" offset={50} angle={-90} position="insideLeft" />
-            </YAxis>
-            <Tooltip content={<CustomTooltip />} />
-            <Line type="monotone" dataKey="y" stroke="#ff3333" strokeWidth={2} dot={false} />
+        <ChartBox>
+            <LineChart data={data} >
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="x" domain={['dataMin', 'dataMax']} interval={49} tick={{ fontSize: 12, angle: -45, textAnchor: 'end', }}>
+                    <Label value="ステータス" offset={40} position="insideBottom" />
+                </XAxis>
+                <YAxis domain={[tickMinPower * 0.9, tickMaxPower * 1.1]} ticks={[tickMinPower, tickMaxPower]}
+                    tickFormatter={(value) => `${value}%`} width={40} >
+                    <Label value="効果量" offset={50} angle={-90} position="insideLeft" />
+                </YAxis>
+                <Tooltip content={<CustomTooltip />} />
+                <Line type="monotone" dataKey="y" stroke="#ff3333" strokeWidth={2} dot={false} />
 
-            <ReferenceLine x={status} stroke="deepskyblue" strokeWidth={2}>
-                <Label value={status} position="top" fill="black" fontSize={20} angle={-90} offset={-20} />
-            </ReferenceLine>
-        </LineChart>
+                <ReferenceLine x={status} stroke="deepskyblue" strokeWidth={2}>
+                    <Label value={status} position="top" fill="black" fontSize={20} angle={-90} offset={-20} />
+                </ReferenceLine>
+            </LineChart>
+        </ChartBox>
     );
 }
 
@@ -96,22 +110,24 @@ export function DebuffLineChart({ buffInfo: effect, status, enemyStat, jewelLv, 
     }
 
     return (
-        <LineChart width={380} height={300} data={data} >
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="x" domain={['dataMin', 'dataMax']} interval={49} tick={{ fontSize: 12, angle: -45, textAnchor: 'end', }}>
-                <Label value="ステータス" offset={40} position="insideBottom" />
-            </XAxis>
-            <YAxis domain={[tickMinPower * 0.9, tickMaxPower * 1.1]} ticks={[tickMinPower, tickMaxPower]}
-                tickFormatter={(value) => `${value}%`} width={40} >
-                <Label value="効果量" offset={50} angle={-90} position="insideLeft" />
-            </YAxis>
-            <Tooltip content={<CustomTooltip />} />
-            <Line type="monotone" dataKey="y" stroke="#ff3333" strokeWidth={2} dot={false} />
+        <ChartBox>
+            <LineChart data={data} >
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="x" domain={['dataMin', 'dataMax']} interval={49} tick={{ fontSize: 12, angle: -45, textAnchor: 'end', }}>
+                    <Label value="ステータス" offset={40} position="insideBottom" />
+                </XAxis>
+                <YAxis domain={[tickMinPower * 0.9, tickMaxPower * 1.1]} ticks={[tickMinPower, tickMaxPower]}
+                    tickFormatter={(value) => `${value}%`} width={40} >
+                    <Label value="効果量" offset={50} angle={-90} position="insideLeft" />
+                </YAxis>
+                <Tooltip content={<CustomTooltip />} />
+                <Line type="monotone" dataKey="y" stroke="#ff3333" strokeWidth={2} dot={false} />
 
-            <ReferenceLine x={status} stroke="deepskyblue" strokeWidth={2}>
-                <Label value={status} position="top" fill="black" fontSize={20} angle={-90} offset={-20} />
-            </ReferenceLine>
-        </LineChart>
+                <ReferenceLine x={status} stroke="deepskyblue" strokeWidth={2}>
+                    <Label value={status} position="top" fill="black" fontSize={20} angle={-90} offset={-20} />
+                </ReferenceLine>
+            </LineChart>
+        </ChartBox>
     );
 }
 

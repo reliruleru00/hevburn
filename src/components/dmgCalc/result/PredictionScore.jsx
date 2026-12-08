@@ -57,7 +57,7 @@ const PredictionScore = ({ damageResult, state, enemyClass }) => {
     return (
         <div className="surround_area mx-auto my-2 adjust_width">
             <label className="area_title">予測スコア</label>
-            <div className="mx-auto w-[350px] mt-2">
+            <div className="mx-auto w-full max-w-[350px] mt-2">
                 <div>
                     <div className="prediction">難易度スコア</div>
                     <DisplayValue className="prediction_value" value={levelBonus.toLocaleString(0)} />

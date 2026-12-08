@@ -221,7 +221,7 @@ const BuffDetail = ({ argument: argumentWithoutState, buffInfo, index, closeModa
                 <span className="damage_label">スキル詳細</span>
                 <button className="modal-close" onClick={closeModal} aria-label="閉じる">&times;</button>
             </div>
-            <div className="w-[350px] mx-auto grid grid-cols-2 text-center">
+            <div className="dmg-modal-body mx-auto grid grid-cols-2 text-center">
                 <span>スキル</span>
                 <span>{buffInfo.buff_name}</span>
                 <span>効果量</span>
@@ -294,7 +294,7 @@ const BuffDetail = ({ argument: argumentWithoutState, buffInfo, index, closeModa
                 <div className="mt-2">
                     <span className="damage_label">使用者情報</span>
                 </div>
-                <div className="w-[350px] mx-auto grid grid-cols-2 text-center">
+                <div className="dmg-modal-body mx-auto grid grid-cols-2 text-center">
                     {buffEffect && buffEffect.ref_status_1 &&
                         <>
                             <span>ステータス</span>
@@ -343,7 +343,7 @@ const BuffDetail = ({ argument: argumentWithoutState, buffInfo, index, closeModa
                     <div className="mt-2">
                         <span className="damage_label">関連アビリティ</span>
                     </div>
-                    <div className="w-[350px] mx-auto">
+                    <div className="dmg-modal-body mx-auto">
                         {abilityList.map((ability, index) => {
                             const key = ability.key;
                             const abilityInfo = getAbilityInfo(ability.ability_id);
@@ -367,7 +367,7 @@ const BuffDetail = ({ argument: argumentWithoutState, buffInfo, index, closeModa
                     <div className="mt-2">
                         <span className="damage_label">関連パッシブ</span>
                     </div>
-                    <div className="w-[350px] mx-auto">
+                    <div className="dmg-modal-body mx-auto">
                         {passiveList.map((passive, index) => {
                             const key = passive.key;
                             const passiveInfo = getPassiveInfo(passive.skill_id);

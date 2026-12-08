@@ -184,8 +184,8 @@ const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {
                                 val = 100;
                             }
                             val -= correction - state.resistDown[key];
-                            if (attackInfo?.penetration && key === 0) {
-                                // 貫通クリティカル
+                            if (attackInfo?.penetration && Number(key) === attackInfo?.attack_element) {
+                                // 貫通クリティカル（ダメージ計算の getEnemyResist と同じく、攻撃属性の耐性を 100 とする）
                                 val = 100;
                             }
                         }

@@ -31,14 +31,16 @@ const RakutenAdIframePC = ({ mediaId = "20011811", imgSrc }) => {
   `;
 
   return (
-    <div className="display_pc_only mx-auto mt-20">
-      <iframe
-        srcDoc={srcDoc}
-        style={{ border: "none", width: `${width}px`, height: `${height}px` }}
-        title="PC用広告"
-        scrolling="no"
-        frameBorder="0"
-      />
+    <div className="display_pc_only ad-side mx-auto mt-20">
+      <div className="ad-side-inner">
+        <iframe
+          srcDoc={srcDoc}
+          style={{ border: "none", width: `${width}px`, height: `${height}px` }}
+          title="PC用広告"
+          scrolling="no"
+          frameBorder="0"
+        />
+      </div>
     </div>
   );
 };
@@ -76,7 +78,7 @@ const RakutenAdIframeSP = () => {
   `;
 
   return (
-    <div className="display_sp_only overflow-x-scroll">
+    <div className="display_sp_only ad-top">
       <iframe
         srcDoc={srcDoc}
         style={{ border: "none", width: `${width}px`, height: `${height}px` }}
@@ -101,7 +103,7 @@ const AdLayout = ({ children }) => {
           imgSrc="https://www19.a8.net/0.gif?a8mat=3Z2I86+ER2ODU+2HOM+BS629"
         />
 
-        <div className="mx-auto">{children}</div>
+        <div className="ad-content mx-auto">{children}</div>
 
         <RakutenAdIframePC
           imgSrc="https://www19.a8.net/0.gif?a8mat=3Z2I86+ER2ODU+2HOM+BS629"

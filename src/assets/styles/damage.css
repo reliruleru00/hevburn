@@ -34,6 +34,9 @@
     height: calc(100svh - var(--dmg-header-h) - var(--dmg-top-ad-h) - var(--dmg-footer-h) - env(safe-area-inset-bottom, 0px));
     overflow-y: scroll;
     border-bottom-width: 1px;
+    /* 見えなくしたチェックボックス（common.css、position: absolute）をこの枠の中に収める。
+       ないと枠の外（ページ）に置かれて、ページに縦スクロールが出る */
+    position: relative;
 }
 
 :where(.dmg-calc-page) div.footer {

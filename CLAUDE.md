@@ -61,6 +61,8 @@
 - `buffSettings.js`: バフ設定マップの構築（`buildBuffSettingMap` など）
 - `buffSelection.js`: バフキーと最適バフの選択（`getBuffKey`、`getBestBuffKeys` など）
 
+スタイルは `assets/styles/damage.css`。App.js が全ページをまとめて読み込むので、このファイルは全ページに効く。ダメージ計算機専用の指定には `:where(.dmg-calc-page)` を付ける（`DmgCalcPage` が表示中だけ body に付ける。詳細度 0 なので優先順位は変わらない）。付いていない指定はシミュレーターや共有部品でも使われているため、変えるとほかの画面も変わる。
+
 dmgCalc 内の定数（`TROOP_KBN` など）は `dmgCalc/const.js`、表示用ヘルパー（グラデーション、カンマ除去）は `utils/display.js`、敵マスタの更新（`updateEnemyStatus`、`loadSavedFreeEnemies`）は `utils/enemy.js` にある。
 
 バフ設定マップ（`buffSettingMap`: バフ種別キー → [1個目, 2個目] → バフキー → 設定）、`abilitySettingMap`、`passiveSettingMap`、`state.resistDown` は **state に持たず、`DamageCalculation` で描画時に派生値として計算する**。state に持つのは利用者が変えた分だけ（`buffOverrides`: skill_lv と collect、`abilityOverrides`/`passiveOverrides`: チェック）で、候補（`buffGroup`）や既定値が作り直されたら破棄する。設定を変えるときは argument の `setBuffSkillLv`/`setBuffCollect`/`setAbilityChecked`/`setPassiveChecked` を使う。効果量（`calcEffectSize`）は `buildBuffSettingMap`（`logic/buffSettings.js`）が `getEffectSize` で計算する。`getEffectSize` に渡す state は `effectState`（enemyInfo/correction/hard/hardEx/score が変わったときだけ変わる）なので、`getEffectSize` の経路で state のほかの項目を読むようにしたら `DamageCalculation` の `effectState` の deps も直すこと。また `getEffectSize` はほかのバフの `calcEffectSize` や `state.resistDown` を読まない前提で計算順を組んでいる（読むと循環する）。最適バフの自動選択は `buff/BuffArea.jsx` の 1 つの effect で行う。`getBestBuffKeys` は効果量 → `use_cost` の順に並べ、同点なら入力順を保つので、`buffGroup` の並び順を変えると同点時の選択が変わる。

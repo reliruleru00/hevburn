@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useLayoutEffect } from 'react';
 import ReactModal from 'react-modal';
 import StyleListProvider from 'components/StyleListProvider';
 import DamageCalculation from 'components/dmgCalc/DamageCalculation';
@@ -8,6 +8,13 @@ import { HeadProvider, Title, Meta } from 'react-head';
 import AdLayout from 'components/AdLayout';
 
 const DmgCalcPage = () => {
+  // damage.css の専用スタイルは :where(.dmg-calc-page) で限定しているので、表示中だけ body に付ける。
+  // モーダル（body 直下に描画される）にも効かせるため、ページの div ではなく body に付ける。
+  // 描画前に付けて、スタイルなしの一瞬の表示を避ける
+  useLayoutEffect(() => {
+    document.body.classList.add("dmg-calc-page");
+    return () => document.body.classList.remove("dmg-calc-page");
+  }, []);
 
   useEffect(() => {
     ReactModal.setAppElement("#root");

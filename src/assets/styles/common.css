@@ -40,6 +40,27 @@ input[type="button"]:active {
 input[type=checkbox] {
     display: none;
 }
+/* label.checkbox01 と組みのチェックボックスは、見た目を label で描くので本体は見えなくする。
+   display: none だと Tab キーで移れないため、見えないまま（1px に切り取って）フォーカスできるようにする。
+   :has() に対応していない古いブラウザでは上の display: none のまま（従来どおり Tab では移れない） */
+input[type=checkbox]:has(+ .checkbox01) {
+    display: inline-block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+/* Tab キーで移ったときは、label が描く四角に枠を出す */
+input[type=checkbox]:focus-visible + .checkbox01::before {
+    outline: 2px solid #149f14;
+    outline-offset: 1px;
+}
 .checkbox01 {
     box-sizing: border-box;
     cursor: pointer;

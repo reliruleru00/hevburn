@@ -38,16 +38,12 @@ const setDp = (state, action) => {
 
 const setCollect = (state, action) => {
     const updated = Object.fromEntries(Object.keys({ ...state.correction }).map(k => [k, 0]))
-    let collectDamageRate = 0;
     for (let i = 1; i <= 5; i++) {
         const kind = action.grade[`effect_kind${i}`];
         if (kind) {
             const size = action.grade[`effect_size${i}`];
             const conditions = action.grade[`conditions${i}`];
             updated[kind] = size;
-            if (kind === "destruction_limit") {
-                collectDamageRate = state.enemyInfo.destruction_limit + updated.destruction_limit;
-            }
             if (kind === "defense_rate") {
                 updated[kind] = {
                     size: size,
@@ -56,6 +52,9 @@ const setCollect = (state, action) => {
             }
         }
     }
+    // 破壊率上限 = 敵の上限 ＋グレードの補正。補正のないグレード（「設定無し」を含む）でも敵の上限は残す
+    // （以前は補正のあるグレードのときだけ設定し、それ以外では上限が 0 になっていた）
+    const collectDamageRate = Number(state.enemyInfo.destruction_limit) + Number(updated.destruction_limit || 0);
     let newMaxDamageRateUp = getMaxDamageRate(state.strongBreak, state.superDown, action.tactics, action.burst);
     let newMaxDamageRate = collectDamageRate + newMaxDamageRateUp;
     let newDamageRate = newMaxDamageRate < state.damageRate ? newMaxDamageRate : state.damageRate;
@@ -68,7 +67,8 @@ const setCollect = (state, action) => {
     };
 };
 
-const getMaxDamageRate = (strongBreak, superDown, tactics, burst) => {
+// 破壊率上限の上乗せ分（強ブレイク・超ダウン・タクティクスのバースト）。実際の上限は state.maxDamageRate ＋この値
+export const getMaxDamageRate = (strongBreak, superDown, tactics, burst) => {
     let tacticsBonus = 0;
     if (tactics > 0 && burst) {
         tacticsBonus = 300;

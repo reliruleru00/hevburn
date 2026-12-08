@@ -9,7 +9,7 @@ import DamageResult from "./result/DamageResult";
 import BuffArea from "./buff/BuffArea";
 import { DamageStateContext } from "./DamageStateContext";
 import { ENEMY_CLASS } from "utils/const";
-import { reducer, createInitialState, getInitialEnemyData, getInitialTactics } from "./enemyStateReducer";
+import { reducer, createInitialState, getInitialEnemyData, getInitialTactics, getMaxDamageRate } from "./enemyStateReducer";
 import { getDamageResult, getEnemyResist } from "components/dmgCalc/logic/damage";
 import { getCharaIdToMember } from "components/dmgCalc/logic/member";
 import { generateBuffAbilityPassiveLists, generateResonanceList, getAttackUpBuffs, getCriticalBuffs, getDefenseDownBuffs } from "components/dmgCalc/logic/buffCandidates";
@@ -146,7 +146,9 @@ const DamageCalculation = () => {
     // 元々BUFFAREAの計算
     let isElement = false;
     let isWeak = false;
-    let isDamageRate = Number(state.maxDamageRate) !== Number(state.damageRate);
+    // 破壊率が実際の上限（強ブレイク・超ダウン・タクティクスのバーストによる上乗せ込み）に達していなければ、破壊率UPの欄を出す
+    const damageRateLimit = Number(state.maxDamageRate) + getMaxDamageRate(state.strongBreak, state.superDown, tactics, burst);
+    let isDamageRate = Number(state.damageRate) < damageRateLimit;
     if (attackInfo) {
         isElement = attackInfo.attack_element;
         const [physicalResist, elementResist] = getEnemyResist(attackInfo, state);

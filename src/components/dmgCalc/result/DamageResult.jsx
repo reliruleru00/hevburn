@@ -1,6 +1,7 @@
 import ReactModal from "react-modal";
 import React, { useState } from "react";
 import { generateGradientFromRange } from "utils/display";
+import DisplayValue from "components/dmgCalc/parts/DisplayValue";
 
 const DamageDetail = ({ mode, state, detail, result, dispatch, closeModal }) => {
     const enemyInfo = state.enemyInfo;
@@ -37,19 +38,17 @@ const DamageDetail = ({ mode, state, detail, result, dispatch, closeModal }) => 
         <div className="modal text-left mx-auto p-6">
             <div>
                 <span className="damage_label">ダメージ詳細</span>
+                <button className="modal-close" onClick={closeModal} aria-label="閉じる">&times;</button>
             </div>
             <div className="text-center mx-auto">
-                <input type="text" className="text-center damage"
-                    value={result.avg.damage.toLocaleString()} readOnly />
+                <DisplayValue className="damage" value={result.avg.damage.toLocaleString()} />
                 <div>
                     最大
-                    <input type="text" className="text-center min_damage"
-                        value={result.max.damage.toLocaleString()} readOnly />
+                    <DisplayValue className="min_damage" value={result.max.damage.toLocaleString()} />
                 </div>
                 <div>
                     最小
-                    <input type="text" className="text-center min_damage"
-                        value={result.min.damage.toLocaleString()} readOnly />
+                    <DisplayValue className="min_damage" value={result.min.damage.toLocaleString()} />
                 </div>
                 <span className="detail_max_damage">最終破壊率</span>
                 <span className="damage_label">{rateText}</span>
@@ -83,56 +82,56 @@ const DamageDetail = ({ mode, state, detail, result, dispatch, closeModal }) => 
                 <div className="font-bold">補正詳細(初段Hit時点)</div>
                 <div>
                     <div className="magnification">スキル攻撃力</div>
-                    <input type="text" className="text-center magnification_value" value={result.skillPower} readOnly />
+                    <DisplayValue className="magnification_value" value={result.skillPower} />
                 </div>
                 <div>
                     <div className="magnification">×攻撃力アップ</div>
-                    <input type="text" className="text-center magnification_value" value={detail.buff} readOnly />
+                    <DisplayValue className="magnification_value" value={detail.buff} />
                 </div>
                 <div>
                     <div className="magnification">×防御力ダウン</div>
-                    <input type="text" className="text-center magnification_value" value={detail.debuff} readOnly />
+                    <DisplayValue className="magnification_value" value={detail.debuff} />
                 </div>
                 <div>
                     <div className="magnification">×HP/DP特攻</div>
-                    <input type="text" className="text-center magnification_value" value={detail.special} readOnly />
+                    <DisplayValue className="magnification_value" value={detail.special} />
                 </div>
                 <div>
                     <div className="magnification">×連撃</div>
-                    <input type="text" className="text-center magnification_value" value={detail.funnel} readOnly />
+                    <DisplayValue className="magnification_value" value={detail.funnel} />
                 </div>
                 <div>
                     <div className="magnification">×トークン補正</div>
-                    <input type="text" className="text-center magnification_value" value={detail.token} readOnly />
+                    <DisplayValue className="magnification_value" value={detail.token} />
                 </div>
                 <div>
                     <div className="magnification">×武器相性</div>
-                    <input type="text" className="text-center magnification_value" value={detail.physical} readOnly />
+                    <DisplayValue className="magnification_value" value={detail.physical} />
                 </div>
                 <div>
                     <div className="magnification">×属性相性</div>
-                    <input type="text" className="text-center magnification_value" value={detail.element} readOnly />
+                    <DisplayValue className="magnification_value" value={detail.element} />
                 </div>
                 <div>
                     <div className="magnification">×破壊率</div>
-                    <input type="text" className="text-center magnification_value" value={detail.damageRate} readOnly />
+                    <DisplayValue className="magnification_value" value={detail.damageRate} />
                 </div>
                 <div>
                     <div className="magnification">×オーバードライブ</div>
-                    <input type="text" className="text-center magnification_value" value={detail.overdrive} readOnly />
+                    <DisplayValue className="magnification_value" value={detail.overdrive} />
                 </div>
                 <div>
                     <div className="magnification">×スキル固有補正</div>
-                    <input type="text" className="text-center magnification_value" value={detail.skillUniqueRate} readOnly />
+                    <DisplayValue className="magnification_value" value={detail.skillUniqueRate} />
                 </div>
                 <div>
                     <div className="magnification">×敵防御力</div>
-                    <input type="text" className="text-center magnification_value" value={detail.enemyDefenceRate} readOnly />
+                    <DisplayValue className="magnification_value" value={detail.enemyDefenceRate} />
                 </div>
                 {mode === "critical" && (
                     <div>
                         <div className="magnification">×CRTダメージ倍率</div>
-                        <input type="text" className="text-center magnification_value" value={detail.criticalBuff} readOnly />
+                        <DisplayValue className="magnification_value" value={detail.criticalBuff} />
                     </div>
                 )}
             </div>
@@ -187,15 +186,12 @@ const DamageResult = ({ damageResult, state, dispatch }) => {
 
                             </div>
                             <div className="text-center mx-auto">
-                                <input type="text" className="text-center damage"
-                                    value={damageResult.criticalResult.avg.damage.toLocaleString()} readOnly />
+                                <DisplayValue className="damage" value={damageResult.criticalResult.avg.damage.toLocaleString()} />
                                 <div className="leading-4 items-end">
                                     <span className="pb-0.5">(</span>
-                                    <input type="text" className="text-center min_damage"
-                                        value={damageResult.criticalResult.min.damage.toLocaleString()} readOnly />
+                                    <DisplayValue className="min_damage" value={damageResult.criticalResult.min.damage.toLocaleString()} />
                                     <span className="pb-0.5">～</span>
-                                    <input type="text" className="text-center min_damage"
-                                        value={damageResult.criticalResult.max.damage.toLocaleString()} readOnly />
+                                    <DisplayValue className="min_damage" value={damageResult.criticalResult.max.damage.toLocaleString()} />
                                     <span className="pb-0.5">)</span>
                                 </div>
                             </div>
@@ -210,15 +206,12 @@ const DamageResult = ({ damageResult, state, dispatch }) => {
                                 <input type="button" className="open_detail" defaultValue="詳細" onClick={() => openModal("normal")} />
                             </div>
                             <div className="text-center mx-auto">
-                                <input className="text-center damage"
-                                    value={damageResult.normalResult.avg.damage.toLocaleString()} readOnly type="text" />
+                                <DisplayValue className="damage" value={damageResult.normalResult.avg.damage.toLocaleString()} />
                                 <div className="leading-4 items-end">
                                     <span className="pb-0.5">(</span>
-                                    <input type="text" className="text-center min_damage"
-                                        value={damageResult.normalResult.min.damage.toLocaleString()} readOnly />
+                                    <DisplayValue className="min_damage" value={damageResult.normalResult.min.damage.toLocaleString()} />
                                     <span className="pb-0.5">～</span>
-                                    <input type="text" className="text-center min_damage"
-                                        value={damageResult.normalResult.max.damage.toLocaleString()} readOnly />
+                                    <DisplayValue className="min_damage" value={damageResult.normalResult.max.damage.toLocaleString()} />
                                     <span className="pb-0.5">)</span>
                                 </div>
                             </div>

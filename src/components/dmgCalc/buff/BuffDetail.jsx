@@ -219,7 +219,7 @@ const BuffDetail = ({ argument: argumentWithoutState, buffInfo, index, closeModa
         <div className="modal text-left p-6 mx-auto">
             <div>
                 <span className="damage_label">スキル詳細</span>
-                <button className="modal-close" onClick={closeModal}>&times;</button>
+                <button className="modal-close" onClick={closeModal} aria-label="閉じる">&times;</button>
             </div>
             <div className="w-[350px] mx-auto grid grid-cols-2 text-center">
                 <span>スキル</span>

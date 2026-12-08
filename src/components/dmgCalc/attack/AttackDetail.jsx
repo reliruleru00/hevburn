@@ -54,7 +54,7 @@ const AttackDetail = ({ argument: argumentWithoutState, attackInfo, setAttackInf
         <div className="modal text-left mx-auto p-6">
             <div>
                 <span className="damage_label">スキル詳細</span>
-                <button className="modal-close" onClick={closeModal}>&times;</button>
+                <button className="modal-close" onClick={closeModal} aria-label="閉じる">&times;</button>
             </div>
             <div className="w-[350px] mx-auto grid grid-cols-[2fr_3fr] text-center">
                 <span>スキル</span>

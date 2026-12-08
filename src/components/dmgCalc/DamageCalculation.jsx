@@ -285,6 +285,9 @@ const DamageCalculation = () => {
     const damageResult = useMemo(
         () => getDamageResult(deferredArgument, deferredArgument.selectAttackSkillLv), [deferredArgument]);
     const resultState = deferredArgument.state;
+    // 予測スコアの表示判定も計算に使った state の敵で行う（最新の enemyClass を使うと、敵の切り替え直後に
+    // 「スコアタ EX なのに敵情報は前の敵」という組み合わせになり、PredictionScore が存在しない値を読む）
+    const resultEnemyClass = resultState.enemyInfo.enemy_class;
 
     return (
         <DamageStateContext.Provider value={state}>
@@ -298,8 +301,8 @@ const DamageCalculation = () => {
                             state={state} dispatch={dispatch} />
                         <OtherSetting attackInfo={attackInfo} enemyClass={enemyClass}
                             otherSetting={otherSetting} setOtherSetting={setOtherSetting} bulkSetting={bulkSetting} />
-                        {(enemyClass === ENEMY_CLASS.SCORE_ATTACK || enemyClass === ENEMY_CLASS.SCORE_ATTACK_EX) && damageResult ?
-                            <PredictionScore damageResult={damageResult} state={resultState} enemyClass={enemyClass} />
+                        {(resultEnemyClass === ENEMY_CLASS.SCORE_ATTACK || resultEnemyClass === ENEMY_CLASS.SCORE_ATTACK_EX) && damageResult ?
+                            <PredictionScore damageResult={damageResult} state={resultState} enemyClass={resultEnemyClass} />
                             : null
                         }
                     </div>

@@ -3,6 +3,7 @@ import { ENEMY_CLASS } from "utils/const";
 import attribute from 'assets/attribute';
 import NumberInput from "components/dmgCalc/parts/NumberInput";
 import { getApplyGradient, removeComma } from "utils/display";
+import { PHYSICAL_NAME, ELEMENT_NAME } from "components/dmgCalc/const";
 
 const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {
     const { tactics, burst } = argument;
@@ -163,7 +164,7 @@ const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {
                         let addClass = val < 100 ? "enemy_resist" : val > 100 ? "enemy_weak" : "";
                         let select = attackInfo?.attack_physical === Number(key) ? " selected" : "";
                         return (<div key={id} className={select}>
-                            <input className="enemy_type_icon" src={src} type="image" alt="" />
+                            <img className="enemy_type_icon inline-block align-baseline" src={src} alt={PHYSICAL_NAME[key]} />
                             <input className={`enemy_type_value ${addClass}`}
                                 readOnly={!isFreeInput}
                                 type="text"
@@ -193,7 +194,7 @@ const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {
                         let addClass = val < 100 ? "enemy_resist" : val > 100 ? "enemy_weak" : "";
                         let select = attackInfo?.attack_element === Number(key) ? " selected" : "";
                         return (<div key={id} className={select}>
-                            <input className="enemy_type_icon" src={src} type="image" alt="" />
+                            <img className="enemy_type_icon inline-block align-baseline" src={src} alt={ELEMENT_NAME[key]} />
                             <input className={`enemy_type_value ${addClass}`}
                                 readOnly={!isFreeInput}
                                 type="text"

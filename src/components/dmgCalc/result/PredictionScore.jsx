@@ -2,6 +2,7 @@ import React from 'react';
 import { ENEMY_CLASS } from "utils/const";
 import { getScoreAttack, NO_BREAK_BONUS, DAMAGE_LIMIT, LEVEL_BONUS, TURN_BONUS } from "data/scoreData";
 import NumberInput from "components/dmgCalc/parts/NumberInput";
+import DisplayValue from "components/dmgCalc/parts/DisplayValue";
 
 const PredictionScore = ({ damageResult, state, enemyClass }) => {
     let enemyInfo = state.enemyInfo
@@ -59,8 +60,7 @@ const PredictionScore = ({ damageResult, state, enemyClass }) => {
             <div className="mx-auto w-[350px] mt-2">
                 <div>
                     <div className="prediction">難易度スコア</div>
-                    <input type="text" className="text-center prediction_value" readOnly value={levelBonus.toLocaleString(0)}
-                    />
+                    <DisplayValue className="prediction_value" value={levelBonus.toLocaleString(0)} />
                 </div>
                 {enemyClass === ENEMY_CLASS.SCORE_ATTACK &&
                     <div>
@@ -68,7 +68,7 @@ const PredictionScore = ({ damageResult, state, enemyClass }) => {
                             <input id="no_break_bonus_check" type="checkbox" checked={checkNobreak} onChange={(e) => setCheckNobreak(e.target.checked)} />
                             <label className="checkbox01" htmlFor="no_break_bonus_check">ノーブレイクボーナス</label>
                         </div>
-                        <input type="text" className="text-center prediction_value" readOnly value={noBreakValue.toLocaleString(0)} />
+                        <DisplayValue className="prediction_value" value={noBreakValue.toLocaleString(0)} />
                     </div>
                 }
                 <div>
@@ -86,34 +86,33 @@ const PredictionScore = ({ damageResult, state, enemyClass }) => {
                             <option value="3">3体</option>
                         </select>
                     </div>
-                    <input type="text" className="text-center prediction_value" readOnly value={damageBonusAvg.toLocaleString(0)}
-                    />
+                    <DisplayValue className="prediction_value" value={damageBonusAvg.toLocaleString(0)} />
                     <div className="flex items-center">
                         <div className="prediction_none" />
                         <div className="mt-1">（</div>
-                        <input type="text" className="text-center prediction_min" readOnly value={damageBonusMin.toLocaleString(0)} />
+                        <DisplayValue className="prediction_min" value={damageBonusMin.toLocaleString(0)} />
                         <div className="mt-1">～</div>
-                        <input type="text" className="text-center prediction_min" readOnly value={damageBonusMax.toLocaleString(0)} />
+                        <DisplayValue className="prediction_min" value={damageBonusMax.toLocaleString(0)} />
                         <div className="mt-1">）</div>
                     </div>
                 </div>
                 <div>
                     <div className="prediction">ターン数</div>
-                    <input type="text" className="text-center prediction_value" readOnly value={"×" + turnBonus} />
+                    <DisplayValue className="prediction_value" value={"×" + turnBonus} />
                 </div>
                 <div>
                     <div className="prediction">グレードボーナス</div>
-                    <input type="text" className="text-center prediction_value" readOnly value={gradeBonus} />
+                    <DisplayValue className="prediction_value" value={gradeBonus} />
                 </div>
                 <div className="font-bold">
                     <div className="prediction mt-1">最終スコア</div>
-                    <input type="text" className="text-center prediction_value" readOnly value={summaryScoreAvg.toLocaleString(2)} />
+                    <DisplayValue className="prediction_value" value={summaryScoreAvg.toLocaleString(2)} />
                     <div className="flex">
                         <div className="prediction_none" />
                         <div className="mt-1">（</div>
-                        <input type="text" className="text-center prediction_min" readOnly value={summaryScoreMin.toLocaleString(2)} />
+                        <DisplayValue className="prediction_min" value={summaryScoreMin.toLocaleString(2)} />
                         <div className="mt-1">～</div>
-                        <input type="text" className="text-center prediction_min" readOnly value={summaryScoreMax.toLocaleString(2)} />
+                        <DisplayValue className="prediction_min" value={summaryScoreMax.toLocaleString(2)} />
                         <div className="mt-1">）</div>
                     </div>
                 </div>

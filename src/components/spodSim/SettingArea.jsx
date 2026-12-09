@@ -1,5 +1,5 @@
 
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect, useRef } from "react";
 import ReactModal from "react-modal";
 import * as common from "utils/common";
 import * as logicInit from "./logicInit.js";
@@ -77,6 +77,18 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
     });
     let enemyInfo = common.getEnemyInfo(enemyClass, enemySelect);
 
+    // スマホ（768px 以下）では戦闘エリアが設定エリアの下（画面の外）にあるので、戦闘開始後はそこまでスクロールする
+    const scrollToBattle = useRef(false);
+    useEffect(() => {
+        if (!scrollToBattle.current) {
+            return;
+        }
+        scrollToBattle.current = false;
+        if (window.matchMedia("(max-width: 768px)").matches) {
+            document.getElementById("battle_area")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+    }, [simProc.turnList]);
+
     // 戦闘開始前処理
     const startBattle = (update, setUpdate, setConstraintsAbility, setConstraintsPassive) => {
         if (!logicInit.checkStartBattle(styleList)) {
@@ -96,6 +108,7 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
         dispatch({ type: "INIT_TURN_LIST", turnList: turnList });
         setSettingUpdate(true);
         changeActiveTurn(turnInit, true);
+        scrollToBattle.current = true;
     };
 
     // 戦闘開始前処理

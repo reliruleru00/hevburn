@@ -132,7 +132,7 @@ const BattleArea = React.memo(({ hideMode, setHideMode, turnList, dispatch, load
                 <input type="button" id="btnLoad" value="読込" onClick={() => openModal("load")} />
                 :
                 <div className={display_class}>
-                    <div className="flex justify-between mt-1">
+                    <div className="flex flex-wrap justify-between gap-y-1 mt-1">
                         <div className="flex mode_button">
                             <input type="checkbox" className="switch" id="hide_setting" onChange={(e) => changeHideMode(e)} /><label htmlFor="hide_setting">設定画面を隠す</label>
                         </div>

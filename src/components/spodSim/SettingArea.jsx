@@ -24,26 +24,69 @@ const getTurnKey = (turnData) => ({
     additionalCount: turnData.additionalCount,
 });
 
+// 詳細設定の初期値
+const DEFAULT_DETAIL_SETTING = {
+    initField: 0,
+    initOverDrive: 0,
+    initSpAdd: 0,
+    changeElement0: 0,
+    changeElement1: 0,
+    changeElement2: 0,
+    changeElement3: 0,
+    changeElement4: 0,
+    changeElement5: 0,
+    stepTurnOverDrive: 1,
+    stepOverDriveGauge: 0,
+    stepTurnSp: 1,
+    stepSpAllAdd: 0,
+    stepSpFrontAdd: 0,
+    stepSpBackAdd: 0,
+    ordinalTurnOverDrive: 1,
+    ordinalOverDriveGauge: 0,
+    ordinalTurnSp: 1,
+    ordinalSpAllAdd: 0,
+    ordinalSpFrontAdd: 0,
+    ordinalSpBackAdd: 0,
+    overDriveGaugeMultiplier: 100
+};
+
+// 保存データの詳細設定を読む。今ある項目だけを取り出し、保存データにない項目は初期値にする
+const readSavedDetailSetting = (saved) => {
+    const detailSetting = { ...DEFAULT_DETAIL_SETTING };
+    Object.keys(DEFAULT_DETAIL_SETTING).forEach(key => {
+        if (saved[key] != null && !isNaN(Number(saved[key]))) {
+            detailSetting[key] = saved[key];
+        }
+    });
+    return detailSetting;
+};
+
 // リスト更新用のReducer
-// state のターンは書き換えない（StrictMode の開発時は reducer が 2 回呼ばれるため）
+// state のターンは書き換えない（StrictMode の開発時は reducer が 2 回呼ばれるため）。
+// droppedCount は、ターンを作り直したときに反映できなかった操作の数（画面に知らせる。次の操作で消える）。
+// battleSetting は、今の戦闘を作ったときの敵と詳細設定（保存データに入れる。画面の設定はあとから変えられるため）
 const reducer = (state, action) => {
     switch (action.type) {
         case "INIT_TURN_LIST":
             return {
                 ...state,
-                turnList: action.turnList
+                turnList: action.turnList,
+                droppedCount: action.droppedCount || 0,
+                battleSetting: action.battleSetting,
             };
 
         case "ADD_TURN_LIST":
             return {
                 ...state,
-                turnList: [...state.turnList, action.payload]
+                turnList: [...state.turnList, action.payload],
+                droppedCount: 0,
             };
 
         case "DEL_TURN_LIST": {
             return {
                 ...state,
                 turnList: state.turnList.slice(0, action.payload + 1),
+                droppedCount: 0,
             };
         }
         case "UPDATE_TURN": {
@@ -52,14 +95,18 @@ const reducer = (state, action) => {
             const index = action.payload;
             let turnList = [...state.turnList];
             turnList[index] = action.turnData;
+            let droppedCount = 0;
             if (action.recreate && index < turnList.length - 1) {
-                turnList = recreateFollowingTurns(turnList, index);
+                ({ turnList, droppedCount } = recreateFollowingTurns(turnList, index));
             }
             return {
                 ...state,
-                turnList: turnList
+                turnList: turnList,
+                droppedCount,
             };
         }
+        case "CLEAR_DROPPED":
+            return { ...state, droppedCount: 0 };
         default:
             return state;
     }
@@ -74,6 +121,8 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
     const [simProc, dispatch] = React.useReducer(reducer, {
         turnList: [],
         enemyInfo: {},
+        droppedCount: 0,
+        battleSetting: null,
     });
     let enemyInfo = common.getEnemyInfo(enemyClass, enemySelect);
 
@@ -105,7 +154,7 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
         startTurn(turnInit);
         refreshOverDrive(turnInit);
         let turnList = [turnInit];
-        dispatch({ type: "INIT_TURN_LIST", turnList: turnList });
+        dispatch({ type: "INIT_TURN_LIST", turnList: turnList, battleSetting: { enemyClass, enemySelect, detailSetting } });
         setSettingUpdate(true);
         changeActiveTurn(turnInit, true);
         scrollToBattle.current = true;
@@ -126,10 +175,10 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
         // 制約事項更新
         setUpdate(update + 1);
         let turnList = [];
-        recreateTurnData(turnList, turnInit, userOperationList, true);
+        const droppedCount = recreateTurnData(turnList, turnInit, userOperationList, true);
         turnList.forEach(refreshOverDrive);
         // 画面反映
-        dispatch({ type: "INIT_TURN_LIST", turnList: turnList });
+        dispatch({ type: "INIT_TURN_LIST", turnList: turnList, droppedCount, battleSetting: { enemyClass, enemySelect, detailSetting } });
     };
 
     const [modalIsOpen, setModalIsOpen] = React.useState(false);
@@ -158,7 +207,7 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
                 memberInfo.initSp = unitData.initSp;
                 memberInfo.morale = unitData.morale;
                 memberInfo.supportStyleId = unitData.supportStyleId;
-                memberInfo.exclusionSkillList = unitData.exclusionSkillList || unitData.exclusion_skill_list;
+                memberInfo.exclusionSkillList = unitData.exclusionSkillList || [];
                 updatedStyleList[index] = memberInfo;
             } else {
                 updatedStyleList[index] = undefined;
@@ -169,52 +218,46 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
         if (startError) {
             return startError;
         }
+        // 敵と詳細設定は、保存データにあればそれを使う（保存データにないとき、敵が今はないときは今の画面の設定）
+        const savedEnemy = saveData.enemy ? common.getEnemyInfo(saveData.enemy.enemyClass, saveData.enemy.enemySelect) : null;
+        const battleSetting = {
+            enemyClass: savedEnemy ? Number(saveData.enemy.enemyClass) : enemyClass,
+            enemySelect: savedEnemy ? Number(saveData.enemy.enemySelect) : enemySelect,
+            detailSetting: saveData.detailSetting ? readSavedDetailSetting(saveData.detailSetting) : detailSetting,
+        };
         // ターンを作り直す。保存データの操作が今のデータと合わないなどで失敗したら、何も変えない
         let turnList = [];
+        let droppedCount = 0;
         try {
             const turnInit = logicInit.getInitBattleData(
-                updatedStyleList, enemyInfo, saveStyle, detailSetting, setConstraintsAbility, setConstraintsPassive);
-            recreateTurnData(turnList, turnInit, saveData.userOperationList, true);
+                updatedStyleList, savedEnemy || enemyInfo, saveStyle, battleSetting.detailSetting, setConstraintsAbility, setConstraintsPassive);
+            // 操作は再生の中で書き換わるので、複製を渡す（読込に失敗しても、モーダルが持つ保存データは変えない）
+            droppedCount = recreateTurnData(turnList, turnInit, common.deepClone(saveData.userOperationList), true);
             turnList.forEach(refreshOverDrive);
         } catch (e) {
             console.error(e);
             return "保存データを読み込めませんでした。";
         }
         setStyleList({ ...styleList, selectStyleList: updatedStyleList });
+        // 敵と詳細設定を画面に反映（敵は、選んだときと同じく次に開いたときのために記録する）
+        if (savedEnemy) {
+            localStorage.setItem("enemy_class", battleSetting.enemyClass);
+            localStorage.setItem("enemy_select", battleSetting.enemySelect);
+            setEnemyClass(battleSetting.enemyClass);
+            setEnemySelect(battleSetting.enemySelect);
+        }
+        setDetailSetting(battleSetting.detailSetting);
         // 制約事項更新
         setKey(key + 1);
         // 画面反映。戦闘開始と同じく、ターンを選択してスマホでは戦闘エリアへスクロールする（読み込んだ最後のターンを選択）
-        dispatch({ type: "INIT_TURN_LIST", turnList: turnList });
+        dispatch({ type: "INIT_TURN_LIST", turnList: turnList, droppedCount, battleSetting });
         setSettingUpdate(true);
         changeActiveTurn(turnList[turnList.length - 1], true);
         scrollToBattle.current = true;
         return null;
     });
 
-    const [detailSetting, setDetailSetting] = React.useState({
-        initField: 0,
-        initOverDrive: 0,
-        initSpAdd: 0,
-        changeElement0: 0,
-        changeElement1: 0,
-        changeElement2: 0,
-        changeElement3: 0,
-        changeElement4: 0,
-        changeElement5: 0,
-        stepTurnOverDrive: 1,
-        stepOverDriveGauge: 0,
-        stepTurnSp: 1,
-        stepSpAllAdd: 0,
-        stepSpFrontAdd: 0,
-        stepSpBackAdd: 0,
-        ordinalTurnOverDrive: 1,
-        ordinalOverDriveGauge: 0,
-        ordinalTurnSp: 1,
-        ordinalSpAllAdd: 0,
-        ordinalSpFrontAdd: 0,
-        ordinalSpBackAdd: 0,
-        overDriveGaugeMultiplier: 100
-    });
+    const [detailSetting, setDetailSetting] = React.useState(DEFAULT_DETAIL_SETTING);
 
     // 選択中のターン（ターンを特定する項目）と、その中で選択中のユニットの位置（未選択は -1）。
     // ユニットの選択は画面上の状態なので、ターンのデータには持たない
@@ -292,7 +335,7 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
                         </div>
                     </div>
             }
-            <BattleArea hideMode={hideMode} setHideMode={setHideMode} turnList={simProc.turnList} dispatch={dispatch} loadData={loadData} update={update} setUpdate={setUpdate}
+            <BattleArea hideMode={hideMode} setHideMode={setHideMode} turnList={simProc.turnList} droppedCount={simProc.droppedCount} battleSetting={simProc.battleSetting} dispatch={dispatch} loadData={loadData} update={update} setUpdate={setUpdate}
                 activeTurn={activeTurn} changeActiveTurn={changeActiveTurn} selectUnit={selectUnit} retargetActiveTurn={retargetActiveTurn} />
         </>
     )

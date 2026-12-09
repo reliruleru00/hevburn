@@ -85,4 +85,6 @@ dmgCalc 内の定数（`TROOP_KBN` など）は `dmgCalc/const.js`、表示用�
 
 ユーザーの操作はユーザー操作リストとして記録され、それを再生することでターンリストを再構築する（`recreateTurnData`）。保存と読み込みは `modal/ModalSaveLoad.jsx` で行う。`pako` による圧縮ヘルパーは `utils/common.js` にある。
 
+**更新履歴**: 利用者の操作や使い方が変わる変更（機能の追加、操作の変更、保存データの扱いの変更など。見た目だけの変更や内部の整理は載せず、関連する変更は 1 件にまとめる）は、`src/data/changeLog.js`（DB から出力するマスタと違い、手で書く）の末尾に 1 行追加する（id は連番で、付け直さない。`pages` に対象の画面）。トップ（`components/Index.jsx`）に全画面分、各画面にはヘッダー（`components/HeaderNav.jsx`）から開く一覧にその画面の分が出る。まだ見ていない 30 日以内の履歴には NEW の印が付き、既読の位置は `localStorage` の `changelog_seen_<画面>` に記録する。表示は `components/ChangeLog.jsx`。
+
 **アセット**: 画像は `src/assets/<カテゴリ>/` 以下の `.webp` ファイル。各フォルダの `index.js` が `require.context` でフォルダ内の `.webp` をすべて自動で読み込み、拡張子を除いたファイル名をキーにする。画像を追加するにはファイルを置くだけでよい。データの各行はこのキーで画像を参照する（例: `styleList` の `image_url`）。

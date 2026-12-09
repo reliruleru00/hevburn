@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from "react";
 import { compressString, decompressString, getDownloadFileName } from "utils/common";
-import { KB_NEXT } from "components/spodSim/const";
 
 const SLOT_COUNT = 10;
 const FILE_SLOT = "file";
@@ -9,7 +8,7 @@ const UNREADABLE_MESSAGE = "このデータは読み込めません。データ�
 // 保存・読込のモーダル。
 // 保存名の入力・上書きの確認・エラーは、ブラウザのダイアログ（prompt/confirm/alert）を使わずモーダルの中に出す
 // （アプリ内ブラウザではダイアログが出ずに、何も起きないことがあるため）
-const ModalSaveLoad = ({ mode, handleClose, turnList, loadData, update, setUpdate }) => {
+const ModalSaveLoad = ({ mode, handleClose, turnList, battleSetting, loadData, update, setUpdate }) => {
     // 選択中のスロット（スロット番号、またはファイル）と、その下に出す内容
     // { slot, name, saveData, error }
     const [selected, setSelected] = useState(null);
@@ -36,8 +35,7 @@ const ModalSaveLoad = ({ mode, handleClose, turnList, loadData, update, setUpdat
         const i = selected.slot;
         const saveData = {
             dataName: dataName.trim() || `データ${i + 1}`,
-            unitDataList: convertUnitDataList(turnList[0]),
-            userOperationList: turnList.map(turn => turn.userOperation),
+            ...createSaveData(turnList, battleSetting),
         };
         localStorage.setItem(`sim_data_${i}`, compressString(JSON.stringify(saveData)));
         handleClose();
@@ -55,10 +53,7 @@ const ModalSaveLoad = ({ mode, handleClose, turnList, loadData, update, setUpdat
 
     // ファイルへ出力
     const clickOutput = () => {
-        const saveData = {
-            unitDataList: convertUnitDataList(turnList[0]),
-            userOperationList: turnList.map(turn => turn.userOperation),
-        };
+        const saveData = createSaveData(turnList, battleSetting);
         downloadStringAsFile(compressString(JSON.stringify(saveData)), getDownloadFileName("sim_data", "sav"));
         handleClose();
     };
@@ -106,13 +101,13 @@ const ModalSaveLoad = ({ mode, handleClose, turnList, loadData, update, setUpdat
                 <label className="modal_label">データ選択</label>
             </div>
             <div>
-                <div className="text-base font-bold text-red-500">新システム対応前のセーブデータは正しく読み込めない可能性があります。</div>
                 <p>■保存されるもの</p>
                 <p>・スタイル/スタイルごとの設定(限界突破数/装備/スキル/初期SP)</p>
+                <p>・選択した敵、詳細設定(戦闘開始・設定のみ反映のときのもの)</p>
                 <p>・各ターンのキャラクターの配置、行動</p>
-                <p>■保存されないもの</p>
-                <p>・選択した敵</p>
-                <p>・詳細設定</p>
+                {mode === "load" &&
+                    <p className="text-sm text-red-700">※敵・詳細設定を保存する前に保存したデータは、今の画面の敵・詳細設定で読み込みます。</p>
+                }
                 <ul className="save_load">
                     {slots.map((slot) => {
                         const isSelected = selected?.slot === slot.index;
@@ -150,7 +145,7 @@ const readSlots = (mode) => {
         const item = localStorage.getItem(`sim_data_${i}`);
         if (item) {
             const saveData = parseSaveData(item);
-            const name = saveData ? (saveData.dataName || saveData.data_name || `データ${i + 1}`) : "（読み込めないデータ）";
+            const name = saveData ? (saveData.dataName || `データ${i + 1}`) : "（読み込めないデータ）";
             slots.push({ index: i, name, saveData });
         } else if (mode === "save") {
             slots.push({ index: i, name: "無し", saveData: null });
@@ -158,6 +153,26 @@ const readSlots = (mode) => {
     }
     return slots;
 };
+
+// 保存データの形式の版。構成を変えたら上げる。
+// 1（version なし）: 部隊と操作のみ。2: 敵と詳細設定を追加し、操作から保存に不要な項目を除いた
+const SAVE_VERSION = 2;
+
+// 操作のうち、保存に不要な項目（再生のときに作り直すもの、使っていないもの）
+const UNSAVED_OPERATION_KEYS = ["used", "selectedPlaceNo"];
+
+// 保存データを作る。敵と詳細設定は、今の戦闘を作ったときのもの（battleSetting）
+const createSaveData = (turnList, battleSetting) => ({
+    version: SAVE_VERSION,
+    unitDataList: convertUnitDataList(turnList[0]),
+    enemy: battleSetting ? { enemyClass: battleSetting.enemyClass, enemySelect: battleSetting.enemySelect } : undefined,
+    detailSetting: battleSetting?.detailSetting,
+    userOperationList: turnList.map(turn => {
+        const operation = { ...turn.userOperation };
+        UNSAVED_OPERATION_KEYS.forEach(key => delete operation[key]);
+        return operation;
+    }),
+});
 
 // メンバー情報からユニットデータに変換
 const convertUnitDataList = (turnData) => {
@@ -216,55 +231,21 @@ const readFileAsString = (callback) => {
     input.click();
 };
 
-// 保存データ（圧縮した文字列）を読む。読めないとき（壊れている、保存データでない）は null
+// 保存データ（圧縮した文字列）を読む。読めないとき（壊れている、保存データでない、この画面より新しい形式）は null。
+// 版 1（version なし）と 2 を読む。版 1 には敵と詳細設定がないので、読込では今の画面の設定を使う。
+// snake_case の旧形式（unit_data_list など）への対応は、方針どおり版 2 を作ったときに削除した
 const parseSaveData = (str) => {
     try {
         const saveData = JSON.parse(decompressString(str));
-        // 旧形式から新形式に変更
-        convertSaveData(saveData);
-        if (!Array.isArray(saveData?.unitDataList) || !Array.isArray(saveData.userOperationList)
+        if ((saveData?.version ?? 1) > SAVE_VERSION) {
+            return null;
+        }
+        if (!Array.isArray(saveData.unitDataList) || !Array.isArray(saveData.userOperationList)
             || saveData.userOperationList.length === 0) {
             return null;
         }
         return saveData;
     } catch (e) {
         return null;
-    }
-}
-
-// 旧形式から新形式に変更。
-// 旧形式への対応はここまでとする。保存データの構成を変えるときは、この変換を新しい構成に合わせず、削除する方針
-const convertSaveData = (saveData) => {
-    if (saveData.unit_data_list) {
-        saveData.unitDataList = saveData.unit_data_list.map((item, index) => {
-            return {
-                style_id: item.style_id,
-                limitCount: item.limit_count || item.limitCount,
-                earring: item.earring,
-                bracelet: item.bracelet,
-                chain: item.chain,
-                initSp: item.init_sp || item.initSp,
-                morale: 0,
-                supportStyleId: 0,
-                exclusionSkillList: item.exclusion_skill_list || item.exclusionSkillList || [],
-            };
-        });
-        saveData.userOperationList = saveData.user_operation_list.map((item, index) => {
-            return {
-                additionalCount: item.additional_count,
-                endDriveTriggerCount: item.end_drive_trigger_count,
-                enemyCount: item.enemy_count,
-                field: item.field,
-                finishAction: item.finish_action,
-                overDriveNumber: item.over_drive_number,
-                placeStyle: item.place_style,
-                remark: item.remark,
-                selectSkill: item.select_skill,
-                selectedPlaceNo: item.selected_place_no,
-                triggerOverDrive: item.trigger_over_drive,
-                turnNumber: item.turn_number,
-                kbAction: item.kb_action === KB_NEXT.ACTION_OD_OLD ? KB_NEXT.ACTION_OD_1 : item.kb_action,
-            }
-        });
     }
 }

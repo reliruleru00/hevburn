@@ -2,6 +2,7 @@ import React from 'react';
 import frend from 'assets/img/frend.png';
 import AmazonButton from './AmazonButton';
 import Calendar from './Calendar.js';
+import { IndexChangeLog } from './ChangeLog';
 
 const Index = () => {
 
@@ -18,6 +19,9 @@ const Index = () => {
             <p>役立つツールを提供しています。</p>
             <div className="pb-12">
               <Calendar />
+            </div>
+            <div className="pb-6">
+              <IndexChangeLog />
             </div>
             <h2 className="text-2xl font-bold mt-2">ダメージ計算ツール</h2>
             <p>与ダメージの自動計算ツールです。</p>

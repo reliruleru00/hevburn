@@ -610,6 +610,28 @@ input[type="button"].save_load_cancel:hover {
     color: #cc0000;
 }
 
+/* ターンを作り直したときに、反映できなかった操作があったことの知らせ */
+.dropped_notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 4px;
+    padding: 4px 8px;
+    font-size: 13px;
+    text-align: left;
+    color: #cc0000;
+    background: #fff4f4;
+    border: 1px solid #cc0000;
+    border-radius: 4px;
+}
+
+.dropped_notice_close {
+    margin-left: auto;
+    font-size: 16px;
+    line-height: 1;
+    color: #cc0000;
+}
+
 /* 「設定画面を隠す」は折り返さない。入りきらないときはボタンの並びを次の行に回す（BattleArea の flex-wrap） */
 .mode_button {
     align-items: center;

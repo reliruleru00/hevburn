@@ -1,6 +1,6 @@
 // ユーザー操作の記録・反映と、ターンの複製・作り直し
 import { ABILITY_TIMING, KB_NEXT } from "components/spodSim/const";
-import { COST_TYPE, changeStyle } from "utils/const";
+import { COST_TYPE, SKILL_ID, changeStyle } from "utils/const";
 import { getSkillData, deepClone, getStyleData } from "utils/common";
 import * as constants from "utils/const";
 import * as common from "utils/common";
@@ -195,7 +195,7 @@ export const cloneTurn = (turn) => {
     return clone;
 }
 
-// ターンデータ再生成
+// ターンデータ再生成。反映できなかった操作のうち、ユーザーが何か選んでいたものの数を返す（hasUserChoice）
 export const recreateTurnData = (turnList, turnData, userOperationList, isLoadMode) => {
     // ユーザ操作リストのチェック
     userOperationList.forEach((item) => {
@@ -216,17 +216,46 @@ export const recreateTurnData = (turnList, turnData, userOperationList, isLoadMo
         // ユーザ操作をターンに反映
         reflectUserOperation(turnData, isLoadMode);
     }
+    // 反映できなかった操作（前のターンを変えてターンの並びが変わり、合うターンがなくなったもの）のうち、
+    // ユーザーが何か選んでいたものの数を返す
+    let droppedCount = 0;
+    let lastUsed = null;
+    userOperationList.forEach((item, index) => {
+        if (item.used) {
+            lastUsed = item;
+        } else if (hasUserChoice(item, userOperationList[index - 1], lastUsed)) {
+            droppedCount++;
+        }
+    });
+    return droppedCount;
 }
 
-// index のターンより後ろのターンを作り直した、新しいターンリストを返す。
+// 選ばなくても初めから入っているスキル（前衛の通常攻撃・指揮行動、後衛の無し・自動追撃）
+const DEFAULT_SKILL_IDS = [SKILL_ID.NORMAL_ATTACK, SKILL_ID.COMMAND_ACTION, SKILL_ID.NONE, SKILL_ID.AUTO_PURSUIT];
+
+// ユーザーが何か選んだ操作か（初期値のままの操作は、反映できなくても結果が変わらないので知らせない）。
+// 配置（スタイルの変更を含む）は前のターンから引き継ぐので、入れ替えたかは前のターンの操作（prev）と比べる。
+// ただし、反映された最後の操作（lastUsed）と同じ配置に戻すだけなら、消えても結果は変わらないので数えない
+const hasUserChoice = (operation, prev, lastUsed) => {
+    const samePlace = (other) => !!other && operation.placeStyle.every((styleId, i) => styleId === other.placeStyle[i]);
+    return !!operation.triggerOverDrive || !!operation.triggerKishin
+        || operation.kbAction !== KB_NEXT.ACTION
+        || operation.enemyCount != null || operation.field != null
+        || !!operation.remark
+        || operation.selectSkill.some(skill => skill && (!DEFAULT_SKILL_IDS.includes(skill.skill_id)
+            || skill.buffTargetCharaId != null || skill.buffEffectSelectType != null))
+        || (!!prev && !samePlace(prev) && !samePlace(lastUsed));
+}
+
+// index のターンより後ろのターンを作り直した、新しいターンリストと、反映できなかった操作の数を返す。
 // 引数の turnList と、その中のターン・ユーザ操作は書き換えない（reducer から呼ぶため）
 export const recreateFollowingTurns = (turnList, index) => {
     // ユーザ操作は再生成の中で書き換わるので、複製を渡す
     const userOperationList = turnList.map(turn => deepClone(turn.userOperation));
     const newTurnList = turnList.slice(0, index + 1);
-    recreateTurnData(newTurnList, turnList[index], userOperationList, false);
+    const droppedCount = recreateTurnData(newTurnList, turnList[index], userOperationList, false);
     newTurnList.slice(index + 1).forEach(refreshOverDrive);
-    return newTurnList;
+    return { turnList: newTurnList, droppedCount };
 }
 
 export const setUserOperation = (turn) => {

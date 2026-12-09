@@ -9,7 +9,7 @@ import { compareUserOperation } from "components/spodSim/logic/replay";
 import { startTurn } from "components/spodSim/logic/turn";
 import { getDownloadFileName } from "utils/common";
 
-const BattleArea = React.memo(({ hideMode, setHideMode, turnList, dispatch, loadData, update, setUpdate, activeTurn, changeActiveTurn, selectUnit, retargetActiveTurn }) => {
+const BattleArea = React.memo(({ hideMode, setHideMode, turnList, droppedCount, battleSetting, dispatch, loadData, update, setUpdate, activeTurn, changeActiveTurn, selectUnit, retargetActiveTurn }) => {
     const [isCapturing, setIsCapturing] = React.useState(false);  // キャプチャ中の状態を管理
     const elementRef = React.useRef(null); // キャプチャ対象の要素参照
 
@@ -140,6 +140,14 @@ const BattleArea = React.memo(({ hideMode, setHideMode, turnList, dispatch, load
                             <input type="button" className="battle_download_button" value="画像として保存" onClick={clickDownload} />
                         </div>
                     </div>
+                    {/* ターンを作り直したときに、記録していた操作が合うターンを見つけられず消えたら知らせる（画像には含めない） */}
+                    {droppedCount > 0 &&
+                        <div className="dropped_notice" role="status">
+                            <span>ターンの並びが変わったため、記録していた操作のうち {droppedCount} 件を反映できませんでした。</span>
+                            <button type="button" className="dropped_notice_close" aria-label="閉じる"
+                                onClick={() => dispatch({ type: "CLEAR_DROPPED" })}>×</button>
+                        </div>
+                    }
                     <div id="battle_display" className="text-left" ref={elementRef}>
                         {turnList.map((turn, index) => {
                             const isActiveTurn = compareUserOperation(turn, activeTurn) === 0;
@@ -161,7 +169,7 @@ const BattleArea = React.memo(({ hideMode, setHideMode, turnList, dispatch, load
                         modal.mode === "log" && <ModalLogHistory turnData={turnList[turnList.length - 1]} />
                     }
                     {
-                        modal.mode !== "log" && <ModalSaveLoad mode={modal.mode} handleClose={closeModal} turnList={turnList} loadData={loadData} update={update} setUpdate={setUpdate} />
+                        modal.mode !== "log" && <ModalSaveLoad mode={modal.mode} handleClose={closeModal} turnList={turnList} battleSetting={battleSetting} loadData={loadData} update={update} setUpdate={setUpdate} />
                     }
                 </ReactModal>
             }

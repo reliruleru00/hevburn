@@ -334,6 +334,8 @@ const CharaStatus = ({ argument }) => {
                                 useSpCost[attackInfo.skill_id] = [attackInfo.collect];
                             }
                             for (const values of Object.values(selectBuffKeyMap)) {
+                                // スキル → バフID → 設定（collect）の一覧。同じスキルの別のバフ（同時に付与するもの）は 1 回分、
+                                // 同じバフを複数選んだときは、選んだ数だけ使ったものとして数える
                                 let tempCount = {};
                                 for (const [key, buffKey] of Object.entries(values)) {
                                     if (!buffKey) continue;
@@ -348,7 +350,7 @@ const CharaStatus = ({ argument }) => {
                                         let buffSetting = buffSettingMap[buffKindKey][key][buffKey];
                                         if (skillEffect.skill_id !== SKILL_ID.MEGA_DESTROYER) {
                                             const value = buffSetting.collect ?? {};
-                                            (tempCount[skillEffect.skill_id] ??= []).push(value);
+                                            ((tempCount[skillEffect.skill_id] ??= {})[buffId] ??= []).push(value);
                                         }
                                     }
 
@@ -363,7 +365,10 @@ const CharaStatus = ({ argument }) => {
                                         }
                                     }
                                 }
-                                for (const [skillId, collects] of Object.entries(tempCount)) {
+                                for (const [skillId, buffCollects] of Object.entries(tempCount)) {
+                                    // 一番多く選んだバフの数を、そのスキルを使った回数とする
+                                    const collects = Object.values(buffCollects)
+                                        .reduce((max, list) => list.length > max.length ? list : max, []);
                                     if (!useSpCost[skillId] || useSpCost[skillId].length < collects.length ||
                                         getSortKey(useSpCost[skillId][0]) > getSortKey(collects[0]) || getSortKey(useSpCost[skillId][1]) > getSortKey(collects[1])) {
                                         useSpCost[skillId] = collects;

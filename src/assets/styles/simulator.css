@@ -508,6 +508,16 @@ img.unit_buff {
     display: flex;
 }
 
+/* 移動量は BuffIconComponent が要素ごとに --buff-icon-scroll-x で指定する */
+@keyframes buff-icon-scroll {
+    from {
+        transform: translateX(0);
+    }
+    to {
+        transform: translateX(var(--buff-icon-scroll-x));
+    }
+}
+
 
 @media screen and (max-width: 768px) {
     .action_select {

@@ -215,7 +215,7 @@ const UnitComponent = ({ turn, placeNo, selectedPlaceNo, args }) => {
                     }
                 </div>
                 {(placeNo <= 2 || hideMode) &&
-                    <BuffIconComponent buffList={unit.buffList} loopLimit={loopLimit} loopStep={2} placeNo={placeNo} turnNumber={turn.turnNumber} clickBuffIcon={clickBuffIcon} />
+                    <BuffIconComponent buffList={unit.buffList} loopLimit={loopLimit} loopStep={2} placeNo={placeNo} clickBuffIcon={clickBuffIcon} />
                 }
             </div>
             {isActiveTurn && !unit.blank ?

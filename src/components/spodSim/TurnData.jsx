@@ -389,7 +389,7 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
                     <OverDriveGauge turn={turn} />
                 </div>
                 <div className="turn_header_top">
-                    <BuffIconComponent buffList={turn.enemyDebuffList} loopLimit={7} loopStep={2} placeNo={7} turnNumber={turn.turnNumber} clickBuffIcon={clickBuffIcon} />
+                    <BuffIconComponent buffList={turn.enemyDebuffList} loopLimit={7} loopStep={2} placeNo={7} clickBuffIcon={clickBuffIcon} />
                     <TranscendGauge turn={turn} />
                 </div>
             </div>

@@ -191,6 +191,13 @@ export const changeStyleInfo = (unit, styleId) => {
 
 // ユーザ操作をターンに反映
 const reflectUserOperation = (turnData, isLoadMode) => {
+    // 敵の数・フィールド（画面で変えたターンだけ値がある。スキルや OD の計算で使うので最初に反映する）
+    if (turnData.userOperation.enemyCount != null) {
+        turnData.enemyCount = turnData.userOperation.enemyCount;
+    }
+    if (turnData.userOperation.field != null) {
+        turnData.field = turnData.userOperation.field;
+    }
     // 固有状態
     const triggerKishin = turnData.userOperation.triggerKishin;
 

@@ -349,6 +349,8 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
         const newTurn = editTurn();
         let unit = newTurn.unitList.filter(unit => unit.placeNo === placeNo)[0];
         Object.assign(unit, newData);
+        // 選択中のスキルの消費量を計算し直す（トークン全消費の tokenCost と spCost は、スキル選択時の値を保持しているため）
+        skillUpdate(newTurn, unit.selectSkillId, placeNo);
         commitTurn(newTurn, true);
     }
 

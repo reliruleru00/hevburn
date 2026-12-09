@@ -446,7 +446,7 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
                 </div>
             </div>
             <div className="remark_area">
-                <textarea className="remaek_text" aria-label="備考" placeholder={isCapturing ? undefined : "備考"}
+                <textarea className="remark_text" aria-label="備考" placeholder={isCapturing ? undefined : "備考"}
                     onChange={(e) => changeRemark(e)} value={turn.userOperation.remark} />
             </div>
             <div>

@@ -1,144 +1,104 @@
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { compressString, decompressString } from "utils/common";
 import { KB_NEXT } from "components/spodSim/const";
 
-const ModalSaveLoad = ({ mode, handleClose, turnList, loadData, update, setUpdate }) => {
-    const NONE = "無し";
-    const BROKEN = "（読み込めないデータ）";
+const SLOT_COUNT = 10;
+const FILE_SLOT = "file";
+const UNREADABLE_MESSAGE = "このデータは読み込めません。データが壊れているか、保存データのファイルではありません。";
 
-    const handleClick = (i, name) => {
+// 保存・読込のモーダル。
+// 保存名の入力・上書きの確認・エラーは、ブラウザのダイアログ（prompt/confirm/alert）を使わずモーダルの中に出す
+// （アプリ内ブラウザではダイアログが出ずに、何も起きないことがあるため）
+const ModalSaveLoad = ({ mode, handleClose, turnList, loadData, update, setUpdate }) => {
+    // 選択中のスロット（スロット番号、またはファイル）と、その下に出す内容
+    // { slot, name, saveData, error }
+    const [selected, setSelected] = useState(null);
+    const [dataName, setDataName] = useState("");
+
+    // スロットの一覧。保存するとモーダルを閉じるので、開いている間は変わらない
+    const slots = useMemo(() => readSlots(mode), [mode]);
+
+    // スロットを選ぶ
+    const selectSlot = (slot) => {
         if (mode === "save") {
-            if (name === NONE || name === BROKEN) {
-                name = "データ" + (i + 1);
-            }
-            let dataName = window.prompt("保存名称を入力してください", name);
-            if (dataName === null) {
-                return;
-            }
-            const userOperationList = turnList.map(turn => turn.userOperation);
-            let saveData = {
-                dataName: dataName,
-                unitDataList: convertUnitDataList(turnList[0]),
-                userOperationList: userOperationList,
-            }
-            let compress = compressString(JSON.stringify(saveData));
-            localStorage.setItem(`sim_data_${i}`, compress);
-            handleClose();
-        } else if (mode === "load") {
-            let jsonstr = localStorage.getItem(`sim_data_${i}`);
-            loadSimData(jsonstr);
+            setDataName(slot.saveData ? slot.name : `データ${slot.index + 1}`);
+            setSelected({ slot: slot.index, name: slot.name, saveData: slot.saveData });
+        } else if (!slot.saveData) {
+            setSelected({ slot: slot.index, error: UNREADABLE_MESSAGE });
+        } else {
+            setSelected({ slot: slot.index, name: slot.name, saveData: slot.saveData });
         }
     };
 
-    const loadSimData = (jsonstr) => {
-        if (!jsonstr) {
-            return;
-        }
-        // 上書きの確認の前に、読めるデータかを確かめる
-        const saveData = parseSaveData(jsonstr);
-        if (!saveData) {
-            alert("保存データを読み込めませんでした。データが壊れているか、保存データのファイルではありません。");
-            return;
-        }
-        let ret = window.confirm("部隊情報が上書きされますが、よろしいでしょうか？");
-        if (!ret) {
-            return;
-        }
-        // 読み込めなかったときは loadData がメッセージを出して false を返す。そのときはモーダルを閉じない
-        if (loadData(saveData, update, setUpdate)) {
-            handleClose();
-        }
-    }
-
-    // メンバー情報からユニットデータに変換
-    function convertUnitDataList(turnData) {
-        return turnData.unitList.map((unit) => {
-            if (unit?.style) {
-                return {
-                    style_id: unit.style.styleInfo.style_id,
-                    limitCount: unit.style.limitCount,
-                    earring: unit.style.earring,
-                    bracelet: unit.style.bracelet,
-                    chain: unit.style.chain,
-                    initSp: unit.style.initSp,
-                    morale: unit.style.morale,
-                    supportStyleId: unit.style.supportStyleId,
-                    exclusionSkillList: unit.style.exclusionSkillList,
-                }
-            }
-            return undefined;
-        })
-    }
-
-
-    // 出力クリック
-    const chickOutput = () => {
-        const userOperationList = turnList.map(turn => turn.userOperation);
-        let saveData = {
+    // 保存
+    const saveToSlot = (e) => {
+        e?.preventDefault();
+        const i = selected.slot;
+        const saveData = {
+            dataName: dataName.trim() || `データ${i + 1}`,
             unitDataList: convertUnitDataList(turnList[0]),
-            userOperationList: userOperationList,
-        }
-        let compress = compressString(JSON.stringify(saveData));
-        let filename = "sim_data.sav";
-        downloadStringAsFile(compress, filename);
+            userOperationList: turnList.map(turn => turn.userOperation),
+        };
+        localStorage.setItem(`sim_data_${i}`, compressString(JSON.stringify(saveData)));
         handleClose();
-    }
+    };
 
-    // 読み込みクリック
-    const chickRead = () => {
-        readFileAsString(function (content) {
-            loadSimData(content);
-        });
-    }
-
-    // ダウンロード
-    function downloadStringAsFile(content, filename) {
-        const blob = new Blob([content], { type: 'text/plain' });
-        // ダウンロード用のリンクを作成
-        const downloadLink = document.createElement('a');
-        downloadLink.href = window.URL.createObjectURL(blob);
-        downloadLink.download = filename;
-        // ダウンロードリンクをクリックしてダウンロードを開始
-        downloadLink.click();
-        // 不要になったURLオブジェクトを解放
-        window.URL.revokeObjectURL(downloadLink.href);
-    }
-
-    // アップロード
-    function readFileAsString(callback) {
-        // ファイル選択用のinput要素を動的に作成
-        const input = document.createElement('input');
-        input.type = 'file';
-        input.accept = '.sav';
-        // ファイルが選択された時の処理
-        input.addEventListener('change', function (event) {
-            const file = event.target.files[0];
-            const reader = new FileReader();
-            // ファイルの読み込みが完了した時の処理
-            reader.onload = function (event) {
-                const content = event.target.result;
-                callback(content); // コールバック関数を呼び出し、ファイルの内容を渡す
-            };
-            // ファイルの読み込みを開始
-            reader.readAsText(file);
-        });
-        // ファイル選択用のinput要素をクリックしてファイルを選択するダイアログを表示
-        input.click();
-    }
-
-    // スロットの一覧。壊れたデータがあっても一覧は出す（保存では上書きできる）
-    let save = [];
-    for (let i = 0; i < 10; i++) {
-        const item = localStorage.getItem(`sim_data_${i}`);
-        if (item) {
-            const slotData = parseSaveData(item);
-            save.push(slotData ? (slotData.dataName || slotData.data_name || `データ${i + 1}`) : BROKEN);
-        } else {
-            if (mode === "save") {
-                save.push(NONE);
-            }
+    // 読込。読み込めなかったときは loadData が理由を返すので、モーダルの中に出す
+    const loadSelected = () => {
+        const error = loadData(selected.saveData, update, setUpdate);
+        if (error) {
+            setSelected({ ...selected, error });
+            return;
         }
-    }
+        handleClose();
+    };
+
+    // ファイルへ出力
+    const clickOutput = () => {
+        const saveData = {
+            unitDataList: convertUnitDataList(turnList[0]),
+            userOperationList: turnList.map(turn => turn.userOperation),
+        };
+        downloadStringAsFile(compressString(JSON.stringify(saveData)), "sim_data.sav");
+        handleClose();
+    };
+
+    // ファイルから読み込み
+    const clickRead = () => {
+        readFileAsString((content, fileName) => {
+            const saveData = parseSaveData(content);
+            setSelected(saveData
+                ? { slot: FILE_SLOT, name: fileName, saveData }
+                : { slot: FILE_SLOT, error: UNREADABLE_MESSAGE });
+        });
+    };
+
+    // 選択中のスロットの下に出す内容
+    const actionPanel = () => {
+        if (selected.error) {
+            return <p className="save_load_action save_load_message" role="alert">{selected.error}</p>;
+        }
+        const cancel = <input type="button" className="save_load_cancel" value="キャンセル" onClick={() => setSelected(null)} />;
+        if (mode === "save") {
+            return (
+                <form className="save_load_action" onSubmit={saveToSlot}>
+                    {selected.saveData && <p className="w-full">「{selected.name}」を上書きします。</p>}
+                    <label htmlFor="save_data_name">保存名</label>
+                    <input type="text" id="save_data_name" value={dataName} maxLength={30} autoFocus
+                        onChange={(e) => setDataName(e.target.value)} />
+                    <input type="button" className="save_load_ok" value="保存" onClick={saveToSlot} />
+                    {cancel}
+                </form>
+            );
+        }
+        return (
+            <div className="save_load_action">
+                <p className="w-full">「{selected.name}」を読み込みます。今の部隊と戦闘の内容は上書きされます。</p>
+                <input type="button" className="save_load_ok" value="読み込む" autoFocus onClick={loadSelected} />
+                {cancel}
+            </div>
+        );
+    };
 
     return (
         <div className="p-6">
@@ -154,14 +114,26 @@ const ModalSaveLoad = ({ mode, handleClose, turnList, loadData, update, setUpdat
                 <p>・選択した敵</p>
                 <p>・詳細設定</p>
                 <ul className="save_load">
-                    {save.map((item, index) => (
-                        <li key={index} onClick={() => handleClick(index, item)}>{item}</li>
-                    ))}
+                    {slots.map((slot) => {
+                        const isSelected = selected?.slot === slot.index;
+                        return (
+                            <li key={slot.index}>
+                                <button type="button" className={"save_slot" + (isSelected ? " selected" : "")}
+                                    aria-expanded={isSelected} onClick={() => selectSlot(slot)}>
+                                    {slot.name}
+                                </button>
+                                {isSelected && actionPanel()}
+                            </li>
+                        );
+                    })}
                 </ul>
                 {mode === "save" ?
-                    <input type="button" className="text-sm" onClick={chickOutput} value="ファイルへ出力" />
+                    <input type="button" className="text-sm" onClick={clickOutput} value="ファイルへ出力" />
                     :
-                    <input type="button" className="text-sm" onClick={chickRead} value="ファイルから読み込み" />
+                    <>
+                        <input type="button" className="text-sm" onClick={clickRead} value="ファイルから読み込み" />
+                        {selected?.slot === FILE_SLOT && actionPanel()}
+                    </>
                 }
             </div>
         </div>
@@ -170,12 +142,86 @@ const ModalSaveLoad = ({ mode, handleClose, turnList, loadData, update, setUpdat
 
 export default ModalSaveLoad;
 
+// 保存スロットの一覧を読む。読込では空のスロットは出さない。
+// 壊れたデータがあっても一覧は出す（保存では上書きできる、読込では選ぶと読めない旨を出す）
+const readSlots = (mode) => {
+    const slots = [];
+    for (let i = 0; i < SLOT_COUNT; i++) {
+        const item = localStorage.getItem(`sim_data_${i}`);
+        if (item) {
+            const saveData = parseSaveData(item);
+            const name = saveData ? (saveData.dataName || saveData.data_name || `データ${i + 1}`) : "（読み込めないデータ）";
+            slots.push({ index: i, name, saveData });
+        } else if (mode === "save") {
+            slots.push({ index: i, name: "無し", saveData: null });
+        }
+    }
+    return slots;
+};
+
+// メンバー情報からユニットデータに変換
+const convertUnitDataList = (turnData) => {
+    return turnData.unitList.map((unit) => {
+        if (unit?.style) {
+            return {
+                style_id: unit.style.styleInfo.style_id,
+                limitCount: unit.style.limitCount,
+                earring: unit.style.earring,
+                bracelet: unit.style.bracelet,
+                chain: unit.style.chain,
+                initSp: unit.style.initSp,
+                morale: unit.style.morale,
+                supportStyleId: unit.style.supportStyleId,
+                exclusionSkillList: unit.style.exclusionSkillList,
+            }
+        }
+        return undefined;
+    })
+};
+
+// ダウンロード
+const downloadStringAsFile = (content, filename) => {
+    const blob = new Blob([content], { type: 'text/plain' });
+    // ダウンロード用のリンクを作成
+    const downloadLink = document.createElement('a');
+    downloadLink.href = window.URL.createObjectURL(blob);
+    downloadLink.download = filename;
+    // ダウンロードリンクをクリックしてダウンロードを開始
+    downloadLink.click();
+    // 不要になったURLオブジェクトを解放する。クリック直後に解放すると、ブラウザによってはダウンロードが始まらないので少し待つ
+    setTimeout(() => window.URL.revokeObjectURL(downloadLink.href), 10000);
+};
+
+// アップロード。callback にはファイルの内容とファイル名を渡す
+const readFileAsString = (callback) => {
+    // ファイル選択用のinput要素を動的に作成
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.sav';
+    // ファイルが選択された時の処理
+    input.addEventListener('change', function (event) {
+        const file = event.target.files[0];
+        if (!file) {
+            return;
+        }
+        const reader = new FileReader();
+        // ファイルの読み込みが完了した時の処理
+        reader.onload = function (event) {
+            callback(event.target.result, file.name);
+        };
+        // ファイルの読み込みを開始
+        reader.readAsText(file);
+    });
+    // ファイル選択用のinput要素をクリックしてファイルを選択するダイアログを表示
+    input.click();
+};
+
 // 保存データ（圧縮した文字列）を読む。読めないとき（壊れている、保存データでない）は null
 const parseSaveData = (str) => {
     try {
         const saveData = JSON.parse(decompressString(str));
         // 旧形式から新形式に変更
-        converSaveData(saveData);
+        convertSaveData(saveData);
         if (!Array.isArray(saveData?.unitDataList) || !Array.isArray(saveData.userOperationList)
             || saveData.userOperationList.length === 0) {
             return null;
@@ -186,8 +232,9 @@ const parseSaveData = (str) => {
     }
 }
 
-// 旧形式から新形式に変更
-const converSaveData = (saveData) => {
+// 旧形式から新形式に変更。
+// 旧形式への対応はここまでとする。保存データの構成を変えるときは、この変換を新しい構成に合わせず、削除する方針
+const convertSaveData = (saveData) => {
     if (saveData.unit_data_list) {
         saveData.unitDataList = saveData.unit_data_list.map((item, index) => {
             return {

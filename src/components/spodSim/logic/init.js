@@ -269,13 +269,23 @@ const assignNumberProperties = (turnInit, detailSetting) => {
     });
 }
 
+// 戦闘を始められるか確かめる。始められないときはメッセージを出して false
 export const checkStartBattle = (styleList) => {
+    const error = getStartBattleError(styleList);
+    if (error) {
+        alert(error);
+        return false;
+    }
+    return true;
+}
+
+// 戦闘を始められない理由。始められるときは null
+export const getStartBattleError = (styleList) => {
     for (let i = 0; i < styleList.selectStyleList.length; i++) {
         let style = styleList.selectStyleList[i]?.styleInfo;
         if (NOT_USE_STYLE.includes(style?.style_id)) {
             let chara_data = common.getCharaData(style.chara_id);
-            alert(`[${style.style_name}]${chara_data.chara_name}は現在使用できません。`);
-            return false;
+            return `[${style.style_name}]${chara_data.chara_name}は現在使用できません。`;
         }
     };
     // 後衛が居る場合、前衛に空き不可
@@ -286,16 +296,14 @@ export const checkStartBattle = (styleList) => {
         return style !== undefined && index >= 3
     });
     if (hasBlankFront && hasBack) {
-        alert("後衛がいるとき 前衛には3名必要です。");
-        return false;
+        return "後衛がいるとき 前衛には3名必要です。";
     }
 
     const countAdmiral = styleList.selectStyleList.filter(function (style, index) {
         return style?.styleInfo?.role === ROLE.ADMIRAL
     }).length;
     if (countAdmiral > 1) {
-        alert("アドミラルは部隊に1人のみ設定可能です。");
-        return false;
+        return "アドミラルは部隊に1人のみ設定可能です。";
     }
-    return true;
+    return null;
 }

@@ -358,7 +358,7 @@ const CharaSetting = ({ setSettingUpdate }) => {
                 <ReactModal
                     isOpen={modalSetting.isOpen}
                     onRequestClose={closeModal}
-                    className={"modal-content modal-narrwow " + (modalSetting.isOpen ? "modal-content-open" : "")}
+                    className={"modal-content modal-narrow " + (modalSetting.isOpen ? "modal-content-open" : "")}
                     overlayClassName={"modal-overlay " + (modalSetting.isOpen ? "modal-overlay-open" : "")}
                 >
                     {

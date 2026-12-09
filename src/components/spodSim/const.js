@@ -5,7 +5,7 @@ export const ABILITY_TIMING = {
     SELF_START: 1,
     ACTION_START: 2,
     ENEMY_START: 3,
-    ADDITIONALTURN: 4,
+    ADDITIONAL_TURN: 4,
     OD_START: 5,
     BREAK: 6,
     RECEIVE_DAMAGE: 7,
@@ -63,7 +63,7 @@ export const ACTION_ORDER = [1, 0, 2, 3, 4, 5];
 export const KB_NEXT = {
     ACTION: 1,
     ACTION_OD_OLD: 2,
-    ADDITIONALTURN: 3,
+    ADDITIONAL_TURN: 3,
     ACTION_OD_1: 4,
     ACTION_OD_2: 5,
     ACTION_OD_3: 6,

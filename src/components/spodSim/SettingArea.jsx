@@ -140,7 +140,7 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
     const [constraintsPassive, setConstraintsPassive] = useState([]);
 
     // 読込（BattleArea に渡すので参照を変えない）。
-    // 読み込めないときはメッセージを出して false を返す。そのときは部隊も戦闘も変えない
+    // 読み込めないときは理由（メッセージ）を返す。そのときは部隊も戦闘も変えない。読み込めたら null
     const loadData = useEventCallback((saveData, key, setKey) => {
         // 部隊情報上書き
         const updatedStyleList = [...styleList.selectStyleList];
@@ -148,8 +148,7 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
             if (unitData) {
                 let memberInfo = loadMember(unitData.style_id);
                 if (!memberInfo) {
-                    alert("保存データのスタイルが見つかりません。削除されたスタイルが含まれている可能性があります。");
-                    return false;
+                    return "保存データのスタイルが見つかりません。削除されたスタイルが含まれている可能性があります。";
                 }
                 // メンバー情報作成
                 memberInfo.limitCount = unitData.limitCount;
@@ -166,8 +165,9 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
             }
         }
         // 戦闘開始と同じ確認（使用できないスタイル、前衛の空き、アドミラルの人数）
-        if (!logicInit.checkStartBattle({ selectStyleList: updatedStyleList })) {
-            return false;
+        const startError = logicInit.getStartBattleError({ selectStyleList: updatedStyleList });
+        if (startError) {
+            return startError;
         }
         // ターンを作り直す。保存データの操作が今のデータと合わないなどで失敗したら、何も変えない
         let turnList = [];
@@ -178,8 +178,7 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
             turnList.forEach(refreshOverDrive);
         } catch (e) {
             console.error(e);
-            alert("保存データを読み込めませんでした。");
-            return false;
+            return "保存データを読み込めませんでした。";
         }
         setStyleList({ ...styleList, selectStyleList: updatedStyleList });
         // 制約事項更新
@@ -189,7 +188,7 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
         setSettingUpdate(true);
         changeActiveTurn(turnList[turnList.length - 1], true);
         scrollToBattle.current = true;
-        return true;
+        return null;
     });
 
     const [detailSetting, setDetailSetting] = React.useState({

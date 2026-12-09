@@ -13,10 +13,10 @@ import { setUserOperation } from "./replay";
 export const startTurn = (turnData) => {
     unitSort(turnData);
     if (turnData.additionalTurn) {
-        turnProceed(KB_NEXT.ADDITIONALTURN, turnData);
+        turnProceed(KB_NEXT.ADDITIONAL_TURN, turnData);
         turnInit(turnData);
         // 追加ターン開始
-        logicAbility.abilityAction(ABILITY_TIMING.ADDITIONALTURN, turnData);
+        logicAbility.abilityAction(ABILITY_TIMING.ADDITIONAL_TURN, turnData);
     } else {
         let kbAction = turnData.userOperation.kbAction;
         if (kbAction === KB_NEXT.ACTION) {
@@ -93,7 +93,7 @@ const turnProceed = (kbNext, turn) => {
             turnProgress = true;
         }
         turn.additionalCount = 0;
-    } else if (kbNext === KB_NEXT.ADDITIONALTURN) {
+    } else if (kbNext === KB_NEXT.ADDITIONAL_TURN) {
         // 追加ターン
         turn.additionalCount++;
     } else {

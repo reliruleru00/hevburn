@@ -125,7 +125,7 @@ const BattleArea = React.memo(({ hideMode, setHideMode, turnList, dispatch, load
     return (
         <div id="battle_area">
             {turnList.length === 0 ?
-                <input type="button" id="btnLoad" value="読込" onClick={() => openModal("load")} />
+                <input type="button" className="battle_menu_button" value="読込" onClick={() => openModal("load")} />
                 :
                 <div className={display_class}>
                     <div className="flex flex-wrap justify-between gap-y-1 mt-1">
@@ -133,10 +133,10 @@ const BattleArea = React.memo(({ hideMode, setHideMode, turnList, dispatch, load
                             <input type="checkbox" className="switch" id="hide_setting" onChange={(e) => changeHideMode(e)} /><label htmlFor="hide_setting">設定画面を隠す</label>
                         </div>
                         <div>
-                            <input type="button" id="btnSave" value="ログ" onClick={() => openModal("log")} />
-                            <input type="button" id="btnSave" value="保存" onClick={() => openModal("save")} />
-                            <input type="button" id="btnLoad" value="読込" onClick={() => openModal("load")} />
-                            <input type="button" id="btnDownload" value="画像として保存" onClick={clickDownload} />
+                            <input type="button" className="battle_menu_button" value="ログ" onClick={() => openModal("log")} />
+                            <input type="button" className="battle_menu_button" value="保存" onClick={() => openModal("save")} />
+                            <input type="button" className="battle_menu_button" value="読込" onClick={() => openModal("load")} />
+                            <input type="button" className="battle_download_button" value="画像として保存" onClick={clickDownload} />
                         </div>
                     </div>
                     <div id="battle_display" className="text-left" ref={elementRef}>
@@ -153,7 +153,7 @@ const BattleArea = React.memo(({ hideMode, setHideMode, turnList, dispatch, load
                 <ReactModal
                     isOpen={modal.isOpen}
                     onRequestClose={closeModal}
-                    className={"modal-content modal-narrwow " + (modal.isOpen ? "modal-content-open" : "")}
+                    className={"modal-content modal-narrow " + (modal.isOpen ? "modal-content-open" : "")}
                     overlayClassName={"modal-overlay " + (modal.isOpen ? "modal-overlay-open" : "")}
                 >
                     {

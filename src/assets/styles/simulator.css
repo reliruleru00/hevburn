@@ -193,7 +193,7 @@ input.troops_btn.selected_troops {
     width: 1590px;
 }
 
-#btnDownload {
+.battle_download_button {
     font-size: 14px;
 }
 
@@ -252,7 +252,7 @@ input.troops_btn.selected_troops {
     display: flex;
 }
 
-.remaek_text {
+.remark_text {
     margin: 5px 5px 0px 5px;
     border: solid 1px;
     width: 240px;
@@ -281,7 +281,7 @@ input.troops_btn.selected_troops {
         display: block;
     }
 
-    .remaek_text {
+    .remark_text {
         width: 375px;
         height: 25px;
     }
@@ -554,8 +554,8 @@ img.unit_buff {
 }
 
 /* save&load */
-#btnSave,
-#btnLoad {
+/* 戦闘エリアの上のボタン（ログ・保存・読込） */
+.battle_menu_button {
     font-size: 14px;
     width: 60px;
     margin-left: 2px;
@@ -568,13 +568,70 @@ ul.save_load {
 }
 
 ul.save_load li {
+    margin: 3px 0;
+}
+
+/* 保存スロット。ボタンなのでキーボードでも選べる */
+.save_slot {
+    display: block;
     width: 100%;
     padding: 8px;
-    margin: 3px 0;
     border: 1px solid #ccc;
     background: #f9f9f9;
+    text-align: left;
     cursor: pointer;
     user-select: none;
+}
+
+.save_slot:hover {
+    background: #f0f0f0;
+}
+
+.save_slot.selected {
+    border-color: #149f14;
+    background: #eef8ee;
+}
+
+.save_slot:focus-visible {
+    outline: 2px solid #149f14;
+    outline-offset: 1px;
+}
+
+/* 選んだスロットの下に出す、保存名の入力・確認・エラー */
+.save_load_action {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border: 1px solid #149f14;
+    border-top: none;
+    background: #fff;
+}
+
+.save_load_action input[type="text"] {
+    flex: 1 1 4em;
+    min-width: 0;
+    padding: 2px 4px;
+    border: 1px solid #888;
+}
+
+.save_load_action input[type="button"] {
+    min-width: 64px;
+    height: 28px;
+    font-size: 14px;
+}
+
+input[type="button"].save_load_cancel {
+    background: #777;
+}
+
+input[type="button"].save_load_cancel:hover {
+    background: #999;
+}
+
+.save_load_message {
+    color: #cc0000;
 }
 
 /* 「設定画面を隠す」は折り返さない。入りきらないときはボタンの並びを次の行に回す（BattleArea の flex-wrap） */
@@ -595,7 +652,7 @@ ul.save_load li {
         align-items: center;
     }
 
-    .remaek_text {
+    .remark_text {
         height: 32px;
     }
 }
@@ -657,7 +714,7 @@ ul.save_load li {
         width: 100%;
     }
 
-    .remaek_text {
+    .remark_text {
         width: calc(100% - 10px);
     }
 }

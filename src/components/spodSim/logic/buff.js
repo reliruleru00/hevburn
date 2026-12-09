@@ -129,7 +129,7 @@ export const procEffectUnit = (turnData, effectInfo, useUnitData, overDriveRateU
             }
             effectDesc = `OverDriveゲージ${common.formatStr(unitOdPlus)}%`;
             break;
-        case EFFECT.ADDITIONALTURN: // 追加ターン
+        case EFFECT.ADDITIONAL_TURN: // 追加ターン
             executeEffect = () => {
                 targetLoop(function (targetUnitData) {
                     targetUnitData.additionalTurn = true;
@@ -138,7 +138,7 @@ export const procEffectUnit = (turnData, effectInfo, useUnitData, overDriveRateU
             }
             effectDesc = `追加ターン`;
             break;
-        case EFFECT.ADDITIONALTURN_NOT: // 追加ターン(追加ターンを除く)
+        case EFFECT.ADDITIONAL_TURN_NOT: // 追加ターン(追加ターンを除く)
             executeEffect = () => {
                 if (turnData.additionalCount > 0) {
                     return;

@@ -59,6 +59,7 @@ const charaIndex = indexFirst(charaData, (obj) => obj.chara_id);
 const styleIndex = indexFirst(styleList, (obj) => obj.style_id);
 const skillIndex = indexFirst(skillList, (obj) => obj.skill_id);
 const attackIndex = indexFirst(skillAttack, (obj) => obj.attack_id);
+const attackSkillIndex = indexGroup(skillAttack, (obj) => obj.skill_id);
 const effectIdIndex = indexFirst(skillEffect, (obj) => obj.effect_id);
 const effectSkillIndex = indexGroup(skillEffect, (obj) => obj.skill_id);
 const buffKindIndex = indexFirst(buffKind, (obj) => obj.buff_kbn);
@@ -125,6 +126,11 @@ export function isSkillEx(skillInfo, skillId) {
 // スキル攻撃情報取得
 export function getAttackInfo(attackId) {
     return attackIndex().get(Number(attackId));
+}
+
+// スキルの攻撃情報一覧取得（skillAttack.filter(obj => obj.skill_id === skillId) と同じ結果）
+export function getSkillAttackList(skillId) {
+    return getGroup(attackSkillIndex, Number(skillId));
 }
 
 // バフ一覧取得

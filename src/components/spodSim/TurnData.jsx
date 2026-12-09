@@ -2,7 +2,7 @@ import React, { useState, useRef } from "react";
 import ReactModal from "react-modal";
 import { RANGE, CONDITIONS } from "utils/const";
 import { KB_NEXT, FIELD_LIST } from "./const";
-import { getEffectList, getSkillData, deepClone } from "utils/common";
+import { getEffectList, getSkillData } from "utils/common";
 import * as logicOverDrive from "./logicOverDrive";
 import UnitComponent from "./UnitComponent";
 import ModalTargetSelection from "./ModalTargetSelection";
@@ -14,7 +14,7 @@ import BuffIconComponent from "./BuffIconComponent";
 import OverDriveGauge from "./OverDriveGauge";
 import TranscendGauge from "./TranscendGauge";
 import {
-    refreshOverDrive, startOverDrive, removeOverDrive, skillUpdate, getUnitData, getTurnNumber,
+    refreshOverDrive, cloneTurn, startOverDrive, removeOverDrive, skillUpdate, getUnitData, getTurnNumber,
     startAction, setInitSkill, getSpCost, changeStyleInfo
 } from "./logic";
 import * as constants from "utils/const";
@@ -101,8 +101,8 @@ const exchangeUnit = (old_front, old_back, selectSkill) => {
 // ターンの変更・選択の変更・表示モードの変更があったターンだけが描画し直される
 const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPlaceNo, hideMode, isCapturing, handlers }) => {
     // ターンの変更は、props の turn を複製（editTurn）して書き換え、commitTurn で確定する。
-    // props の turn（state のターン）は直接書き換えない
-    const editTurn = () => deepClone(turn);
+    // props の turn（state のターン）とその中のオブジェクトは直接書き換えない（ほかのターンと共有していることがある）
+    const editTurn = () => cloneTurn(turn);
 
     // この操作で確定したターン。操作のクリックはこのあとターン全体の onClick（選択中にする）に届くので、
     // そこでは確定後のターンを使う（OD 発動などでターンを特定する項目が変わるため）。同じイベントの間だけ保持する
@@ -248,10 +248,11 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
     })
 
     // 備考編集
+    // 備考は計算に影響しないので、ターン全体は複製せず、OD の再計算もしない
+    // （state のターンは書き換えないので、変わらない部分は前のターンと共有してよい）
     const chengeRemark = ((e) => {
-        const newTurn = editTurn();
-        newTurn.userOperation.remark = e.target.value;
-        commitTurn(newTurn, false);
+        const newTurn = { ...turn, userOperation: { ...turn.userOperation, remark: e.target.value } };
+        handlers.updateTurn(index, newTurn, false);
     })
 
     // スタイル変更
@@ -281,7 +282,7 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
 
     // 次ターン
     function clickNextTurn(e) {
-        let turnData = deepClone(turn);
+        let turnData = cloneTurn(turn);
         startAction(turnData);
         // ターン開始処理
         handlers.proceedTurn(turnData);

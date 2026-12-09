@@ -10,7 +10,6 @@ import * as common from "utils/common";
 import {
     getCharaData, getSkillData, getAttackInfo, getEffectList, deepClone, getStyleData
 } from "utils/common";
-import skillAttack from "data/skillAttack";
 import skillList from "data/skillList";
 import * as logicBuff from "./logicBuff.js";
 import * as logicAbility from "./logicAbility.js";
@@ -291,8 +290,7 @@ export function getUnitData(turnData, index) {
 
 // スキルIDから攻撃情報を取得
 export function getSkillIdToAttackInfo(turnData, unitData, skillId) {
-    let filteredAttack = skillAttack
-        .filter((obj) => obj.skill_id === skillId)
+    let filteredAttack = common.getSkillAttackList(skillId)
         .filter((obj) => judgmentCondition(obj, turnData, unitData, skillId));
     // switch (skillId) {
     //     case SKILL_ID.BOUQUET_SHOOT:
@@ -712,9 +710,20 @@ function origin(turnData, skillInfo, unitData) {
     return;
 }
 
+// ターンの複製。ログ（log）は戦闘開始からの全履歴で長くなるので、要素（文字列）は複製せず配列だけ作り直す
+export const cloneTurn = (turn) => {
+    const { log, ...rest } = turn;
+    const clone = deepClone(rest);
+    clone.log = log ? log.slice() : [];
+    return clone;
+}
+
 // OD上昇量取得
 export const getOverDrive = (turn) => {
-    const tempTurn = deepClone(turn);
+    // 試算なのでログは引き継がない
+    const { log, ...rest } = turn;
+    const tempTurn = deepClone(rest);
+    tempTurn.log = [];
     // 行動処理
     actionProc(tempTurn, false);
     return tempTurn.overDriveGauge;
@@ -1160,7 +1169,7 @@ export const recreateTurnData = (turnList, turnData, userOperationList, isLoadMo
 
     while (compareUserOperation(turnData.userOperation, userOperationList[userOperationList.length - 1]) < 0) {
         // 現ターン処理
-        turnData = deepClone(turnData);
+        turnData = cloneTurn(turnData);
         if (!isLoadMode || turnList.length > 0) {
             // ロード時の最初ターンは処理しない)
             startAction(turnData);

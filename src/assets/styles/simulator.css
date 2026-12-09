@@ -233,16 +233,19 @@ input.troops_btn.selected_troops {
     display: flex;
 }
 
+/* ターンの種類の枠。白地とのコントラスト比 3:1 以上の濃さにする（見出しにも「追加ターン」「OverDrive」と出る） */
 .turn_area.additional_turn {
-    border-color: #FF8888;
+    border-color: #e06666;
 }
 
 .turn_area.overdrive_turn {
-    border-color: #8888FF;
+    border-color: #7777f0;
 }
 
+/* 選択中のターン。枠の色はターンの種類に使っているので、外側の緑の線と薄い背景で示す */
 .active_turn {
-    /* background-color: #FFFF88; */
+    background-color: #f3faf3;
+    box-shadow: 0 0 0 2px #149f14;
 }
 
 .party_member {
@@ -656,5 +659,37 @@ ul.save_load li {
 
     .remaek_text {
         width: calc(100% - 10px);
+    }
+}
+
+/* 詳細設定。縦に伸びないよう、スマホでは文字と入力欄を小さくして 1 行に多く入れる（スマホでは数値入力の上下ボタンが出ないので細くできる） */
+#detail_setting .od_value {
+    width: 70px;
+}
+
+@media screen and (max-width: 482px) {
+    #detail_setting ul {
+        font-size: 12px;
+    }
+
+    #detail_setting .od_value {
+        width: 52px;
+    }
+
+    #detail_setting .step_sp {
+        width: 32px;
+    }
+}
+
+/* 2 行に分けた長いラベル（「ドライブピアス」）。2 行で隣の入力欄 1 行分の高さに収める */
+.unit_setting_area .label_status.label_two_lines {
+    font-size: 10px;
+    line-height: 11px;
+    white-space: normal;
+}
+
+@media screen and (max-width: 482px) {
+    .unit_setting_area .label_status.label_two_lines {
+        line-height: 10.5px;
     }
 }

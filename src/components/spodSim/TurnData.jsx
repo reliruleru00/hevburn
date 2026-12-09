@@ -358,7 +358,8 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
     const closeModal = () => setModalSetting({ isOpen: false });
 
     const turnClass = "turn_area" + (turn.additionalTurn ? " additional_turn" : turn.overDriveMaxTurn > 0 ? " overdrive_turn" : "");
-    const activeTurnClass = isActiveTurn ? " active_turn" : "";
+    // 選択中のターンの目印。「画像として保存」の画像には入れない
+    const activeTurnClass = isActiveTurn && !isCapturing ? " active_turn" : "";
 
     const initOverDriveGauge = logicOverDrive.getInitOverDriveGauge(turn);
 
@@ -374,14 +375,14 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
                     <div>
                         <div className="turn_number">{getTurnNumber(turn)}</div>
                         <div className="left flex">
-                            <img className="enemy_icon" src={enemyIcon} alt="ENEMY" />
+                            <img className="enemy_icon" src={enemyIcon} alt="敵の数" />
                             <div className="text-xs">
-                                <select className="enemy_count" value={turn.enemyCount} onChange={(e) => changeEnemyCount(e)}>
+                                <select className="enemy_count" aria-label="敵の数" value={turn.enemyCount} onChange={(e) => changeEnemyCount(e)}>
                                     {[1, 2, 3].filter(value => value === turn.enemyCount || !isCapturing)
                                         .map(enemyCount => <option value={enemyCount} key={`enemy_count${enemyCount}`}>{`${enemyCount}体`}</option>)}
                                 </select>
-                                <span className="ml-1">場</span>
-                                <select className="enemy_count" value={turn.field} onChange={(e) => changeField(e)}>
+                                <span className="ml-1">フィールド</span>
+                                <select className="enemy_count" aria-label="フィールド" value={turn.field} onChange={(e) => changeField(e)}>
                                     {Object.keys(FIELD_LIST)
                                         .filter(value => Number(value) === turn.field || !isCapturing)
                                         .map(field => <option value={field} key={`field${field}`}>{FIELD_LIST[field]}</option>)}
@@ -445,7 +446,8 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
                 </div>
             </div>
             <div className="remark_area">
-                <textarea className="remaek_text" onChange={(e) => changeRemark(e)} value={turn.userOperation.remark} />
+                <textarea className="remaek_text" aria-label="備考" placeholder={isCapturing ? undefined : "備考"}
+                    onChange={(e) => changeRemark(e)} value={turn.userOperation.remark} />
             </div>
             <div>
                 <ReactModal

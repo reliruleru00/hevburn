@@ -55,4 +55,5 @@ const EnemyArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect, ene
     )
 };
 
-export default EnemyArea;
+// 設定エリアの部品。ターンの操作で親（SettingArea）が描画し直されても、props が変わらなければ描画しない
+export default React.memo(EnemyArea);

@@ -43,6 +43,8 @@ const UnitSp = ({ unit }) => {
     )
 }
 
+// スキル選択欄は選択肢の計算が重いので memo する。props はすべて比較する（changeSkill は TurnData で参照を固定している）。
+// 選択中のターンの変更や表示モードの変更では描画し直さない
 const UnitSkillSelect = React.memo(({ turn, field, unit, placeNo, selectSkillId, triggerOverDrive, changeSkill, isCapturing }) => {
     if (unit.blank) {
         return (
@@ -161,14 +163,6 @@ const UnitSkillSelect = React.memo(({ turn, field, unit, placeNo, selectSkillId,
         )}
     </select>
     );
-}, (prevProps, nextProps) => {
-    return prevProps.turn === nextProps.turn
-        && prevProps.field === nextProps.field
-        && prevProps.unit === nextProps.unit
-        && prevProps.placeNo === nextProps.placeNo
-        && prevProps.selectSkillId === nextProps.selectSkillId
-        && prevProps.triggerOverDrive === nextProps.triggerOverDrive
-        && prevProps.isCapturing === nextProps.isCapturing;
 });
 
 const UnitComponent = ({ turn, placeNo, selectedPlaceNo, args }) => {

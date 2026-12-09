@@ -1,5 +1,5 @@
 
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import ReactModal from "react-modal";
 import * as common from "utils/common";
 import { recreateTurnData, recreateFollowingTurns, startTurn, refreshOverDrive, compareUserOperation } from "./logic";
@@ -11,6 +11,16 @@ import DetailSetting from "./DetailSetting";
 import ConstraintsList from "./ConstraintsList";
 import ModalExplanation from "./ModalExplanation";
 import BattleArea from "./BattleArea";
+import { useEventCallback } from "./useEventCallback";
+
+// ターンを特定する項目
+const getTurnKey = (turnData) => ({
+    turnNumber: turnData.turnNumber,
+    finishAction: turnData.finishAction,
+    endDriveTriggerCount: turnData.endDriveTriggerCount,
+    overDriveNumber: turnData.overDriveNumber,
+    additionalCount: turnData.additionalCount,
+});
 
 // リスト更新用のReducer
 // state のターンは書き換えない（StrictMode の開発時は reducer が 2 回呼ばれるため）
@@ -114,7 +124,8 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
     const [constraintsAbility, setConstraintsAbility] = useState([]);
     const [constraintsPassive, setConstraintsPassive] = useState([]);
 
-    const loadData = (saveData, key, setKey) => {
+    // 読込（BattleArea に渡すので参照を変えない）
+    const loadData = useEventCallback((saveData, key, setKey) => {
         // 部隊情報上書き
         const updatedStyleList = [...styleList.selectStyleList];
         saveData.unitDataList.forEach((unitData, index) => {
@@ -146,7 +157,7 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
         // 画面反映
         dispatch({ type: "INIT_TURN_LIST", turnList: turnList });
         setSettingUpdate(true);
-    }
+    });
 
     const [detailSetting, setDetailSetting] = React.useState({
         initField: 0,
@@ -177,32 +188,26 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
     // ユニットの選択は画面上の状態なので、ターンのデータには持たない
     const [activeTurn, setActiveTurn] = useState({});
 
-    const getTurnKey = (turnData) => ({
-        turnNumber: turnData.turnNumber,
-        finishAction: turnData.finishAction,
-        endDriveTriggerCount: turnData.endDriveTriggerCount,
-        overDriveNumber: turnData.overDriveNumber,
-        additionalCount: turnData.additionalCount,
-    });
+    // 以下の関数は memo した BattleArea / TurnData に渡すので、参照を変えない（setActiveTurn だけを使う）
 
     // 選択中のターンを変える。別のターンに変わったら、ユニットの選択は解除する。
     // reset のときは、同じターンでも選択を解除する（戦闘開始時）
-    const changeActiveTurn = (turnData, reset = false) => {
+    const changeActiveTurn = useCallback((turnData, reset = false) => {
         setActiveTurn(prev => {
             if (!reset && prev.turnNumber !== undefined && compareUserOperation(prev, turnData) === 0) {
                 return prev;
             }
             return { ...getTurnKey(turnData), selectedPlaceNo: -1 };
         });
-    }
+    }, []);
 
     // ユニットを選択する（placeNo が -1 なら解除）。そのターンも選択中にする
-    const selectUnit = (turnData, placeNo) => {
+    const selectUnit = useCallback((turnData, placeNo) => {
         setActiveTurn({ ...getTurnKey(turnData), selectedPlaceNo: placeNo });
-    }
+    }, []);
 
     // ターンの変更（OD 発動など）でターンを特定する項目が変わったとき、選択中ならそのまま新しいターンを選択中にする
-    const retargetActiveTurn = (oldTurn, newTurn) => {
+    const retargetActiveTurn = useCallback((oldTurn, newTurn) => {
         if (compareUserOperation(oldTurn, newTurn) === 0) {
             return;
         }
@@ -212,7 +217,7 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
             }
             return { ...getTurnKey(newTurn), selectedPlaceNo: prev.selectedPlaceNo };
         });
-    }
+    }, []);
 
     return (
         <>

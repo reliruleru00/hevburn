@@ -84,29 +84,31 @@ const BattleArea = React.memo(({ hideMode, setHideMode, turnList, dispatch, load
         });
     };
 
-    // ターンを進める
-    const proceedTurn = (turnData) => {
-        // ターン開始処理
-        logic.startTurn(turnData);
-        logic.refreshOverDrive(turnData);
-        // 次ターン追加
-        dispatch({ type: 'ADD_TURN_LIST', payload: turnData });
-        changeActiveTurn(turnData);
-    }
-
-    // ターンを戻す
-    const returnTurn = (seqTurn) => {
-        // ターン削除
-        dispatch({ type: 'DEL_TURN_LIST', payload: seqTurn });
-    }
-
-    // ターン更新（recreate のときは後ろのターンも作り直す）
-    const updateTurn = (seqTurn, turnData, recreate) => {
-        dispatch({ type: 'UPDATE_TURN', payload: seqTurn, turnData: turnData, recreate: recreate });
-    }
-
-    // 引数のfuntionをまとめる
-    const handlers = { proceedTurn, returnTurn, updateTurn, changeActiveTurn, selectUnit, retargetActiveTurn };
+    // TurnData に渡す関数をまとめる。
+    // TurnData は memo しているので、参照が変わらないようにする（使う関数はどれも参照が変わらない）
+    const handlers = React.useMemo(() => ({
+        // ターンを進める
+        proceedTurn: (turnData) => {
+            // ターン開始処理
+            logic.startTurn(turnData);
+            logic.refreshOverDrive(turnData);
+            // 次ターン追加
+            dispatch({ type: 'ADD_TURN_LIST', payload: turnData });
+            changeActiveTurn(turnData);
+        },
+        // ターンを戻す
+        returnTurn: (seqTurn) => {
+            // ターン削除
+            dispatch({ type: 'DEL_TURN_LIST', payload: seqTurn });
+        },
+        // ターン更新（recreate のときは後ろのターンも作り直す）
+        updateTurn: (seqTurn, turnData, recreate) => {
+            dispatch({ type: 'UPDATE_TURN', payload: seqTurn, turnData: turnData, recreate: recreate });
+        },
+        changeActiveTurn,
+        selectUnit,
+        retargetActiveTurn,
+    }), [dispatch, changeActiveTurn, selectUnit, retargetActiveTurn]);
 
     const changeHideMode = (e) => {
         const hideMode = e.target.checked;

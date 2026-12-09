@@ -33,4 +33,5 @@ const ConstraintsList = ({ constraintsAbility, constraintsPassive }) => {
     )
 };
 
-export default ConstraintsList;
+// 設定エリアの部品。ターンの操作で親（SettingArea）が描画し直されても、props が変わらなければ描画しない
+export default React.memo(ConstraintsList);

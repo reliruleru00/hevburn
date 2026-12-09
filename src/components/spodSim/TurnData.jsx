@@ -18,6 +18,7 @@ import {
     startAction, setInitSkill, getSpCost, changeStyleInfo
 } from "./logic";
 import * as constants from "utils/const";
+import { useEventCallback } from "./useEventCallback";
 import enemyIcon from 'assets/img/BtnEventBattleActive.webp';
 
 // スキル選択で対象・効果の選択が必要なときに開くモーダル
@@ -96,6 +97,8 @@ const exchangeUnit = (old_front, old_back, selectSkill) => {
     selectSkill[old_back.placeNo] = { skill_id: old_back.selectSkillId };
 }
 
+// memo は props をすべて比較する。handlers は BattleArea で参照を固定しているので、
+// ターンの変更・選択の変更・表示モードの変更があったターンだけが描画し直される
 const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPlaceNo, hideMode, isCapturing, handlers }) => {
     // ターンの変更は、props の turn を複製（editTurn）して書き換え、commitTurn で確定する。
     // props の turn（state のターン）は直接書き換えない
@@ -160,13 +163,13 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
         }
     }
 
-    // スキル変更
-    const changeSkill = (skillId, placeNo) => {
+    // スキル変更（memo したスキル選択欄に渡すので、参照を変えない）
+    const changeSkill = useEventCallback((skillId, placeNo) => {
         const newTurn = editTurn();
         const modal = applySkillChange(newTurn, skillId, placeNo);
         commitTurn(newTurn, true);
         openSkillModal(modal, placeNo);
-    }
+    });
 
     // OD発動/解除
     function triggerOverDrive(checked, overDriveLevel) {
@@ -463,16 +466,6 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
             </div>
         </div>
     )
-}, (prevProps, nextProps) => {
-    // 再描画が必要ないなら true を返す
-    return (
-        prevProps.turn === nextProps.turn &&
-        prevProps.isLastTurn === nextProps.isLastTurn &&
-        prevProps.isActiveTurn === nextProps.isActiveTurn &&
-        prevProps.selectedPlaceNo === nextProps.selectedPlaceNo &&
-        prevProps.hideMode === nextProps.hideMode &&
-        prevProps.isCapturing === nextProps.isCapturing
-    );
 });
 
 export default TurnData

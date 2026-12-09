@@ -223,14 +223,6 @@ export const abilityActionUnit = (turnData, actionKbn, unitData, params) => {
                 }, turnData, targetList)
                 effectDesc = `消費SP-${ability.effect_size}`;
                 break;
-            // case EFFECT.COST_SP_UP: // SPコストアップ
-            //     logicBuff.targetLoop(function (targetUnitData) {
-            //         if (checkTargetElment(unitData, ability.target_element)) {
-            //             targetUnitData.spCostUp = Math.max(targetUnitData.spCostUp, ability.effect_size);
-            //         }
-            //     }, turnData, targetList)
-            //     effectDesc = `消費SP+${ability.effect_size}`;
-            //     break;
             default:
                 break;
         }

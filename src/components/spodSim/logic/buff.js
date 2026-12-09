@@ -230,14 +230,6 @@ export const grantBuff = (unitData, skillEffectInfo, useUnitData) => {
         return;
     }
 
-    // switch (skillEffectInfo.effect_no) {
-    //     case BUFF.MORALE: // 士気
-    //         addMoraleBuffUnit(unitData, skillEffectInfo, useUnitData);
-    //         return;
-    //     default:
-    //         break;
-    // }
-
     // 重複不可バフ
     if (buffKind.duplication === 0) {
         if (checkBuffExist(unitData.buffList, skillEffectInfo.effect_no)) {

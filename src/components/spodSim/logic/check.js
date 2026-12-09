@@ -114,15 +114,6 @@ export function getUnitData(turnData, index) {
 export function getSkillIdToAttackInfo(turnData, unitData, skillId) {
     let filteredAttack = common.getSkillAttackList(skillId)
         .filter((obj) => judgmentCondition(obj, turnData, unitData, skillId));
-    // switch (skillId) {
-    //     case SKILL_ID.BOUQUET_SHOOT:
-    //         //ファーマメントブーケショット
-    //         let field = turnData.field < 6 ? turnData.field : FIELD.NORMAL;
-    //         filteredAttack = filteredAttack.filter((obj) => obj.attack_element === field);
-    //         break;
-    //     default:
-    //         break;
-    // }
     return filteredAttack.length > 0 ? filteredAttack[0] : undefined;
 }
 

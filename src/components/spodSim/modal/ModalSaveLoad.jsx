@@ -3,11 +3,12 @@ import { compressString, decompressString } from "utils/common";
 import { KB_NEXT } from "components/spodSim/const";
 
 const ModalSaveLoad = ({ mode, handleClose, turnList, loadData, update, setUpdate }) => {
-    const NONE = "無し"
+    const NONE = "無し";
+    const BROKEN = "（読み込めないデータ）";
 
     const handleClick = (i, name) => {
         if (mode === "save") {
-            if (name === NONE) {
+            if (name === NONE || name === BROKEN) {
                 name = "データ" + (i + 1);
             }
             let dataName = window.prompt("保存名称を入力してください", name);
@@ -30,18 +31,22 @@ const ModalSaveLoad = ({ mode, handleClose, turnList, loadData, update, setUpdat
     };
 
     const loadSimData = (jsonstr) => {
-        let saveData = [];
-        if (jsonstr) {
-            let ret = window.confirm("部隊情報が上書きされますが、よろしでしょうか？");
-            if (!ret) {
-                return;
-            }
+        if (!jsonstr) {
+            return;
+        }
+        // 上書きの確認の前に、読めるデータかを確かめる
+        const saveData = parseSaveData(jsonstr);
+        if (!saveData) {
+            alert("保存データを読み込めませんでした。データが壊れているか、保存データのファイルではありません。");
+            return;
+        }
+        let ret = window.confirm("部隊情報が上書きされますが、よろしいでしょうか？");
+        if (!ret) {
+            return;
+        }
+        // 読み込めなかったときは loadData がメッセージを出して false を返す。そのときはモーダルを閉じない
+        if (loadData(saveData, update, setUpdate)) {
             handleClose();
-            let decompress = decompressString(jsonstr)
-            saveData = JSON.parse(decompress);
-            // 旧形式から新形式に変更
-            converSaveData(saveData);
-            loadData(saveData, update, setUpdate);
         }
     }
 
@@ -65,14 +70,6 @@ const ModalSaveLoad = ({ mode, handleClose, turnList, loadData, update, setUpdat
         })
     }
 
-    const loadStorage = (i) => {
-        let item = localStorage.getItem(`sim_data_${i}`);
-        if (item) {
-            let decompress = decompressString(item)
-            return JSON.parse(decompress);
-        }
-        return null;
-    }
 
     // 出力クリック
     const chickOutput = () => {
@@ -129,12 +126,13 @@ const ModalSaveLoad = ({ mode, handleClose, turnList, loadData, update, setUpdat
         input.click();
     }
 
+    // スロットの一覧。壊れたデータがあっても一覧は出す（保存では上書きできる）
     let save = [];
     for (let i = 0; i < 10; i++) {
-        let loadData = loadStorage(i);
-        if (loadData) {
-            let dataName = loadData.dataName || loadData.data_name;
-            save.push(dataName);
+        const item = localStorage.getItem(`sim_data_${i}`);
+        if (item) {
+            const slotData = parseSaveData(item);
+            save.push(slotData ? (slotData.dataName || slotData.data_name || `データ${i + 1}`) : BROKEN);
         } else {
             if (mode === "save") {
                 save.push(NONE);
@@ -171,6 +169,22 @@ const ModalSaveLoad = ({ mode, handleClose, turnList, loadData, update, setUpdat
 };
 
 export default ModalSaveLoad;
+
+// 保存データ（圧縮した文字列）を読む。読めないとき（壊れている、保存データでない）は null
+const parseSaveData = (str) => {
+    try {
+        const saveData = JSON.parse(decompressString(str));
+        // 旧形式から新形式に変更
+        converSaveData(saveData);
+        if (!Array.isArray(saveData?.unitDataList) || !Array.isArray(saveData.userOperationList)
+            || saveData.userOperationList.length === 0) {
+            return null;
+        }
+        return saveData;
+    } catch (e) {
+        return null;
+    }
+}
 
 // 旧形式から新形式に変更
 const converSaveData = (saveData) => {

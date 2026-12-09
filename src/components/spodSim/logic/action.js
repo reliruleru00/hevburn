@@ -274,18 +274,6 @@ export const getSkillEffectList = (skillId, turnData, unitData) => {
                 return false;
             }
         }
-        // 個別判定
-        // switch (effectInfo.SKILL_EFFECT_ID) {
-        //     // 選択されなかった
-        //     case constants.SKILL_EFFECT_ID.TRICK_CANNON: // トリック・カノン(攻撃力低下)
-        //         if (unitData.buffEffectSelectType === 0) {
-        //             return false;
-        //         }
-        //         break;
-        //     default:
-        //         break;
-        // }
-
         return true;
     });
 }

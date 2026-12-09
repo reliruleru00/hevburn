@@ -17,6 +17,8 @@ const BattleArea = React.memo(({ hideMode, setHideMode, turnList, dispatch, load
 
         setIsCapturing(true); // キャプチャ前に表示切替
         try {
+            // キャプチャ用の表示が画面に反映されてから撮る
+            await new Promise(resolve => requestAnimationFrame(() => resolve()));
             const element = elementRef.current;
             const children = Array.from(element.children);
             const images = await captureChildren(children); // 子要素をキャプチャ
@@ -25,21 +27,18 @@ const BattleArea = React.memo(({ hideMode, setHideMode, turnList, dispatch, load
             // ダウンロード処理
             downloadImage(finalImage);
         } catch (error) {
+            console.error("画像生成に失敗しました", error);
             alert("画像生成に失敗しました");
         } finally {
             setIsCapturing(false); // キャプチャ後に元に戻す
         }
     };
-    // 子要素をキャプチャして画像データを返す関数
+    // 子要素（ターン）をキャプチャして画像データを返す関数。
+    // 1 つでも失敗したら全体を失敗にする（ターンが抜けた画像を保存しない）
     const captureChildren = async (children) => {
         const images = [];
         for (let child of children) {
-            try {
-                const imgData = await domtoimage.toPng(child);
-                images.push(imgData);
-            } catch (error) {
-                console.error("画像キャプチャに失敗しました", error);
-            }
+            images.push(await domtoimage.toPng(child));
         }
         return images;
     };
@@ -54,36 +53,33 @@ const BattleArea = React.memo(({ hideMode, setHideMode, turnList, dispatch, load
 
     // 画像を結合する関数
     const mergeImages = async (imageDataArray) => {
-        return new Promise((resolve) => {
-            const canvas = document.createElement("canvas");
-            const ctx = canvas.getContext("2d");
+        if (imageDataArray.length === 0) {
+            throw new Error("キャプチャする画像がありません");
+        }
+        // 画像をすべて読み込む（読み込めなければ失敗にする。終わらないまま待ち続けないように）
+        const images = await Promise.all(imageDataArray.map(src => new Promise((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = () => reject(new Error("画像の読み込みに失敗しました"));
+            img.src = src;
+        })));
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        const width = images[0].width;
+        const totalHeight = images.reduce((sum, img) => sum + img.height, 0) + 3 * (images.length + 1); // 3pxの隙間を追加
 
-            // 画像をすべて読み込む
-            Promise.all(imageDataArray.map(src => new Promise((resolve) => {
-                const img = new Image();
-                img.src = src;
-                img.onload = () => resolve(img);
-            }))).then(images => {
-                if (images.length === 0) return resolve("");
+        canvas.width = width;
+        canvas.height = totalHeight;
+        // 背景色を白に設定
+        ctx.fillStyle = "white";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-                const width = images[0].width;
-                const totalHeight = images.reduce((sum, img) => sum + img.height, 0) + 3 * (images.length + 1); // 3pxの隙間を追加
-
-                canvas.width = width;
-                canvas.height = totalHeight;
-                // 背景色を白に設定
-                ctx.fillStyle = "white";
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-                let offsetY = 3;
-                images.forEach((img) => {
-                    ctx.drawImage(img, 0, offsetY, img.width, img.height);
-                    offsetY += img.height + 3;
-                });
-
-                resolve(canvas.toDataURL("image/png"));
-            });
+        let offsetY = 3;
+        images.forEach((img) => {
+            ctx.drawImage(img, 0, offsetY, img.width, img.height);
+            offsetY += img.height + 3;
         });
+        return canvas.toDataURL("image/png");
     };
 
     // TurnData に渡す関数をまとめる。

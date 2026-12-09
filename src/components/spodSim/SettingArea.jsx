@@ -139,13 +139,18 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
     const [constraintsAbility, setConstraintsAbility] = useState([]);
     const [constraintsPassive, setConstraintsPassive] = useState([]);
 
-    // 読込（BattleArea に渡すので参照を変えない）
+    // 読込（BattleArea に渡すので参照を変えない）。
+    // 読み込めないときはメッセージを出して false を返す。そのときは部隊も戦闘も変えない
     const loadData = useEventCallback((saveData, key, setKey) => {
         // 部隊情報上書き
         const updatedStyleList = [...styleList.selectStyleList];
-        saveData.unitDataList.forEach((unitData, index) => {
+        for (const [index, unitData] of saveData.unitDataList.entries()) {
             if (unitData) {
                 let memberInfo = loadMember(unitData.style_id);
+                if (!memberInfo) {
+                    alert("保存データのスタイルが見つかりません。削除されたスタイルが含まれている可能性があります。");
+                    return false;
+                }
                 // メンバー情報作成
                 memberInfo.limitCount = unitData.limitCount;
                 memberInfo.earring = unitData.earring;
@@ -159,19 +164,32 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
             } else {
                 updatedStyleList[index] = undefined;
             }
-        })
+        }
+        // 戦闘開始と同じ確認（使用できないスタイル、前衛の空き、アドミラルの人数）
+        if (!logicInit.checkStartBattle({ selectStyleList: updatedStyleList })) {
+            return false;
+        }
+        // ターンを作り直す。保存データの操作が今のデータと合わないなどで失敗したら、何も変えない
+        let turnList = [];
+        try {
+            const turnInit = logicInit.getInitBattleData(
+                updatedStyleList, enemyInfo, saveStyle, detailSetting, setConstraintsAbility, setConstraintsPassive);
+            recreateTurnData(turnList, turnInit, saveData.userOperationList, true);
+            turnList.forEach(refreshOverDrive);
+        } catch (e) {
+            console.error(e);
+            alert("保存データを読み込めませんでした。");
+            return false;
+        }
         setStyleList({ ...styleList, selectStyleList: updatedStyleList });
-        // 初期データ作成
-        let turnInit = logicInit.getInitBattleData(
-            updatedStyleList, enemyInfo, saveStyle, detailSetting, setConstraintsAbility, setConstraintsPassive);
         // 制約事項更新
         setKey(key + 1);
-        let turnList = [];
-        recreateTurnData(turnList, turnInit, saveData.userOperationList, true);
-        turnList.forEach(refreshOverDrive);
-        // 画面反映
+        // 画面反映。戦闘開始と同じく、ターンを選択してスマホでは戦闘エリアへスクロールする（読み込んだ最後のターンを選択）
         dispatch({ type: "INIT_TURN_LIST", turnList: turnList });
         setSettingUpdate(true);
+        changeActiveTurn(turnList[turnList.length - 1], true);
+        scrollToBattle.current = true;
+        return true;
     });
 
     const [detailSetting, setDetailSetting] = React.useState({

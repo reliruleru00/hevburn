@@ -20,7 +20,7 @@ const RakutenAdIframePC = ({ mediaId = "20011811", imgSrc }) => {
           rakuten_border="on";
           rakuten_auto_mode="on";
           rakuten_adNetworkId="a8Net";
-          rakuten_adNetworkUrl="https%3A%2F%2Frpx.a8.net%2F...";
+          rakuten_adNetworkUrl="https%3A%2F%2Frpx.a8.net%2Fsvt%2Fejp%3Fa8mat%3D3Z2I86%2BER2ODU%2B2HOM%2BBS629%26rakuten%3Dy%26a8ejpredirect%3D";
           rakuten_pointbackId="a20031977341_3Z2I86_ER2ODU_2HOM_BS629";
           rakuten_mediaId="${mediaId}";
         </script>

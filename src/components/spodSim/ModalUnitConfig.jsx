@@ -8,7 +8,7 @@ const ModalUnitConfig = ({ turn, closeModal, placeNo, updateUnitData }) => {
     const [ep, setEp] = React.useState(unit.ep);
     const [token, setToken] = React.useState(unit.token);
 
-    const handleChickSetting = (e) => {
+    const handleClickSetting = (e) => {
         updateUnitData(placeNo, { sp, ep, token });
         closeModal();
     }
@@ -30,7 +30,7 @@ const ModalUnitConfig = ({ turn, closeModal, placeNo, updateUnitData }) => {
                 <input className="status" type="number" value={token} onChange={(e) => setToken(Number(e.target.value))} />
             </div>
             <div className="text-center mt-2">
-                <input type="button" className="w-24" value={"設定"} onClick={handleChickSetting} />
+                <input type="button" className="w-24" value={"設定"} onClick={handleClickSetting} />
             </div>
         </div>
     )

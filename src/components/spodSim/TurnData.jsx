@@ -134,7 +134,7 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
     }
 
     // 敵の数変更
-    const chengeEnemyCount = (e) => {
+    const changeEnemyCount = (e) => {
         const newTurn = editTurn();
         newTurn.userOperation.enemyCount = Number(e.target.value);
         newTurn.enemyCount = Number(e.target.value);
@@ -142,7 +142,7 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
     }
 
     // フィールド変更
-    const chengeField = (e) => {
+    const changeField = (e) => {
         const newTurn = editTurn();
         newTurn.userOperation.field = Number(e.target.value);
         newTurn.field = Number(e.target.value);
@@ -150,7 +150,7 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
     }
 
     // 行動選択変更
-    const chengeAction = (e) => {
+    const changeAction = (e) => {
         const newTurn = editTurn();
         newTurn.userOperation.kbAction = Number(e.target.value);
         commitTurn(newTurn, true);
@@ -187,7 +187,7 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
     }
 
     // ユニット選択/入れ替え
-    const chengeSelectUnit = ((e, placeNo) => {
+    const changeSelectUnit = ((e, placeNo) => {
         if (e.target.tagName === 'SELECT' || e.target.classList.contains("style_change")) {
             e.stopPropagation();
             return;
@@ -250,13 +250,13 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
     // 備考編集
     // 備考は計算に影響しないので、ターン全体は複製せず、OD の再計算もしない
     // （state のターンは書き換えないので、変わらない部分は前のターンと共有してよい）
-    const chengeRemark = ((e) => {
+    const changeRemark = ((e) => {
         const newTurn = { ...turn, userOperation: { ...turn.userOperation, remark: e.target.value } };
         handlers.updateTurn(index, newTurn, false);
     })
 
     // スタイル変更
-    const chageStyle = (placeNo, styleId) => {
+    const changeUnitStyle = (placeNo, styleId) => {
         const newTurn = editTurn();
         const userOperation = newTurn.userOperation;
         userOperation.placeStyle[placeNo] = styleId;
@@ -328,8 +328,8 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
 
     const handleOverDrive = (checked) => {
         if (checked) {
-            const overDrivrGauge = logicOverDrive.getInitOverDriveGauge(turn);
-            if (Math.floor(overDrivrGauge / 100) >= 2) {
+            const overDriveGauge = logicOverDrive.getInitOverDriveGauge(turn);
+            if (Math.floor(overDriveGauge / 100) >= 2) {
                 openModal("overdrive");
             } else {
                 triggerOverDrive(checked, 1);
@@ -356,11 +356,11 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
     const turnClass = "turn_area" + (turn.additionalTurn ? " additional_turn" : turn.overDriveMaxTurn > 0 ? " overdrive_turn" : "");
     const activeTurnClass = isActiveTurn ? " active_turn" : "";
 
-    const initOverDrivrGauge = logicOverDrive.getInitOverDriveGauge(turn);
+    const initOverDriveGauge = logicOverDrive.getInitOverDriveGauge(turn);
 
     // 引数をまとめる
     const args = {
-        chageStyle, changeSkill, chengeSelectUnit, clickBuffIcon, clickUnitConfig, changeKishin,
+        changeUnitStyle, changeSkill, changeSelectUnit, clickBuffIcon, clickUnitConfig, changeKishin,
         isActiveTurn, hideMode, isCapturing,
     }
     return (
@@ -372,12 +372,12 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
                         <div className="left flex">
                             <img className="enemy_icon" src={enemyIcon} alt="ENEMY" />
                             <div className="text-xs">
-                                <select className="enemy_count" value={turn.enemyCount} onChange={(e) => chengeEnemyCount(e)}>
+                                <select className="enemy_count" value={turn.enemyCount} onChange={(e) => changeEnemyCount(e)}>
                                     {[1, 2, 3].filter(value => value === turn.enemyCount || !isCapturing)
                                         .map(enemyCount => <option value={enemyCount} key={`enemy_count${enemyCount}`}>{`${enemyCount}体`}</option>)}
                                 </select>
                                 <span className="ml-1">場</span>
-                                <select className="enemy_count" value={turn.field} onChange={(e) => chengeField(e)}>
+                                <select className="enemy_count" value={turn.field} onChange={(e) => changeField(e)}>
                                     {Object.keys(FIELD_LIST)
                                         .filter(value => Number(value) === turn.field || !isCapturing)
                                         .map(field => <option value={field} key={`field${field}`}>{FIELD_LIST[field]}</option>)}
@@ -404,7 +404,7 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
                         <UnitComponent turn={turn} key={`unit${placeNo}`} placeNo={placeNo} selectedPlaceNo={selectedPlaceNo} args={args} />
                     )}
                     <div>
-                        <select className="action_select" value={turn.userOperation.kbAction} onChange={(e) => chengeAction(e)}>
+                        <select className="action_select" value={turn.userOperation.kbAction} onChange={(e) => changeAction(e)}>
                             {turn.userOperation.kbAction === KB_NEXT.ACTION || !isCapturing ?
                                 <option value={KB_NEXT.ACTION}>行動開始</option> : null}
                             {turn.userOperation.kbAction === KB_NEXT.ACTION_OD_1 ||
@@ -428,7 +428,7 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
                             style={{
                                 justifyContent: "flex-end",
                             }}>
-                            {initOverDrivrGauge >= 100 && !turn.additionalTurn && (turn.overDriveNumber === 0 || turn.triggerOverDrive) ?
+                            {initOverDriveGauge >= 100 && !turn.additionalTurn && (turn.overDriveNumber === 0 || turn.triggerOverDrive) ?
                                 <input type="checkbox" className="trigger_over_drive" checked={turn.triggerOverDrive} onChange={(e) => handleOverDrive(e.target.checked)} />
                                 : null}
                             {isLastTurn ?
@@ -441,7 +441,7 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
                 </div>
             </div>
             <div className="remark_area">
-                <textarea className="remaek_text" onChange={(e) => chengeRemark(e)} value={turn.userOperation.remark} />
+                <textarea className="remaek_text" onChange={(e) => changeRemark(e)} value={turn.userOperation.remark} />
             </div>
             <div>
                 <ReactModal
@@ -459,7 +459,7 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
                                     <BuffDetailListComponent buffList={modalSetting.effect_type} />
                                     : modalSetting.modalType === "overdrive" ?
                                         <ModalTriggerOverDrive triggerOverDrive={triggerOverDrive} closeModal={closeModal}
-                                            overDriveLevel={Math.floor(initOverDrivrGauge / 100)} maxOverDriveGauge={turn.maxOverDriveGauge} />
+                                            overDriveLevel={Math.floor(initOverDriveGauge / 100)} maxOverDriveGauge={turn.maxOverDriveGauge} />
                                         : modalSetting.modalType === "unitConfig" &&
                                         <ModalUnitConfig turn={turn} placeNo={modalSetting.modalIndex} closeModal={closeModal} updateUnitData={updateUnitData} />
                     }

@@ -167,7 +167,7 @@ const UnitSkillSelect = React.memo(({ turn, field, unit, placeNo, selectSkillId,
 
 const UnitComponent = ({ turn, placeNo, selectedPlaceNo, args }) => {
     const {
-        chageStyle, changeSkill, chengeSelectUnit, clickBuffIcon, clickUnitConfig, changeKishin,
+        changeUnitStyle, changeSkill, changeSelectUnit, clickBuffIcon, clickUnitConfig, changeKishin,
         isActiveTurn, hideMode, isCapturing
     } = args;
     const userOperation = turn.userOperation;
@@ -190,7 +190,7 @@ const UnitComponent = ({ turn, placeNo, selectedPlaceNo, args }) => {
         <div className="relative unit_select text-xs">
             <UnitSkillSelect turn={turn} field={turn.field}
                 unit={unit} placeNo={placeNo} changeSkill={changeSkill} selectSkillId={unit.selectSkillId} triggerOverDrive={turn.triggerOverDrive} isCapturing={isCapturing} />
-            <div className={className} style={{ height: '48px' }} onClick={(e) => { chengeSelectUnit(e, placeNo) }}>
+            <div className={className} style={{ height: '48px' }} onClick={(e) => { changeSelectUnit(e, placeNo) }}>
                 <div>
                     <img className="unit_style" src={icon} alt="" />
                     {
@@ -201,7 +201,7 @@ const UnitComponent = ({ turn, placeNo, selectedPlaceNo, args }) => {
                             className="absolute style_change mt-[-40px] left-[0px] w-[24px] h-[24px] cursor-grab"
                             src={changeIcon}
                             alt={"変更"}
-                            onClick={() => { chageStyle(placeNo, changeStyle[unit?.style?.styleInfo.style_id]) }}
+                            onClick={() => { changeUnitStyle(placeNo, changeStyle[unit?.style?.styleInfo.style_id]) }}
                         />
                     }
                     {targetIcon &&

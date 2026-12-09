@@ -624,7 +624,7 @@ const addTranscendGauge = (turnData, unitData) => {
 const getOverDriveRateUp = (unitData, attackInfo) => {
     let odRateUp = unitData.overDriveRateUp;
     odRateUp += sumBuffEffect(unitData.buffList, EFFECT.OVERDRIVE_RATE_UP);
-    const earring = getearringEffectSize(attackInfo ? attackInfo.hit_count : 1, unitData);
+    const earring = getEarringEffectSize(attackInfo ? attackInfo.hit_count : 1, unitData);
 
     return {
         "odRateUp": odRateUp,
@@ -793,7 +793,7 @@ export const getSpCost = (turnData, skillInfo, unit) => {
     if (zeroSpSkill(turnData, skillInfo, unit)) {
         return 0;
     }
-    if (harfSpSkill(turnData, skillInfo, unit)) {
+    if (halfSpSkill(turnData, skillInfo, unit)) {
         spCost = Math.ceil(spCost / 2);
     }
     spCostDown += minusSpSkill(turnData, skillInfo, unit);
@@ -822,7 +822,7 @@ export const getSpCost = (turnData, skillInfo, unit) => {
 }
 
 // 消費SP半減
-function harfSpSkill(turnData, skillInfo, unitData) {
+function halfSpSkill(turnData, skillInfo, unitData) {
     // SP消費半減
     if (skillInfo.skill_attribute === ATTRIBUTE.SP_HALF) {
         if (judgmentCondition(skillInfo, turnData, unitData, skillInfo.skill_id)) {
@@ -1664,7 +1664,7 @@ const removeSprightlyBuff = (unit, skill) => {
     }
 }
 
-const getearringEffectSize = (hitCount, unit) => {
+const getEarringEffectSize = (hitCount, unit) => {
     // ドライブ
     if (unit.earringEffectSize !== 0) {
         hitCount = hitCount < 1 ? 1 : hitCount;

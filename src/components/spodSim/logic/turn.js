@@ -1,13 +1,13 @@
 // ターン進行（次のターンへの移行、ターン・ユニットごとの初期化、バフの経過）
-import { ABILITY_TIMING, KB_NEXT } from "./const";
+import { ABILITY_TIMING, KB_NEXT } from "components/spodSim/const";
 import { SKILL_ID, BUFF, EFFECT } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";
-import * as logicBuff from "./logicBuff.js";
-import * as logicAbility from "./logicAbility.js";
-import { checkAbilityExist, isAloneActivation, judgmentCondition, unitLoop } from "./logicCheck";
-import { startOverDrive } from "./logicOverDrive";
-import { setUserOperation } from "./logicReplay";
+import * as logicBuff from "./buff";
+import * as logicAbility from "./ability";
+import { checkAbilityExist, isAloneActivation, judgmentCondition, unitLoop } from "./check";
+import { startOverDrive } from "./overDrive";
+import { setUserOperation } from "./replay";
 
 // ターン初期処理
 export const startTurn = (turnData) => {

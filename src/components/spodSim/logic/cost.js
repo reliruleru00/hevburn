@@ -1,7 +1,7 @@
 // スキルの消費（SP・EP・トークン）
-import { ABILITY_TIMING } from "./const";
+import { ABILITY_TIMING } from "components/spodSim/const";
 import { SKILL_ID, ABILITY_ID, BUFF, ATTRIBUTE, KIND, COST_TYPE } from "utils/const";
-import { checkAbilityExist, checkBuffExist, judgmentCondition } from "./logicCheck";
+import { checkAbilityExist, checkBuffExist, judgmentCondition } from "./check";
 
 // 消費SP取得
 export const getSpCost = (turnData, skillInfo, unit) => {

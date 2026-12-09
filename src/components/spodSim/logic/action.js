@@ -1,14 +1,14 @@
 // 行動処理（行動開始、スキルの発動、追撃、行動順）
-import { ABILITY_TIMING } from "./const";
+import { ABILITY_TIMING } from "components/spodSim/const";
 import { SKILL_ID, BUFF, ATTRIBUTE, KIND } from "utils/const";
 import { getCharaData, getSkillData, getEffectList } from "utils/common";
 import * as constants from "utils/const";
 import * as common from "utils/common";
-import * as logicBuff from "./logicBuff.js";
-import * as logicAbility from "./logicAbility.js";
-import { checkPassiveExist, checkBuffExist, isAloneActivation, checkTargetElement, getUnitData, getSkillIdToAttackInfo, judgmentCondition, unitLoop } from "./logicCheck";
-import { getSpCost, payCost } from "./logicCost";
-import { getInitOverDriveGauge, getOverDriveRateUp, getUnitOverDrive, calcODGain } from "./logicOverDrive";
+import * as logicBuff from "./buff";
+import * as logicAbility from "./ability";
+import { checkPassiveExist, checkBuffExist, isAloneActivation, checkTargetElement, getUnitData, getSkillIdToAttackInfo, judgmentCondition, unitLoop } from "./check";
+import { getSpCost, payCost } from "./cost";
+import { getInitOverDriveGauge, getOverDriveRateUp, getUnitOverDrive, calcODGain } from "./overDrive";
 
 // 行動開始
 export function startAction(turnData) {

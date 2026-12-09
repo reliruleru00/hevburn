@@ -1,15 +1,15 @@
 import {
     ABILITY_TIMING,
-} from "./const";
+} from "components/spodSim/const";
 import {
     SKILL_ID, ABILITY_ID, BUFF, RANGE, EFFECT, ELEMENT, ELEMENT_NAME
 } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";
-import * as logicAbility from "./logicAbility.js";
-import { getFunnelList } from "./logic";
-import { checkAbilityExist, checkBuffExist, checkEffectTypeExist, getConditionName, getUnitData, isAloneActivation, isWeak, targetCountInclude } from "./logicCheck";
-import { getTargetList } from "./logicTarget";
+import * as logicAbility from "./ability";
+import { getFunnelList } from "./action";
+import { checkAbilityExist, checkBuffExist, checkEffectTypeExist, getConditionName, getUnitData, isAloneActivation, isWeak, targetCountInclude } from "./check";
+import { getTargetList } from "./target";
 
 // バフ存在チェック
 const checkBuffIdExist = (buffList, SKILL_EFFECT_ID) => {

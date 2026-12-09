@@ -1,7 +1,7 @@
 import React from "react";
 import { BUFF } from "utils/const";
 import buffIcons from 'assets/buffIcons';
-import * as logicBuff from "./logicBuff";
+import * as logicBuff from "components/spodSim/logic/buff";
 
 const BuffDetailLabelComponent = ({ buff }) => {
     let img = buffIcons[logicBuff.getBuffIconImg(buff)];

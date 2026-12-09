@@ -1,6 +1,6 @@
 import React from "react";
 import buffIcons from 'assets/buffIcons';
-import * as logicBuff from "./logicBuff";
+import * as logicBuff from "components/spodSim/logic/buff";
 
 // アイコン 1 個の幅（px）と、1 個分スクロールする秒数
 const ICON_WIDTH = 24;

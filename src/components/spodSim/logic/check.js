@@ -1,10 +1,10 @@
 // 判定・検索（バフ・アビリティの有無、発動条件、弱点・耐性、ユニットの検索）
-import { ABILITY_TIMING } from "./const";
+import { ABILITY_TIMING } from "components/spodSim/const";
 import { CHARA_ID, SKILL_ID, ELEMENT, BUFF, EFFECT, RANGE, FIELD, CONDITIONS, ALONE_ACTIVATION_BUFF_NO, CAMP, ELEMENT_NAME } from "utils/const";
 import { getCharaData, getAttackInfo } from "utils/common";
 import * as common from "utils/common";
-import { getSkillEffectList } from "./logic";
-import { getTargetList } from "./logicTarget";
+import { getSkillEffectList } from "./action";
+import { getTargetList } from "./target";
 
 // アビリティ存在チェック
 export function checkAbilityExist(abilityList, abilityId) {

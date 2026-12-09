@@ -69,20 +69,20 @@ dmgCalc 内の定数（`TROOP_KBN` など）は `dmgCalc/const.js`、表示用�
 
 子コンポーネントに渡す `argument` には `state`（敵まわりの reducer state）を**入れない**（HP/DP/破壊率の変更で、`React.memo` にした CharaStatus/AttackList/BuffArea を再描画しないため）。state が必要なところは props か `useDamageState()`（`dmgCalc/DamageStateContext.js`）から読み、logic の関数には `{ ...argument, state }` を渡す。ダメージ計算（`getDamageResult`）は `useDeferredValue` で遅延して行う。
 
-**シミュレーター**（`components/spodSim/`）: `turnData` オブジェクトを扱うターンエンジン。
-- `logicInit.js`: 初期バトルデータを構築
-- `logic.js`: 行動処理（`startAction`、スキルの発動、追撃、行動順）
-- `logicTurn.js`: ターン進行（`startTurn`、ターン・ユニットごとの初期化、バフの経過）
-- `logicReplay.js`: ユーザー操作の記録・反映と、ターンの複製・作り直し（`recreateTurnData`、`recreateFollowingTurns`、`cloneTurn`）
-- `logicOverDrive.js`: OD ゲージ（獲得量の計算、行動後の試算 `refreshOverDrive`、OD の発動と解除）
-- `logicCost.js`: スキルの消費（`getSpCost` など）
-- `logicTarget.js`: 効果の対象（`getTargetList`）
-- `logicCheck.js`: 判定・検索（バフ・アビリティの有無、発動条件 `judgmentCondition`、弱点・耐性、`getUnitData`）
-- `logicBuff.js`: バフ・デバフの付与と消費
-- `logicAbility.js`: タイミングに応じたアビリティの発動（`spodSim/const.js` の `ABILITY_TIMING`）
+**シミュレーター**（`components/spodSim/`）: `turnData` オブジェクトを扱うターンエンジン。最上位の `SettingArea.jsx` がターンリストの reducer を持ち、`BattleArea.jsx` がターンの一覧を表示する。定数は `spodSim/const.js`。画面の部品は領域ごとのサブフォルダに置く: `setting/`（キャラ・敵・詳細設定、制約事項）、`battle/`（ターン、ユニット、OD ゲージ、バフアイコン）、`modal/`（各モーダル）。同じフォルダ内は相対パス、フォルダをまたぐときは `components/spodSim/...` の絶対パスでインポートする。ターンの処理は `logic/` にある:
+- `init.js`: 初期バトルデータを構築
+- `action.js`: 行動処理（`startAction`、スキルの発動、追撃、行動順）
+- `turn.js`: ターン進行（`startTurn`、ターン・ユニットごとの初期化、バフの経過）
+- `replay.js`: ユーザー操作の記録・反映と、ターンの複製・作り直し（`recreateTurnData`、`recreateFollowingTurns`、`cloneTurn`）
+- `overDrive.js`: OD ゲージ（獲得量の計算、行動後の試算 `refreshOverDrive`、OD の発動と解除）
+- `cost.js`: スキルの消費（`getSpCost` など）
+- `target.js`: 効果の対象（`getTargetList`）
+- `check.js`: 判定・検索（バフ・アビリティの有無、発動条件 `judgmentCondition`、弱点・耐性、`getUnitData`）
+- `buff.js`: バフ・デバフの付与と消費
+- `ability.js`: タイミングに応じたアビリティの発動（`spodSim/const.js` の `ABILITY_TIMING`）
 
-これらのファイルはお互いを import し合っている（循環参照）。どれも関数の中でだけ使っているので動くが、モジュールの最上位で他のファイルの関数や値を使う（定数を計算するなど）と、読み込み順によって undefined になるので避けること。
+`logic/` のファイルはお互いを import し合っている（循環参照）。どれも関数の中でだけ使っているので動くが、モジュールの最上位で他のファイルの関数や値を使う（定数を計算するなど）と、読み込み順によって undefined になるので避けること。
 
-ユーザーの操作はユーザー操作リストとして記録され、それを再生することでターンリストを再構築する（`recreateTurnData`）。保存と読み込みは `ModalSaveLoad.jsx` で行う。`pako` による圧縮ヘルパーは `utils/common.js` にある。
+ユーザーの操作はユーザー操作リストとして記録され、それを再生することでターンリストを再構築する（`recreateTurnData`）。保存と読み込みは `modal/ModalSaveLoad.jsx` で行う。`pako` による圧縮ヘルパーは `utils/common.js` にある。
 
 **アセット**: 画像は `src/assets/<カテゴリ>/` 以下の `.webp` ファイル。各フォルダの `index.js` が `require.context` でフォルダ内の `.webp` をすべて自動で読み込み、拡張子を除いたファイル名をキーにする。画像を追加するにはファイルを置くだけでよい。データの各行はこのキーで画像を参照する（例: `styleList` の `image_url`）。

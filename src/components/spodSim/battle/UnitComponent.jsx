@@ -1,15 +1,15 @@
 import React from "react";
 import { getCharaData, getSkillData } from "utils/common";
 import { ABILITY_ID, SKILL_ID, BUFF, ROLE, ATTRIBUTE, COST_TYPE, PHYSICAL_NAME, ELEMENT_NAME } from "utils/const";
-import { ABILITY_TIMING } from "./const";
+import { ABILITY_TIMING } from "components/spodSim/const";
 import * as constants from "utils/const";
 import BuffIconComponent from "./BuffIconComponent";
 import icons from 'assets/thumbnail';
 import crossIcon from 'assets/img/cross.png';
 import { changeStyle } from "utils/const";
 import changeIcon from 'assets/img/IconSwitchSkill.png';
-import { checkAbilityExist, checkBuffExist, getSkillIdToAttackInfo } from "./logicCheck";
-import { getSpCost } from "./logicCost";
+import { checkAbilityExist, checkBuffExist, getSkillIdToAttackInfo } from "components/spodSim/logic/check";
+import { getSpCost } from "components/spodSim/logic/cost";
 
 const UnitSp = ({ unit }) => {
     let unitSp;

@@ -1,14 +1,14 @@
 // ユーザー操作の記録・反映と、ターンの複製・作り直し
-import { ABILITY_TIMING, KB_NEXT } from "./const";
+import { ABILITY_TIMING, KB_NEXT } from "components/spodSim/const";
 import { COST_TYPE, changeStyle } from "utils/const";
 import { getSkillData, deepClone, getStyleData } from "utils/common";
 import * as constants from "utils/const";
 import * as common from "utils/common";
 import skillList from "data/skillList";
-import { startAction } from "./logic";
-import { getSpCost } from "./logicCost";
-import { getOverDrive, refreshOverDrive, startOverDrive } from "./logicOverDrive";
-import { startTurn, setInitSkill } from "./logicTurn";
+import { startAction } from "./action";
+import { getSpCost } from "./cost";
+import { getOverDrive, refreshOverDrive, startOverDrive } from "./overDrive";
+import { startTurn, setInitSkill } from "./turn";
 
 // スキルデータ更新
 export const skillUpdate = (turnData, skillId, placeNo) => {

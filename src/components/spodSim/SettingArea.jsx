@@ -2,18 +2,18 @@
 import React, { useState, useCallback, useEffect, useRef } from "react";
 import ReactModal from "react-modal";
 import * as common from "utils/common";
-import * as logicInit from "./logicInit.js";
+import * as logicInit from "components/spodSim/logic/init";
 import { useStyleList } from "components/StyleListProvider";
-import CharaSetting from "./CharaSetting";
-import EnemyArea from "./EnemyArea";
-import DetailSetting from "./DetailSetting";
-import ConstraintsList from "./ConstraintsList";
-import ModalExplanation from "./ModalExplanation";
+import CharaSetting from "components/spodSim/setting/CharaSetting";
+import EnemyArea from "components/spodSim/setting/EnemyArea";
+import DetailSetting from "components/spodSim/setting/DetailSetting";
+import ConstraintsList from "components/spodSim/setting/ConstraintsList";
+import ModalExplanation from "components/spodSim/modal/ModalExplanation";
 import BattleArea from "./BattleArea";
 import { useEventCallback } from "./useEventCallback";
-import { refreshOverDrive } from "./logicOverDrive";
-import { compareUserOperation, recreateFollowingTurns, recreateTurnData } from "./logicReplay";
-import { startTurn } from "./logicTurn";
+import { refreshOverDrive } from "components/spodSim/logic/overDrive";
+import { compareUserOperation, recreateFollowingTurns, recreateTurnData } from "components/spodSim/logic/replay";
+import { startTurn } from "components/spodSim/logic/turn";
 
 // ターンを特定する項目
 const getTurnKey = (turnData) => ({

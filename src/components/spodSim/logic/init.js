@@ -2,11 +2,11 @@
 import { ROLE, BUFF } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";
-import { ABILITY_TIMING, NOT_USE_STYLE, CONSTRAINTS_ABILITY, CONSTRAINTS_PASSIVE } from "./const";
+import { ABILITY_TIMING, NOT_USE_STYLE, CONSTRAINTS_ABILITY, CONSTRAINTS_PASSIVE } from "components/spodSim/const";
 import skillList from "data/skillList";
-import * as logicAbility from "./logicAbility.js";
-import { checkPassiveExist } from "./logicCheck";
-import { setUserOperation } from "./logicReplay";
+import * as logicAbility from "./ability";
+import { checkPassiveExist } from "./check";
+import { setUserOperation } from "./replay";
 
 // 戦闘初期データ作成
 export const getInitBattleData = (selectStyleList, enemyInfo, saveStyle, detailSetting, setConstraintsAbility, setConstraintsPassive) => {

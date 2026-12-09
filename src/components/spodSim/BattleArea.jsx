@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 import ReactModal from "react-modal";
-import TurnData from "./TurnData";
-import ModalSaveLoad from "./ModalSaveLoad";
-import ModalLogHistory from "./ModalLogHistory";
+import TurnData from "components/spodSim/battle/TurnData";
+import ModalSaveLoad from "components/spodSim/modal/ModalSaveLoad";
+import ModalLogHistory from "components/spodSim/modal/ModalLogHistory";
 import domtoimage from 'dom-to-image';
-import { refreshOverDrive } from "./logicOverDrive";
-import { compareUserOperation } from "./logicReplay";
-import { startTurn } from "./logicTurn";
+import { refreshOverDrive } from "components/spodSim/logic/overDrive";
+import { compareUserOperation } from "components/spodSim/logic/replay";
+import { startTurn } from "components/spodSim/logic/turn";
 
 const BattleArea = React.memo(({ hideMode, setHideMode, turnList, dispatch, loadData, update, setUpdate, activeTurn, changeActiveTurn, selectUnit, retargetActiveTurn }) => {
     const [isCapturing, setIsCapturing] = React.useState(false);  // キャプチャ中の状態を管理

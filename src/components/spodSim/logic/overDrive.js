@@ -1,12 +1,12 @@
 // OD ゲージ（獲得量の計算、行動後の試算、OD の発動と解除）
-import { ABILITY_TIMING } from "./const";
+import { ABILITY_TIMING } from "components/spodSim/const";
 import { EFFECT, ATTRIBUTE } from "utils/const";
 import { getCharaData, getSkillData, deepClone } from "utils/common";
 import * as constants from "utils/const";
-import * as logicAbility from "./logicAbility.js";
-import { actionProc, getFunnelList } from "./logic";
-import { sumBuffEffect, isResist, unitLoop } from "./logicCheck";
-import { getSpCost } from "./logicCost";
+import * as logicAbility from "./ability";
+import { actionProc, getFunnelList } from "./action";
+import { sumBuffEffect, isResist, unitLoop } from "./check";
+import { getSpCost } from "./cost";
 
 // OD増加量を計算
 export const getOverDriveRateUp = (unitData, attackInfo) => {

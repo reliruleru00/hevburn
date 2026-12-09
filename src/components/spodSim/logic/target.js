@@ -1,7 +1,7 @@
 // 効果の対象（対象ユニットの配置番号のリスト）
 import { CHARA_ID, ELEMENT, RANGE } from "utils/const";
 import * as common from "utils/common";
-import { getUnitData } from "./logicCheck";
+import { getUnitData } from "./check";
 
 // ターゲットリスト追加
 export const getTargetList = (turnData, rangeArea, targetElement, unitData) => {

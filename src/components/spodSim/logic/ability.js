@@ -1,14 +1,14 @@
 import {
     ABILITY_TIMING, ACTION_ORDER
-} from "./const";
+} from "components/spodSim/const";
 import {
     ABILITY_ID, FIELD, EFFECT, CONDITIONS, RANGE, ELEMENT_NAME
 } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";
-import * as logicBuff from "./logicBuff.js";
-import { checkAbilityExist, checkBuffExist, checkTargetElement, getConditionName, getUnitData, judgmentCondition } from "./logicCheck";
-import { getTargetList } from "./logicTarget";
+import * as logicBuff from "./buff";
+import { checkAbilityExist, checkBuffExist, checkTargetElement, getConditionName, getUnitData, judgmentCondition } from "./check";
+import { getTargetList } from "./target";
 
 const unitOrderLoop = (func, unitList) => {
     ACTION_ORDER.forEach(function (index) {

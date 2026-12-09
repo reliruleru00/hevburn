@@ -1,6 +1,6 @@
 import React from "react";
 import { compressString, decompressString } from "utils/common";
-import { KB_NEXT } from "./const";
+import { KB_NEXT } from "components/spodSim/const";
 
 const ModalSaveLoad = ({ mode, handleClose, turnList, loadData, update, setUpdate }) => {
     const NONE = "無し"

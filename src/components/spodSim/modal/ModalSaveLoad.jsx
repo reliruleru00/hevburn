@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { compressString, decompressString } from "utils/common";
+import { compressString, decompressString, getDownloadFileName } from "utils/common";
 import { KB_NEXT } from "components/spodSim/const";
 
 const SLOT_COUNT = 10;
@@ -59,7 +59,7 @@ const ModalSaveLoad = ({ mode, handleClose, turnList, loadData, update, setUpdat
             unitDataList: convertUnitDataList(turnList[0]),
             userOperationList: turnList.map(turn => turn.userOperation),
         };
-        downloadStringAsFile(compressString(JSON.stringify(saveData)), "sim_data.sav");
+        downloadStringAsFile(compressString(JSON.stringify(saveData)), getDownloadFileName("sim_data", "sav"));
         handleClose();
     };
 

@@ -317,6 +317,16 @@ export function formatStr(number) {
     }
 }
 
+// ダウンロードするファイルの名前。上書きされたり区別がつかなくなったりしないよう、出力した日時を付ける
+// 例: getDownloadFileName("sim_data", "sav") → "sim_data_20261209_153045.sav"
+export function getDownloadFileName(baseName, extension) {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    const date = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+    const time = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+    return `${baseName}_${date}_${time}.${extension}`;
+}
+
 // 文字列を圧縮
 export function compressString(inputString) {
     const compressedData = pako.deflate(inputString);

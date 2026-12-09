@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import artsList from 'data/artsList';
 import artsImage from 'assets/arts';
+import { getDownloadFileName } from 'utils/common';
 
 const TROOPS_LIST = ["31A", "31B", "31C", "31D", "31E", "31F", "31X", "30G"];
 const SHOW_TROOPS_LIST = {
@@ -215,7 +216,7 @@ function combineImagesWithHatching(showList) {
     Promise.all(promises).then(() => {
         const downloadLink = document.createElement('a');
         downloadLink.href = canvas.toDataURL();
-        downloadLink.download = 'arts_deck.png';
+        downloadLink.download = getDownloadFileName('arts_deck', 'png');
         downloadLink.click();
     });
 }

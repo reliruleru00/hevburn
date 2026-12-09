@@ -7,6 +7,7 @@ import domtoimage from 'dom-to-image';
 import { refreshOverDrive } from "components/spodSim/logic/overDrive";
 import { compareUserOperation } from "components/spodSim/logic/replay";
 import { startTurn } from "components/spodSim/logic/turn";
+import { getDownloadFileName } from "utils/common";
 
 const BattleArea = React.memo(({ hideMode, setHideMode, turnList, dispatch, loadData, update, setUpdate, activeTurn, changeActiveTurn, selectUnit, retargetActiveTurn }) => {
     const [isCapturing, setIsCapturing] = React.useState(false);  // キャプチャ中の状態を管理
@@ -47,7 +48,7 @@ const BattleArea = React.memo(({ hideMode, setHideMode, turnList, dispatch, load
     const downloadImage = (finalImage) => {
         const link = document.createElement("a");
         link.href = finalImage;
-        link.download = "capture.png";
+        link.download = getDownloadFileName("sim_capture", "png");
         link.click();
     };
 

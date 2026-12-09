@@ -137,6 +137,14 @@ export const ELEMENT = {
     OTHER_DARK: 25, // 闇以外の属性
 }
 
+// 物理・属性コードに対応する画像キー（assets/attribute）
+export const TYPE_PHYSICAL = ["none", "slash", "stab", "strike"];
+export const TYPE_ELEMENT = ["none", "fire", "ice", "thunder", "light", "dark"];
+
+// 物理・属性コードの表示名（画像の代替テキストなど）
+export const PHYSICAL_NAME = ["", "斬", "突", "打"];
+export const ELEMENT_NAME = ["無", "火", "氷", "雷", "光", "闇"];
+
 /** バフ種別 */
 export const BUFF = {
     ATTACKUP: 0, // 攻撃力アップ

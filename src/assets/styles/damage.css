@@ -423,37 +423,7 @@ img.support_style {
     }
 }
 
-.enemy_weak {
-    font-weight: bold;
-    color: red;
-}
-
-.enemy_resist {
-    font-weight: bold;
-    color: blue;
-}
-
-/* ダメージ計算機では弱点の赤を濃くする（白地・黄色の強調の上でもコントラスト比 4.5:1 以上）。
-   simulator.css が後から読み込まれて同じ詳細度の .enemy_weak を指定しているため、:where() ではなく
-   .dmg-calc-page で詳細度を上げて上書きする */
-.dmg-calc-page .enemy_weak {
-    color: #cc0000;
-}
-
-.enemy_type_icon {
-    width: 32px;
-    height: 32px;
-    margin-top: 4px;
-    margin-left: 5px;
-    margin-bottom: -8px;
-}
-
-.enemy_type_value {
-    text-align: center;
-    width: 32px;
-    background-color: rgba(0, 0, 0, 0);
-    margin-left: 5px;
-}
+/* 敵の耐性欄の .enemy_weak / .enemy_resist / .enemy_type_icon / .enemy_type_value は common.css */
 
 /* 攻撃の属性。黄色は白との明るさの差が小さいので、内側に枠線も引く（box-shadow なのでレイアウトは変わらない） */
 :where(.dmg-calc-page) .selected {

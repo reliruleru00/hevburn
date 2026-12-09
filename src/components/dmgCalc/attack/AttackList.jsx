@@ -3,9 +3,8 @@ import ReactModal from "react-modal";
 import { useStyleList } from "components/StyleListProvider";
 import skillAttack from "data/skillAttack";
 import * as common from "utils/common";
-import { KIND } from "utils/const";
+import { KIND, TYPE_PHYSICAL, TYPE_ELEMENT } from "utils/const";
 import attribute from "assets/attribute";
-import { TYPE_PHYSICAL, TYPE_ELEMENT } from "components/dmgCalc/const";
 import SkillUnique from "./SkillUnique";
 import AttackDetail from "./AttackDetail";
 

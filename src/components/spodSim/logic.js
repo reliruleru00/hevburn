@@ -1,9 +1,9 @@
 import {
-    ABILITY_TIMING, KB_NEXT, ELEMENT_NAME
+    ABILITY_TIMING, KB_NEXT
 } from "./const";
 import {
     CHARA_ID, SKILL_ID, ABILITY_ID, ELEMENT, BUFF, EFFECT, RANGE, FIELD, CONDITIONS, ATTRIBUTE, KIND,
-    ALONE_ACTIVATION_BUFF_NO, COST_TYPE, changeStyle, CAMP
+    ALONE_ACTIVATION_BUFF_NO, COST_TYPE, changeStyle, CAMP, ELEMENT_NAME
 } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";

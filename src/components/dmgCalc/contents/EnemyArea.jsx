@@ -1,14 +1,11 @@
 import React from "react";
 import { ENEMY_CLASS } from "utils/const";
-import attribute from 'assets/attribute';
 import NumberInput from "components/dmgCalc/parts/NumberInput";
+import EnemyResistCell, { RESIST_PHYSICAL_KEYS, RESIST_ELEMENT_KEYS } from "components/EnemyResistCell";
 import { getApplyGradient, removeComma } from "utils/display";
-import { PHYSICAL_NAME, ELEMENT_NAME } from "components/dmgCalc/const";
 
 const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {
     const { tactics, burst } = argument;
-    const PHYSICAL_LIST = { 1: "slash", 2: "stab", 3: "strike" };
-    const ELEMENT_LIST = { 0: "none", 1: "fire", 2: "ice", 3: "thunder", 4: "light", 5: "dark" };
 
     let enemyInfo = state.enemyInfo;
     let max_dp_list = enemyInfo.max_dp.split(",");
@@ -69,6 +66,13 @@ const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {
     const handleBlur = () => {
         setFocus(undefined);
     };
+    // 耐性値の入力欄（自由入力の敵のときだけ編集できる。入力中は補正前の値を表示する）
+    const resistInputProps = (id) => ({
+        readOnly: !isFreeInput,
+        onChange: (e) => handleEnemyChange(id, e.target.value),
+        onFocus: (e) => handleElementFocus(id, e.target),
+        onBlur: handleBlur,
+    });
 
     return (
         <div>
@@ -149,33 +153,22 @@ const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {
             </div>
             <div className="resist_area mx-auto mt-2">
                 <div className="grid grid-cols-9">
-                    {Object.keys(PHYSICAL_LIST).map(key => {
-                        let src = attribute[PHYSICAL_LIST[key]];
+                    {RESIST_PHYSICAL_KEYS.map(key => {
                         let id = `physical_${key}`;
                         let correction = state.correction[`physical_${key}`];
                         let val = enemyInfo[id] - (focus === id ? 0 : correction);
-                        if (attackInfo?.penetration && Number(key) === attackInfo?.attack_physical) {
+                        if (attackInfo?.penetration && key === attackInfo?.attack_physical) {
                             // 貫通クリティカル
                             val = 100 + Number(attackInfo.penetration);
                         } else {
                             // 武器耐性ダウン
                             val += state.physicalDown[key];
                         }
-                        let addClass = val < 100 ? "enemy_resist" : val > 100 ? "enemy_weak" : "";
-                        let select = attackInfo?.attack_physical === Number(key) ? " selected" : "";
-                        return (<div key={id} className={select}>
-                            <img className="enemy_type_icon inline-block align-baseline" src={src} alt={PHYSICAL_NAME[key]} />
-                            <input className={`enemy_type_value ${addClass}`}
-                                readOnly={!isFreeInput}
-                                type="text"
-                                value={val}
-                                onChange={(e) => handleEnemyChange("physical_" + key, e.target.value)}
-                                onFocus={(e) => handleElementFocus("physical_" + key, e.target)}
-                                onBlur={(e) => handleBlur()} />
-                        </div>)
+                        return <EnemyResistCell key={id} kind="physical" code={key} value={val}
+                            selected={attackInfo?.attack_physical === key}
+                            inputProps={resistInputProps(id)} />
                     })}
-                    {Object.keys(ELEMENT_LIST).map(key => {
-                        let src = attribute[ELEMENT_LIST[key]];
+                    {RESIST_ELEMENT_KEYS.map(key => {
                         let id = `element_${key}`;
                         let correction = state.correction[`element_${key}`];
                         let val = enemyInfo[id]
@@ -185,24 +178,15 @@ const EnemyArea = ({ argument, state, dispatch, attackInfo }) => {
                                 val = 100;
                             }
                             val -= correction - state.resistDown[key];
-                            if (attackInfo?.penetration && Number(key) === attackInfo?.attack_element) {
+                            if (attackInfo?.penetration && key === attackInfo?.attack_element) {
                                 // 貫通クリティカル（ダメージ計算の getEnemyResist と同じく、攻撃属性の耐性を 100 とする）
                                 val = 100;
                             }
                         }
                         val = Math.floor(val);
-                        let addClass = val < 100 ? "enemy_resist" : val > 100 ? "enemy_weak" : "";
-                        let select = attackInfo?.attack_element === Number(key) ? " selected" : "";
-                        return (<div key={id} className={select}>
-                            <img className="enemy_type_icon inline-block align-baseline" src={src} alt={ELEMENT_NAME[key]} />
-                            <input className={`enemy_type_value ${addClass}`}
-                                readOnly={!isFreeInput}
-                                type="text"
-                                value={val}
-                                onChange={(e) => handleEnemyChange(id, e.target.value)}
-                                onFocus={(e) => handleElementFocus(id, e.target)}
-                                onBlur={(e) => handleBlur()} />
-                        </div>)
+                        return <EnemyResistCell key={id} kind="element" code={key} value={val}
+                            selected={attackInfo?.attack_element === key}
+                            inputProps={resistInputProps(id)} />
                     })}
                 </div>
             </div>

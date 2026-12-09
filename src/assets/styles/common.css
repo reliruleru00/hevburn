@@ -41,6 +41,33 @@
     }
 }
 
+/* 敵の耐性欄（EnemyResistCell。ダメージ計算機とシミュレーターで共通） */
+/* 弱点の赤は、白地や攻撃属性の強調（黄色）の上でもコントラスト比 4.5:1 以上になる濃さにする */
+.enemy_weak {
+    font-weight: bold;
+    color: #cc0000;
+}
+
+.enemy_resist {
+    font-weight: bold;
+    color: blue;
+}
+
+.enemy_type_icon {
+    width: 32px;
+    height: 32px;
+    margin-top: 4px;
+    margin-left: 5px;
+    margin-bottom: -8px;
+}
+
+.enemy_type_value {
+    text-align: center;
+    width: 32px;
+    background-color: rgba(0, 0, 0, 0);
+    margin-left: 5px;
+}
+
 /* ボタン */
 input[type="button"] {
     color: #fff;

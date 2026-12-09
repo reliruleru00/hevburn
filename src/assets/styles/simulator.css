@@ -142,30 +142,7 @@ input.troops_btn.selected_troops {
     max-width: 225px;
 }
 
-.enemy_weak {
-    font-weight: bold;
-    color: red;
-}
-
-.enemy_resist {
-    font-weight: bold;
-    color: blue;
-}
-
-.enemy_type_icon {
-    width: 32px;
-    height: 32px;
-    margin-top: 4px;
-    margin-left: 5px;
-    margin-bottom: -8px;
-}
-
-.enemy_type_value {
-    text-align: center;
-    width: 32px;
-    background-color: rgba(0, 0, 0, 0);
-    margin-left: 5px;
-}
+/* 耐性欄の .enemy_weak / .enemy_resist / .enemy_type_icon / .enemy_type_value は common.css */
 
 @media screen and (max-width: 482px) {
     #enemy_class {

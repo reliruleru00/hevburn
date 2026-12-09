@@ -39,7 +39,7 @@
 - `abilityList`/`abilityEffect`、`passiveList`/`passiveEffect`、`resonanceList`/`resonanceEffect`
 - `enemyList` と、スコア関連データ（`scoreData`、`scoreBonus`、`scoreGrade`）
 
-数値 enum の意味（バフ種別、効果タイプ、属性/物理コード、アビリティ ID、敵クラス）は [src/utils/const.js](src/utils/const.js) にある。`getStyleData` や `getEnemyInfo` などの検索ヘルパーは [src/utils/common.js](src/utils/common.js) にある。これらのヘルパーは初回アクセス時に Map の索引を作って使い回すため、**実行時にマスタ配列へ行を追加・削除したり、キー項目（ID）を書き換えたりしないこと**。マスタの行オブジェクトはそのまま返るので、受け取った行を書き換える場合はコピーしてから行う。
+数値 enum の意味（バフ種別、効果タイプ、属性/物理コード、アビリティ ID、敵クラス）は [src/utils/const.js](src/utils/const.js) にある。物理・属性コードの画像キー（`TYPE_PHYSICAL`/`TYPE_ELEMENT`）と表示名（`PHYSICAL_NAME`/`ELEMENT_NAME`）もここにあり、ダメージ計算機とシミュレーターで共通。敵の耐性欄の 1 マスは共通部品 `components/EnemyResistCell.jsx`（スタイルは common.css）。`getStyleData` や `getEnemyInfo` などの検索ヘルパーは [src/utils/common.js](src/utils/common.js) にある。これらのヘルパーは初回アクセス時に Map の索引を作って使い回すため、**実行時にマスタ配列へ行を追加・削除したり、キー項目（ID）を書き換えたりしないこと**。マスタの行オブジェクトはそのまま返るので、受け取った行を書き換える場合はコピーしてから行う。
 
 **敵の自由入力（enemy_class 99）**: 自由入力の敵は「保存」ボタン（`components/EnemySelect.jsx`）で `localStorage` の `free_enemy_<n>` に保存し、同時に `updateEnemyStatus` で `enemyList` の該当行に反映する。起動時は `DamageCalculation` の初期化処理で `loadSavedFreeEnemies()`（`utils/enemy.js`）を呼び、保存済みの値をマスタに反映してから初期の敵を読み込む。マスタに書き込んでよいのはこの 2 か所だけ。画面での編集（`dmgCalc/contents/EnemyArea.jsx`）は state 上の新しいオブジェクトに対して行い、保存しないまま敵を切り替えた場合は編集内容を破棄する仕様。
 

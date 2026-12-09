@@ -1,7 +1,7 @@
 import React from "react";
 import { getCharaData, getSkillData } from "utils/common";
-import { ABILITY_ID, SKILL_ID, BUFF, ROLE, ATTRIBUTE, COST_TYPE } from "utils/const";
-import { PHYSICAL_NAME, ELEMENT_NAME, ABILITY_TIMING } from "./const";
+import { ABILITY_ID, SKILL_ID, BUFF, ROLE, ATTRIBUTE, COST_TYPE, PHYSICAL_NAME, ELEMENT_NAME } from "utils/const";
+import { ABILITY_TIMING } from "./const";
 import * as constants from "utils/const";
 import BuffIconComponent from "./BuffIconComponent";
 import { getSkillIdToAttackInfo, getSpCost, checkAbilityExist } from "./logic";

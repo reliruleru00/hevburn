@@ -1,7 +1,6 @@
 import * as common from "utils/common";
-import { ATTRIBUTE, STATUS_KBN, JEWEL_TYPE, JEWEL_EXPLAIN, COST_TYPE } from "utils/const";
+import { ATTRIBUTE, STATUS_KBN, JEWEL_TYPE, JEWEL_EXPLAIN, COST_TYPE, TYPE_PHYSICAL, TYPE_ELEMENT } from "utils/const";
 import attribute from "assets/attribute";
-import { TYPE_PHYSICAL, TYPE_ELEMENT } from "components/dmgCalc/const";
 import { AttackLineChart } from "components/dmgCalc/parts/SimpleLineChart";
 import { useDamageState } from "components/dmgCalc/DamageStateContext";
 import { getCharaIdToMember } from "components/dmgCalc/logic/member";

@@ -1,8 +1,8 @@
 import {
-    ABILITY_TIMING, ELEMENT_NAME, ACTION_ORDER
+    ABILITY_TIMING, ACTION_ORDER
 } from "./const";
 import {
-    ABILITY_ID, FIELD, EFFECT, CONDITIONS, RANGE
+    ABILITY_ID, FIELD, EFFECT, CONDITIONS, RANGE, ELEMENT_NAME
 } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";

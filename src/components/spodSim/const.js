@@ -60,9 +60,6 @@ export const CONSTRAINTS_PASSIVE = [
 // 謎の処理順序
 export const ACTION_ORDER = [1, 0, 2, 3, 4, 5];
 
-export const PHYSICAL_NAME = ["", "斬", "突", "打"];
-export const ELEMENT_NAME = ["無", "火", "氷", "雷", "光", "闇"];
-
 export const KB_NEXT = {
     ACTION: 1,
     ACTION_OD_OLD: 2,

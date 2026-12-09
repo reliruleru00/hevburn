@@ -1,9 +1,9 @@
 import * as logic from "./logic";
 import {
-    ABILITY_TIMING, ELEMENT_NAME,
+    ABILITY_TIMING,
 } from "./const";
 import {
-    SKILL_ID, ABILITY_ID, BUFF, RANGE, EFFECT, ELEMENT
+    SKILL_ID, ABILITY_ID, BUFF, RANGE, EFFECT, ELEMENT, ELEMENT_NAME
 } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";

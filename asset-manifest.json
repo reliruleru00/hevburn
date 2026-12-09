@@ -1,7 +1,7 @@
 {
   "files": {
-    "main.css": "/hevburn/static/css/main.38ec9a42.css",
-    "main.js": "/hevburn/static/js/main.71dc5068.js",
+    "main.css": "/hevburn/static/css/main.ba286547.css",
+    "main.js": "/hevburn/static/js/main.e93329cb.js",
     "static/media/frend.png": "/hevburn/static/media/frend.f0523ea361a754427de2.png",
     "static/media/KarenSwim2024_R3.webp": "/hevburn/static/media/KarenSwim2024_R3.87c2441162f783eecc84.webp",
     "static/media/IrOhshimaDefault_R3.webp": "/hevburn/static/media/IrOhshimaDefault_R3.a2e7d02501e315dcd414.webp",
@@ -915,11 +915,11 @@
     "static/media/none.webp": "/hevburn/static/media/none.6879fc5bb3f6e4e97fc2.webp",
     "static/media/IconAttributeLight.webp": "/hevburn/static/media/IconAttributeLight.cd9e88892e9862c1969c.webp",
     "static/media/light.webp": "/hevburn/static/media/light.40cf475c601964339dea.webp",
-    "main.38ec9a42.css.map": "/hevburn/static/css/main.38ec9a42.css.map",
-    "main.71dc5068.js.map": "/hevburn/static/js/main.71dc5068.js.map"
+    "main.ba286547.css.map": "/hevburn/static/css/main.ba286547.css.map",
+    "main.e93329cb.js.map": "/hevburn/static/js/main.e93329cb.js.map"
   },
   "entrypoints": [
-    "static/css/main.38ec9a42.css",
-    "static/js/main.71dc5068.js"
+    "static/css/main.ba286547.css",
+    "static/js/main.e93329cb.js"
   ]
 }

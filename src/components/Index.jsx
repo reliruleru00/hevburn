@@ -9,7 +9,8 @@ const Index = () => {
     <>
       <div className="frame static w-screen index-page overflow-y-scroll">
         <div className="flex">
-          <div className="p-6 max-w-[1000px] mx-auto">
+          {/* min-w-0: flex の子は中身（横に長いカレンダー）の幅より縮まないので、画面幅に収めてカレンダーを枠内でスクロールさせる */}
+          <div className="p-6 max-w-[1000px] mx-auto min-w-0">
             <h1 className="text-4xl font-bold">このサイトについて</h1>
             <p>
               このサイトは、 ヘブバン(ヘブンバーンズレッド)をプレイしていく上で、

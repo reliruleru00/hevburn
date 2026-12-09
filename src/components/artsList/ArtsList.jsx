@@ -87,13 +87,14 @@ const ArtsList = () => {
                             onClick={() => handleSelectClick("0")}
                         />
                     </div>
-                    <div className="clear-left flex">
-                        <div className="flex text-2xl font-bold">
+                    {/* 画面が狭いときは、枚数を 1 行のまま保ち、シーズンの選択を次の行に回す */}
+                    <div className="clear-left flex flex-wrap">
+                        <div className="flex text-2xl font-bold whitespace-nowrap">
                             <div className="w-32">デッキ枚数</div>
                             {selectCount}/{deckCount} 枚
                         </div>
                         <select
-                            className="border border-black text-lg font-bold" value={showArts}
+                            className="border border-black text-lg font-bold max-w-full" value={showArts}
                             onChange={(e) => { setShowArts(e.target.value); }}>
                             <option value="0">全数</option>
                             <option value="2">ENDLESSシーズン2</option>

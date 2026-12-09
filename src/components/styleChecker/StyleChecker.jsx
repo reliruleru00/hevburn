@@ -160,7 +160,7 @@ const StyleChecker = () => {
                         <div className="w-48">所持数</div>
                         <div className="flex">
                             <span className="text-red-700 text-3xl">{selectCount}</span>
-                            <div calss="text-3xl">/</div>
+                            <div className="text-3xl">/</div>
                             <span className="mt-1">{ssStyleList.length}</span>
                         </div>
                     </div>

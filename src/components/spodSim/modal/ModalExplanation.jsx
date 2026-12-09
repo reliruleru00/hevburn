@@ -91,7 +91,7 @@ const ModalExplanation = () => {
                 <p>・徒桜の一矢</p>
             </div>
             <div className="mt-1 mx-auto text-right">
-                <a className="text-blue-500 underline" href="https://marshmallow-qa.com/ldboixq5xyndo94"> 不具合/要望受付フォーム</a>
+                <a className="text-blue-700 underline hover:text-blue-900" href="https://marshmallow-qa.com/ldboixq5xyndo94"> 不具合/要望受付フォーム</a>
             </div>
         </div>
     )

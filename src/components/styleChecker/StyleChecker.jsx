@@ -15,12 +15,12 @@ export function compare(a, b) {
 }
 
 // 保存
-function saveLocalStrage(styleId, select) {
+function saveLocalStorage(styleId, select) {
     localStorage.setItem(`style_has_${styleId}`, select);
 }
 
 // 読み出し
-function loadLocalStrage(styleId) {
+function loadLocalStorage(styleId) {
     return localStorage.getItem(`style_has_${styleId}`) || "0";
 }
 
@@ -39,25 +39,25 @@ const StyleChecker = () => {
     const [update, setUpdate] = useState(0);
     const [target, setTarget] = useState("all");
 
-    const selectCount = ssStyleList.filter(style => loadLocalStrage(style.style_id) === "1").length;
+    const selectCount = ssStyleList.filter(style => loadLocalStorage(style.style_id) === "1").length;
     // 小数点以下2位切り捨て
-    let rateComplate = Math.floor(selectCount / ssStyleList.length * 1000) / 10;
+    let rateComplete = Math.floor(selectCount / ssStyleList.length * 1000) / 10;
 
-    const handleCStyleClick = (styleId, select) => {
+    const handleStyleClick = (styleId, select) => {
         let newSelect = select === "1" ? "0" : "1";
-        saveLocalStrage(styleId, newSelect)
+        saveLocalStorage(styleId, newSelect)
         setUpdate(update + 1);
     }
 
     const handleSelectClick = (select) => {
         ssStyleList.forEach((style) => {
-            saveLocalStrage(style.style_id, select);
+            saveLocalStorage(style.style_id, select);
         })
         setUpdate(update + 1);
     }
 
     const handlePostClick = () => {
-        let message = `私のSSスタイル所持率は\r\n${selectCount}/${ssStyleList.length}(コンプリート率${rateComplate}%)です。\r\n`;
+        let message = `私のSSスタイル所持率は\r\n${selectCount}/${ssStyleList.length}(コンプリート率${rateComplete}%)です。\r\n`;
         shareOnTwitter(message);
     }
     const [modalIsOpen, setModalIsOpen] = React.useState(false);
@@ -125,21 +125,25 @@ const StyleChecker = () => {
                             return (charaData.troops === key);
                         })
                         return (<div className="checker_troops" key={`troops_${key}`}>
-                            <input className="emblem" src={troop[TROOP_LIST[key]]} alt={TROOP_LIST[key]} type="image" />
+                            <img className="emblem" src={troop[TROOP_LIST[key]]} alt={key} />
                             <div className="flex flex-wrap">
                                 {filterList.map((style) => {
                                     let charaData = getCharaData(style.chara_id);
                                     const imageName = style.image_url.replace(/\.(webp)$/, '');
                                     const icon = thumbnail[imageName];
-                                    const select = loadLocalStrage(style.style_id);
-                                    let opacity = select === "1" ? 1 : 0.3;
+                                    const select = loadLocalStorage(style.style_id);
+                                    const styleName = `[${style.style_name}]${charaData.chara_name}`;
 
-                                    return (<img className="select_style_list" loading="lazy" id={`style_${style.style_id}`}
-                                        alt={`[${style.style_name}]${charaData.chara_name}`}
-                                        src={icon} title={`[${style.style_name}]${charaData.chara_name}`} key={`style_${style.style_id}`}
-                                        style={{ opacity: opacity }}
-                                        onClick={(e) => { handleCStyleClick(style.style_id, select) }}
-                                    />)
+                                    // 所持・未所持の切り替えボタン（キーボードでも操作でき、読み上げでは押した状態＝所持として伝わる）
+                                    return (<button type="button" className="select_toggle" key={`style_${style.style_id}`}
+                                        aria-pressed={select === "1"} title={styleName}
+                                        onClick={() => { handleStyleClick(style.style_id, select) }}
+                                    >
+                                        <img className="select_style_list" loading="lazy" id={`style_${style.style_id}`}
+                                            alt={styleName} src={icon}
+                                            style={{ opacity: select === "1" ? 1 : 0.3 }}
+                                        />
+                                    </button>)
                                 })}
                             </div>
                         </div>)
@@ -166,7 +170,7 @@ const StyleChecker = () => {
                     </div>
                     <div className="flex text-2xl font-bold">
                         <div className="w-48">コンプリート率</div>
-                        <span className="text-center w-24">{rateComplate}%</span>
+                        <span className="text-center w-24">{rateComplete}%</span>
                     </div>
                     <input
                         className="btn_post mt-2 mb-2 default"

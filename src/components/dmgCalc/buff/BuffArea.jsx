@@ -369,7 +369,7 @@ const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList
                 </ul>
                 <div className="mx-auto text-right">
                     <a
-                        className="text-blue-500 underline"
+                        className="text-blue-700 underline hover:text-blue-900"
                         href="https://marshmallow-qa.com/ldboixq5xyndo94">
                         不具合/要望受付フォーム
                     </a>

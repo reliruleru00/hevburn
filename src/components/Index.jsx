@@ -25,7 +25,7 @@ const Index = () => {
             <p>
               参考サイト：
               <a
-                className="text-blue-500 underline hover:text-blue-700 hover:underline focus:outline-none focus:underline"
+                className="text-blue-700 underline hover:text-blue-900 hover:underline focus:outline-none focus:underline"
                 href="https://note.com/gazou774/n/n82b99b359f2b">
                 ヘブバン攻略情報まとめ
               </a>
@@ -64,7 +64,7 @@ const Index = () => {
       </div>
       <div>
         <div className="text-right mr-5">
-          <p className="text-blue-500 underline hover:text-blue-700 hover:underline focus:outline-none focus:underline">
+          <p className="text-blue-700 underline hover:text-blue-900 hover:underline focus:outline-none focus:underline">
             <a href="#/privacy">プライバシーポリシー</a>
           </p>
           ©VisualArt's/Key/Angel Beats! Project　©WFS Developed by WRIGHT FLYER

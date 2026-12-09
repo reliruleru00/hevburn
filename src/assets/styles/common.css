@@ -116,6 +116,20 @@ input[type=checkbox]:focus-visible + .checkbox01::before {
     outline: 2px solid #149f14;
     outline-offset: 1px;
 }
+/* スタイルチェッカー・アーツ一覧の、画像の所持・未所持の切り替えボタン。見た目は画像だけにする */
+.select_toggle {
+    display: inline-block;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    vertical-align: top;
+}
+/* Tab キーで移ったときは、画像の内側に枠を出す（隣の画像と重ならないように） */
+.select_toggle:focus-visible {
+    outline: 3px solid #149f14;
+    outline-offset: -3px;
+}
 .checkbox01 {
     box-sizing: border-box;
     cursor: pointer;

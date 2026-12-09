@@ -71,10 +71,17 @@ dmgCalc 内の定数（`TROOP_KBN` など）は `dmgCalc/const.js`、表示用�
 
 **シミュレーター**（`components/spodSim/`）: `turnData` オブジェクトを扱うターンエンジン。
 - `logicInit.js`: 初期バトルデータを構築
-- `logic.js`: ターン進行（`startTurn`、`startAction`、`recreateTurnData`、OD ゲージ、ターゲット選択、SP 消費）
+- `logic.js`: 行動処理（`startAction`、スキルの発動、追撃、行動順）
+- `logicTurn.js`: ターン進行（`startTurn`、ターン・ユニットごとの初期化、バフの経過）
+- `logicReplay.js`: ユーザー操作の記録・反映と、ターンの複製・作り直し（`recreateTurnData`、`recreateFollowingTurns`、`cloneTurn`）
+- `logicOverDrive.js`: OD ゲージ（獲得量の計算、行動後の試算 `refreshOverDrive`、OD の発動と解除）
+- `logicCost.js`: スキルの消費（`getSpCost` など）
+- `logicTarget.js`: 効果の対象（`getTargetList`）
+- `logicCheck.js`: 判定・検索（バフ・アビリティの有無、発動条件 `judgmentCondition`、弱点・耐性、`getUnitData`）
 - `logicBuff.js`: バフ・デバフの付与と消費
 - `logicAbility.js`: タイミングに応じたアビリティの発動（`spodSim/const.js` の `ABILITY_TIMING`）
-- `logicOverDrive.js`: OD ゲージの処理
+
+これらのファイルはお互いを import し合っている（循環参照）。どれも関数の中でだけ使っているので動くが、モジュールの最上位で他のファイルの関数や値を使う（定数を計算するなど）と、読み込み順によって undefined になるので避けること。
 
 ユーザーの操作はユーザー操作リストとして記録され、それを再生することでターンリストを再構築する（`recreateTurnData`）。保存と読み込みは `ModalSaveLoad.jsx` で行う。`pako` による圧縮ヘルパーは `utils/common.js` にある。
 

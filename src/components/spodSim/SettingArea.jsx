@@ -2,7 +2,6 @@
 import React, { useState, useCallback } from "react";
 import ReactModal from "react-modal";
 import * as common from "utils/common";
-import { recreateTurnData, recreateFollowingTurns, startTurn, refreshOverDrive, compareUserOperation } from "./logic";
 import * as logicInit from "./logicInit.js";
 import { useStyleList } from "components/StyleListProvider";
 import CharaSetting from "./CharaSetting";
@@ -12,6 +11,9 @@ import ConstraintsList from "./ConstraintsList";
 import ModalExplanation from "./ModalExplanation";
 import BattleArea from "./BattleArea";
 import { useEventCallback } from "./useEventCallback";
+import { refreshOverDrive } from "./logicOverDrive";
+import { compareUserOperation, recreateFollowingTurns, recreateTurnData } from "./logicReplay";
+import { startTurn } from "./logicTurn";
 
 // ターンを特定する項目
 const getTurnKey = (turnData) => ({

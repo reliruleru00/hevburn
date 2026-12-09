@@ -3,7 +3,7 @@ import overdriveIcons from 'assets/overdrive';
 
 const OverDriveGauge = ({ turn }) => {
     const overDriveGauge = turn.overDriveGauge + turn.initAddOverDriveGauge;
-    // 行動後のODゲージは、ターンを変更したときに計算済み（logic.js の refreshOverDrive）
+    // 行動後のODゲージは、ターンを変更したときに計算済み（logicOverDrive.js の refreshOverDrive）
     const calcOverDriveGauge = turn.calcOverDriveGauge;
     let gauge = Math.floor(overDriveGauge / 100);
     const maxGauge = Math.floor(turn.maxOverDriveGauge / 100);

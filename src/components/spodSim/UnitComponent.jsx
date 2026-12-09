@@ -4,12 +4,12 @@ import { ABILITY_ID, SKILL_ID, BUFF, ROLE, ATTRIBUTE, COST_TYPE, PHYSICAL_NAME, 
 import { ABILITY_TIMING } from "./const";
 import * as constants from "utils/const";
 import BuffIconComponent from "./BuffIconComponent";
-import { getSkillIdToAttackInfo, getSpCost, checkAbilityExist } from "./logic";
-import * as logic from "./logic";
 import icons from 'assets/thumbnail';
 import crossIcon from 'assets/img/cross.png';
 import { changeStyle } from "utils/const";
 import changeIcon from 'assets/img/IconSwitchSkill.png';
+import { checkAbilityExist, checkBuffExist, getSkillIdToAttackInfo } from "./logicCheck";
+import { getSpCost } from "./logicCost";
 
 const UnitSp = ({ unit }) => {
     let unitSp;
@@ -232,7 +232,7 @@ const UnitComponent = ({ turn, placeNo, selectedPlaceNo, args }) => {
                     }
                     {unit?.style?.styleInfo?.style_id === constants.STYLE_ID.TEDUKA && (() => {
                         // 行動不能
-                        if (logic.checkBuffExist(unit.buffList, BUFF.RECOIL) ) {
+                        if (checkBuffExist(unit.buffList, BUFF.RECOIL) ) {
                             return null;
                         }
                         if (unit.kishinTurn > 0 && unit.kishinTurn < 3) {

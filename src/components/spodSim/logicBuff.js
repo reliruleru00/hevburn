@@ -1,4 +1,3 @@
-import * as logic from "./logic";
 import {
     ABILITY_TIMING,
 } from "./const";
@@ -8,6 +7,9 @@ import {
 import * as constants from "utils/const";
 import * as common from "utils/common";
 import * as logicAbility from "./logicAbility.js";
+import { getFunnelList } from "./logic";
+import { checkAbilityExist, checkBuffExist, checkEffectTypeExist, getConditionName, getUnitData, isAloneActivation, isWeak, targetCountInclude } from "./logicCheck";
+import { getTargetList } from "./logicTarget";
 
 // バフ存在チェック
 const checkBuffIdExist = (buffList, SKILL_EFFECT_ID) => {
@@ -21,7 +23,7 @@ const checkBuffIdExist = (buffList, SKILL_EFFECT_ID) => {
 export const procEffectUnit = (turnData, effectInfo, useUnitData, overDriveRateUp) => {
     let effectDesc = "";
     let executeEffect = () => { };
-    const targetList = logic.getTargetList(turnData, effectInfo.range_area, effectInfo.target_element, useUnitData);
+    const targetList = getTargetList(turnData, effectInfo.range_area, effectInfo.target_element, useUnitData);
 
     const effectSize = getEffectSize(effectInfo, turnData, useUnitData);
     // 対象策定
@@ -98,7 +100,7 @@ export const procEffectUnit = (turnData, effectInfo, useUnitData, overDriveRateU
             executeEffect = () => {
                 targetLoop(function (targetUnitData) {
                     let maxEp = Math.max(10, targetUnitData.ep + targetUnitData.overDriveEp);
-                    if (logic.checkAbilityExist(targetUnitData[`ability_${ABILITY_TIMING.OD_START}`], ABILITY_ID.OVER_GEAR) && turnData.overDriveNumber > 0) {
+                    if (checkAbilityExist(targetUnitData[`ability_${ABILITY_TIMING.OD_START}`], ABILITY_ID.OVER_GEAR) && turnData.overDriveNumber > 0) {
                         maxEp = 20;
                     }
                     if (targetUnitData.ep < maxEp) {
@@ -154,7 +156,7 @@ export const procEffectUnit = (turnData, effectInfo, useUnitData, overDriveRateU
                 let fieldTurn = effectInfo.effect_turn || 0;
                 if (fieldTurn > 0) {
                     // フィールド強化バフを保持している場合
-                    if (logic.checkEffectTypeExist(turnData, useUnitData, EFFECT.FIELD_STRENGTHEN)) {
+                    if (checkEffectTypeExist(turnData, useUnitData, EFFECT.FIELD_STRENGTHEN)) {
                         fieldTurn = 0;
                     }
                 }
@@ -203,14 +205,14 @@ export const procEffectUnit = (turnData, effectInfo, useUnitData, overDriveRateU
     }
 
     let rangeName = common.getRangeName(effectInfo.range_area);
-    let conditionName = logic.getConditionName(effectInfo.target_element, effectInfo.conditions, Number(effectInfo.conditions_id));
+    let conditionName = getConditionName(effectInfo.target_element, effectInfo.conditions, Number(effectInfo.conditions_id));
     let log = `　${conditionName}${effectDesc}`;
     if (rangeName) {
         log = `　${conditionName}${rangeName}に${effectDesc}`;
     }
     if (targetList.length > 0) {
         let nameList = targetList.map(function (target_no) {
-            let unitData = logic.getUnitData(turnData, target_no);
+            let unitData = getUnitData(turnData, target_no);
             return common.getCharaData(unitData.style.styleInfo.chara_id).chara_short_name;
         });
         log += `(対象：${nameList.join(", ")})`;
@@ -238,7 +240,7 @@ export const grantBuff = (unitData, skillEffectInfo, useUnitData) => {
 
     // 重複不可バフ
     if (buffKind.duplication === 0) {
-        if (logic.checkBuffExist(unitData.buffList, skillEffectInfo.effect_no)) {
+        if (checkBuffExist(unitData.buffList, skillEffectInfo.effect_no)) {
             if (skillEffectInfo.effect_turn > 0) {
                 // 残ターン更新
                 let filterList = unitData.buffList.filter(function (buff) {
@@ -250,7 +252,7 @@ export const grantBuff = (unitData, skillEffectInfo, useUnitData) => {
         }
     }
     // 単独発動バフ
-    if (logic.isAloneActivation(skillEffectInfo)) {
+    if (isAloneActivation(skillEffectInfo)) {
         if (checkBuffIdExist(unitData.buffList, skillEffectInfo.SKILL_EFFECT_ID)) {
             if (skillEffectInfo.effect_turn > 0) {
                 // 残ターン更新
@@ -386,7 +388,7 @@ export const createBuffData = (skillEffectInfo, useUnitData) => {
     switch (skillEffectInfo.effect_type) {
         case EFFECT.GRANT_DEBUFF:
             // ダブルリフト
-            if (logic.checkAbilityExist(useUnitData[`ability_${ABILITY_TIMING.OTHER}`], ABILITY_ID.DOUBLE_LIFT)) {
+            if (checkAbilityExist(useUnitData[`ability_${ABILITY_TIMING.OTHER}`], ABILITY_ID.DOUBLE_LIFT)) {
                 buff.rest_turn++;
             }
             // ドミネーション・グラビティ
@@ -417,7 +419,7 @@ export const consumeBuffUnit = (turnData, unitData, attackInfo) => {
     let consumeCount = 2
     if (attackInfo.attack_id !== 0) {
         // 連撃消費
-        logic.getFunnelList(unitData);
+        getFunnelList(unitData);
     }
     // バフ消費
     let buffList = unitData.buffList;
@@ -451,7 +453,7 @@ export const consumeBuffUnit = (turnData, unitData, attackInfo) => {
                     if (buffInfo.buff_no === BUFF.MINDEYE) {
                         // 弱点のみ消費
                         let physical = common.getCharaData(unitData.style.styleInfo.chara_id).physical;
-                        if (!logic.isWeak(turnData.enemyInfo, physical, attackInfo.attack_element, attackInfo.attack_id)) {
+                        if (!isWeak(turnData.enemyInfo, physical, attackInfo.attack_element, attackInfo.attack_id)) {
                             continue;
                         }
                     }
@@ -524,7 +526,7 @@ export function getBuffIconImg(buffInfo) {
 // ループ
 export const targetLoop = (func, turnData, targetList) => {
     targetList.forEach(function (targetNo) {
-        const targetUnitData = logic.getUnitData(turnData, targetNo);
+        const targetUnitData = getUnitData(turnData, targetNo);
         if (targetUnitData.blank) {
             return;
         }
@@ -550,7 +552,7 @@ export const getEffectSize = (effect, turnData, useUnitData) => {
             //     multiplier = countCharaExist(styleList.selectStyleList, CHARA_ID.MEMBER_31C);
             //     break;
             case constants.EFFECT_VALUE.STYLE_FIRE:
-                multiplier = logic.targetCountInclude(turnData, ELEMENT.FIRE);
+                multiplier = targetCountInclude(turnData, ELEMENT.FIRE);
                 break;
             default:
                 break;

@@ -13,13 +13,15 @@ import ModalUnitConfig from "./ModalUnitConfig";
 import BuffIconComponent from "./BuffIconComponent";
 import OverDriveGauge from "./OverDriveGauge";
 import TranscendGauge from "./TranscendGauge";
-import {
-    refreshOverDrive, cloneTurn, startOverDrive, removeOverDrive, skillUpdate, getUnitData, getTurnNumber,
-    startAction, setInitSkill, getSpCost, changeStyleInfo
-} from "./logic";
 import * as constants from "utils/const";
 import { useEventCallback } from "./useEventCallback";
 import enemyIcon from 'assets/img/BtnEventBattleActive.webp';
+import { startAction } from "./logic";
+import { getUnitData } from "./logicCheck";
+import { getSpCost } from "./logicCost";
+import { refreshOverDrive, removeOverDrive, startOverDrive } from "./logicOverDrive";
+import { changeStyleInfo, cloneTurn, skillUpdate } from "./logicReplay";
+import { getTurnNumber, setInitSkill } from "./logicTurn";
 
 // スキル選択で対象・効果の選択が必要なときに開くモーダル
 const SELECT_RANGE = [RANGE.ALLY_UNIT, RANGE.SELF_AND_UNIT, RANGE.OTHER_UNIT];

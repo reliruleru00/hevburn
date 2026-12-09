@@ -3,8 +3,10 @@ import ReactModal from "react-modal";
 import TurnData from "./TurnData";
 import ModalSaveLoad from "./ModalSaveLoad";
 import ModalLogHistory from "./ModalLogHistory";
-import * as logic from "./logic";
 import domtoimage from 'dom-to-image';
+import { refreshOverDrive } from "./logicOverDrive";
+import { compareUserOperation } from "./logicReplay";
+import { startTurn } from "./logicTurn";
 
 const BattleArea = React.memo(({ hideMode, setHideMode, turnList, dispatch, loadData, update, setUpdate, activeTurn, changeActiveTurn, selectUnit, retargetActiveTurn }) => {
     const [isCapturing, setIsCapturing] = React.useState(false);  // キャプチャ中の状態を管理
@@ -90,8 +92,8 @@ const BattleArea = React.memo(({ hideMode, setHideMode, turnList, dispatch, load
         // ターンを進める
         proceedTurn: (turnData) => {
             // ターン開始処理
-            logic.startTurn(turnData);
-            logic.refreshOverDrive(turnData);
+            startTurn(turnData);
+            refreshOverDrive(turnData);
             // 次ターン追加
             dispatch({ type: 'ADD_TURN_LIST', payload: turnData });
             changeActiveTurn(turnData);
@@ -143,7 +145,7 @@ const BattleArea = React.memo(({ hideMode, setHideMode, turnList, dispatch, load
                     </div>
                     <div id="battle_display" className="text-left" ref={elementRef}>
                         {turnList.map((turn, index) => {
-                            const isActiveTurn = logic.compareUserOperation(turn, activeTurn) === 0;
+                            const isActiveTurn = compareUserOperation(turn, activeTurn) === 0;
                             return <TurnData turn={turn} index={index} key={`turn${index}`}
                                 isActiveTurn={isActiveTurn} selectedPlaceNo={isActiveTurn ? activeTurn.selectedPlaceNo : -1}
                                 isLastTurn={turnList.length - 1 === index} hideMode={hideMode} isCapturing={isCapturing} handlers={handlers} />

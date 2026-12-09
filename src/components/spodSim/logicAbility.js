@@ -6,8 +6,9 @@ import {
 } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";
-import * as logic from "./logic";
 import * as logicBuff from "./logicBuff.js";
+import { checkAbilityExist, checkBuffExist, checkTargetElement, getConditionName, getUnitData, judgmentCondition } from "./logicCheck";
+import { getTargetList } from "./logicTarget";
 
 const unitOrderLoop = (func, unitList) => {
     ACTION_ORDER.forEach(function (index) {
@@ -29,7 +30,7 @@ export const abilityAction = (actionKbn, turnData) => {
 
 export const abilityActionUnit = (turnData, actionKbn, unitData, params) => {
     let actionList = unitData[`ability_${actionKbn}`].filter(function (ability) {
-        if (!logic.judgmentCondition(ability, turnData, unitData, unitData.selectSkillId)) {
+        if (!judgmentCondition(ability, turnData, unitData, unitData.selectSkillId)) {
             return false;
         }
         switch (ability.conditions) {
@@ -73,12 +74,12 @@ export const abilityActionUnit = (turnData, actionKbn, unitData, params) => {
         if (ability.used && ability.first_only === 1) {
             return;
         }
-        let targetList = logic.getTargetList(turnData, ability.range_area, ability.target_element, unitData);
+        let targetList = getTargetList(turnData, ability.range_area, ability.target_element, unitData);
         // 対象がバフを所持
         if (Number(ability.conditions) === CONDITIONS.HAS_BUFF_TARGET) {
             targetList = targetList.filter(function (target_no) {
-                let unitData = logic.getUnitData(turnData, target_no);
-                return logic.checkBuffExist(unitData.buffList, ability.conditions_id);
+                let unitData = getUnitData(turnData, target_no);
+                return checkBuffExist(unitData.buffList, ability.conditions_id);
             });
         }
         let effectDesc = "";
@@ -137,7 +138,7 @@ export const abilityActionUnit = (turnData, actionKbn, unitData, params) => {
                 break;
             case EFFECT.HEALEP: // EP回復
                 let maxEp = Math.max(10, unitData.ep + unitData.overDriveEp);
-                if (logic.checkAbilityExist(unitData[`ability_${ABILITY_TIMING.OD_START}`], ABILITY_ID.OVER_GEAR) && turnData.overDriveNumber > 0) {
+                if (checkAbilityExist(unitData[`ability_${ABILITY_TIMING.OD_START}`], ABILITY_ID.OVER_GEAR) && turnData.overDriveNumber > 0) {
                     maxEp = 20;
                 }
                 if (unitData.ep < maxEp) {
@@ -216,7 +217,7 @@ export const abilityActionUnit = (turnData, actionKbn, unitData, params) => {
                 break;
             case EFFECT.COST_SP_DOWN: // SPコストダウン
                 logicBuff.targetLoop(function (targetUnitData) {
-                    if (logic.checkTargetElement(unitData, ability.target_element)) {
+                    if (checkTargetElement(unitData, ability.target_element)) {
                         targetUnitData.spCostDown = Math.max(targetUnitData.spCostDown, ability.effect_size);
                     }
                 }, turnData, targetList)
@@ -237,14 +238,14 @@ export const abilityActionUnit = (turnData, actionKbn, unitData, params) => {
         if (effectDesc) {
             let rangeName = common.getRangeName(ability.range_area);
             let charaName = common.getCharaData(unitData.style.styleInfo.chara_id).chara_short_name;
-            let conditionName = logic.getConditionName(ability.target_element, ability.conditions, Number(ability.conditions_id));
+            let conditionName = getConditionName(ability.target_element, ability.conditions, Number(ability.conditions_id));
             let log = `${charaName}：${abilityName}(${conditionName}${effectDesc})が発動`;
             if (rangeName) {
                 log = `${charaName}：${abilityName}(${conditionName}${rangeName}に${effectDesc})が発動`;
             }
             turnData.setLog(log);
             let nameList = targetList.map(function (target_no) {
-                let unitData = logic.getUnitData(turnData, target_no);
+                let unitData = getUnitData(turnData, target_no);
                 return common.getCharaData(unitData.style.styleInfo.chara_id).chara_short_name;
             });
             if (ability.range_area !== RANGE.SELF && nameList.length > 0) {

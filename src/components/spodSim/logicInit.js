@@ -3,9 +3,10 @@ import { ROLE, BUFF } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";
 import { ABILITY_TIMING, NOT_USE_STYLE, CONSTRAINTS_ABILITY, CONSTRAINTS_PASSIVE } from "./const";
-import { checkPassiveExist, setUserOperation } from "./logic";
 import skillList from "data/skillList";
 import * as logicAbility from "./logicAbility.js";
+import { checkPassiveExist } from "./logicCheck";
+import { setUserOperation } from "./logicReplay";
 
 // 戦闘初期データ作成
 export const getInitBattleData = (selectStyleList, enemyInfo, saveStyle, detailSetting, setConstraintsAbility, setConstraintsPassive) => {

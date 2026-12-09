@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
-import { compressString, decompressString, getDownloadFileName } from "utils/common";
+import { getDownloadFileName } from "utils/common";
+import { createSaveData, createShareUrl, parseSaveData, stringifySaveData } from "components/spodSim/saveData";
 
 const SLOT_COUNT = 10;
 const FILE_SLOT = "file";
@@ -37,7 +38,7 @@ const ModalSaveLoad = ({ mode, handleClose, turnList, battleSetting, baseTurn, l
             dataName: dataName.trim() || `データ${i + 1}`,
             ...createSaveData(turnList, battleSetting, baseTurn),
         };
-        localStorage.setItem(`sim_data_${i}`, compressString(JSON.stringify(saveData)));
+        localStorage.setItem(`sim_data_${i}`, stringifySaveData(saveData));
         handleClose();
     };
 
@@ -54,8 +55,23 @@ const ModalSaveLoad = ({ mode, handleClose, turnList, battleSetting, baseTurn, l
     // ファイルへ出力
     const clickOutput = () => {
         const saveData = createSaveData(turnList, battleSetting, baseTurn);
-        downloadStringAsFile(compressString(JSON.stringify(saveData)), getDownloadFileName("sim_data", "sav"));
+        downloadStringAsFile(stringifySaveData(saveData), getDownloadFileName("sim_data", "sav"));
         handleClose();
+    };
+
+    // 共有URL。作ったらクリップボードへのコピーを試し、コピーできなかったとき（アプリ内ブラウザなど）は手でコピーできるよう欄に出す
+    const [share, setShare] = useState(null); // { url, copied }
+    const clickShare = async () => {
+        setSelected(null);
+        const url = createShareUrl(turnList, battleSetting, baseTurn);
+        let copied = false;
+        try {
+            await navigator.clipboard.writeText(url);
+            copied = true;
+        } catch (e) {
+            copied = false;
+        }
+        setShare({ url, copied });
     };
 
     // ファイルから読み込み
@@ -123,7 +139,20 @@ const ModalSaveLoad = ({ mode, handleClose, turnList, battleSetting, baseTurn, l
                     })}
                 </ul>
                 {mode === "save" ?
-                    <input type="button" className="text-sm" onClick={clickOutput} value="ファイルへ出力" />
+                    <>
+                        <input type="button" className="text-sm" onClick={clickOutput} value="ファイルへ出力" />
+                        <input type="button" className="text-sm ml-2" onClick={clickShare} value="共有URLをコピー" />
+                        {share &&
+                            <div className="save_load_action">
+                                <p className="w-full" role="status">
+                                    {share.copied ? "共有URLをコピーしました。" : "コピーできませんでした。下のURLを選択してコピーしてください。"}
+                                    （{share.url.length.toLocaleString()}文字）
+                                </p>
+                                <textarea className="w-full text-xs break-all" rows={3} readOnly value={share.url}
+                                    aria-label="共有URL" onFocus={(e) => e.target.select()} />
+                            </div>
+                        }
+                    </>
                     :
                     <>
                         <input type="button" className="text-sm" onClick={clickRead} value="ファイルから読み込み" />
@@ -152,47 +181,6 @@ const readSlots = (mode) => {
         }
     }
     return slots;
-};
-
-// 保存データの形式の版。構成を変えたら上げる。
-// 1（version なし）: 部隊と操作のみ。2: 敵と詳細設定を追加し、操作から保存に不要な項目を除いた
-const SAVE_VERSION = 2;
-
-// 操作のうち、保存に不要な項目（再生のときに作り直すもの、使っていないもの）
-const UNSAVED_OPERATION_KEYS = ["used", "selectedPlaceNo"];
-
-// 保存データを作る。部隊は戦闘の初期データ（baseTurn）から取る（最初のターンでスタイルを変更していても、変更前のスタイル）。
-// 敵と詳細設定は、今の戦闘を作ったときのもの（battleSetting）
-const createSaveData = (turnList, battleSetting, baseTurn) => ({
-    version: SAVE_VERSION,
-    unitDataList: convertUnitDataList(baseTurn),
-    enemy: battleSetting ? { enemyClass: battleSetting.enemyClass, enemySelect: battleSetting.enemySelect } : undefined,
-    detailSetting: battleSetting?.detailSetting,
-    userOperationList: turnList.map(turn => {
-        const operation = { ...turn.userOperation };
-        UNSAVED_OPERATION_KEYS.forEach(key => delete operation[key]);
-        return operation;
-    }),
-});
-
-// メンバー情報からユニットデータに変換
-const convertUnitDataList = (turnData) => {
-    return turnData.unitList.map((unit) => {
-        if (unit?.style) {
-            return {
-                style_id: unit.style.styleInfo.style_id,
-                limitCount: unit.style.limitCount,
-                earring: unit.style.earring,
-                bracelet: unit.style.bracelet,
-                chain: unit.style.chain,
-                initSp: unit.style.initSp,
-                morale: unit.style.morale,
-                supportStyleId: unit.style.supportStyleId,
-                exclusionSkillList: unit.style.exclusionSkillList,
-            }
-        }
-        return undefined;
-    })
 };
 
 // ダウンロード
@@ -231,22 +219,3 @@ const readFileAsString = (callback) => {
     // ファイル選択用のinput要素をクリックしてファイルを選択するダイアログを表示
     input.click();
 };
-
-// 保存データ（圧縮した文字列）を読む。読めないとき（壊れている、保存データでない、この画面より新しい形式）は null。
-// 版 1（version なし）と 2 を読む。版 1 には敵と詳細設定がないので、読込では今の画面の設定を使う。
-// snake_case の旧形式（unit_data_list など）への対応は、方針どおり版 2 を作ったときに削除した
-const parseSaveData = (str) => {
-    try {
-        const saveData = JSON.parse(decompressString(str));
-        if ((saveData?.version ?? 1) > SAVE_VERSION) {
-            return null;
-        }
-        if (!Array.isArray(saveData.unitDataList) || !Array.isArray(saveData.userOperationList)
-            || saveData.userOperationList.length === 0) {
-            return null;
-        }
-        return saveData;
-    } catch (e) {
-        return null;
-    }
-}

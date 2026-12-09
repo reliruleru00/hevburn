@@ -1,6 +1,7 @@
 
 import React, { useState, useCallback, useEffect, useRef } from "react";
 import ReactModal from "react-modal";
+import { useSearchParams } from "react-router-dom";
 import * as common from "utils/common";
 import * as logicInit from "components/spodSim/logic/init";
 import { useStyleList } from "components/StyleListProvider";
@@ -12,6 +13,7 @@ import ModalExplanation from "components/spodSim/modal/ModalExplanation";
 import BattleArea from "./BattleArea";
 import { useEventCallback } from "./useEventCallback";
 import { buildNextTurn, compareUserOperation, rebuildTurn, recreateFollowingTurns, recreateTurnData } from "components/spodSim/logic/replay";
+import { SHARE_PARAM, parseShareData } from "components/spodSim/saveData";
 
 // ターンを特定する項目
 const getTurnKey = (turnData) => ({
@@ -266,6 +268,26 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
 
     const [detailSetting, setDetailSetting] = React.useState(DEFAULT_DETAIL_SETTING);
 
+    // 共有URL（/#/simulator?d=...）で開いたときは、読み込むか確認する。
+    // URL からはすぐに消す（再読み込みやブックマークで、また上書きしないため）
+    const [searchParams, setSearchParams] = useSearchParams();
+    const [sharedLoad, setSharedLoad] = useState(null); // { saveData, error }
+    const shareParam = searchParams.get(SHARE_PARAM);
+    useEffect(() => {
+        if (!shareParam) {
+            return;
+        }
+        const saveData = parseShareData(shareParam);
+        setSharedLoad(saveData
+            ? { saveData, error: null }
+            : { saveData: null, error: "共有URLのデータを読み込めません。URLが途中で切れているか、壊れている可能性があります。" });
+        setSearchParams({}, { replace: true });
+    }, [shareParam, setSearchParams]);
+    const loadShared = () => {
+        const error = loadData(sharedLoad.saveData, update, setUpdate);
+        setSharedLoad(error ? { ...sharedLoad, error } : null);
+    };
+
     // 選択中のターン（ターンを特定する項目）と、その中で選択中のユニットの位置（未選択は -1）。
     // ユニットの選択は画面上の状態なので、ターンのデータには持たない
     const [activeTurn, setActiveTurn] = useState({});
@@ -342,6 +364,36 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
                         </div>
                     </div>
             }
+            <ReactModal
+                isOpen={!!sharedLoad}
+                onRequestClose={() => setSharedLoad(null)}
+                className={"modal-content " + (sharedLoad ? "modal-content-open" : "")}
+                overlayClassName={"modal-overlay " + (sharedLoad ? "modal-overlay-open" : "")}
+            >
+                {sharedLoad &&
+                    <div className="p-6">
+                        <div>
+                            <label className="modal_label">共有データの読込</label>
+                        </div>
+                        {sharedLoad.error ?
+                            <>
+                                <p className="save_load_message" role="alert">{sharedLoad.error}</p>
+                                <div className="text-center mt-2">
+                                    <input type="button" className="save_load_cancel" value="閉じる" onClick={() => setSharedLoad(null)} />
+                                </div>
+                            </>
+                            :
+                            <>
+                                <p>共有されたデータを読み込みます。今の部隊と戦闘の内容は上書きされます。</p>
+                                <div className="text-center mt-2">
+                                    <input type="button" className="save_load_ok" value="読み込む" autoFocus onClick={loadShared} />
+                                    <input type="button" className="save_load_cancel ml-2" value="キャンセル" onClick={() => setSharedLoad(null)} />
+                                </div>
+                            </>
+                        }
+                    </div>
+                }
+            </ReactModal>
             <BattleArea hideMode={hideMode} setHideMode={setHideMode} turnList={simProc.turnList} droppedCount={simProc.droppedCount} battleSetting={simProc.battleSetting} baseTurn={simProc.baseTurn} dispatch={dispatch} loadData={loadData} update={update} setUpdate={setUpdate}
                 activeTurn={activeTurn} changeActiveTurn={changeActiveTurn} selectUnit={selectUnit} retargetActiveTurn={retargetActiveTurn} changeOperation={changeOperation} />
         </>

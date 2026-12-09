@@ -70,12 +70,6 @@ export const getOverDrive = (turn) => {
     return tempTurn.overDriveGauge;
 }
 
-// 行動後のODゲージ（calcOverDriveGauge）を計算し直す。
-// 画面は保持した値を表示するので、state に入れるターンは、変更し終えたあとに必ずこれを呼ぶ
-export const refreshOverDrive = (turn) => {
-    turn.calcOverDriveGauge = getOverDrive(turn);
-}
-
 // OD計算
 export const calcODGain = (hitCount, enemyTarget, overDriveGaugeMultiplier, odRateUp = 0, earring = 0, funnelCount = 0) => {
     const correction = 1 + (odRateUp + earring) / 100;
@@ -114,21 +108,6 @@ export const startOverDrive = (turnData, overDriveLevel) => {
     turnData.triggerOverDrive = true;
 }
 
-export const removeOverDrive = (turnData) => {
-    turnData.overDriveNumber = 0;
-    turnData.overDriveMaxTurn = 0;
-    turnData.overDriveCost = 0;
-    turnData.overDriveGauge = getInitOverDriveGauge(turnData);
-    turnData.calcOverDriveGauge = turnData.overDriveGauge;
-
-    unitLoop(function (unit) {
-        unit.overDriveSp = 0;
-        unit.overDriveEp = 0;
-        unit.spCost = getSpCost(turnData, getSkillData(unit.selectSkillId), unit);
-    }, turnData.unitList);
-    turnData.triggerOverDrive = false;
-}
-
 const getEarringEffectSize = (hitCount, unit) => {
     // ドライブ
     if (unit.earringEffectSize !== 0) {
@@ -142,13 +121,4 @@ const getEarringEffectSize = (hitCount, unit) => {
 // 開始時点のODゲージを取得
 export const getInitOverDriveGauge = (turn) => {
     return turn.startOverDriveGauge + turn.initAddOverDriveGauge;
-};
-
-// 開始時点のODゲージを計算
-export const calcInitOverDriveGauge = (userOperation) => {
-    let initOverDriveGauge = 0;
-    if (userOperation.triggerKishin) {
-        initOverDriveGauge = 15;
-    }
-    return initOverDriveGauge;
 };

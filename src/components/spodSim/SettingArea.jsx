@@ -11,9 +11,7 @@ import ConstraintsList from "components/spodSim/setting/ConstraintsList";
 import ModalExplanation from "components/spodSim/modal/ModalExplanation";
 import BattleArea from "./BattleArea";
 import { useEventCallback } from "./useEventCallback";
-import { refreshOverDrive } from "components/spodSim/logic/overDrive";
-import { compareUserOperation, recreateFollowingTurns, recreateTurnData } from "components/spodSim/logic/replay";
-import { startTurn } from "components/spodSim/logic/turn";
+import { buildNextTurn, compareUserOperation, rebuildTurn, recreateFollowingTurns, recreateTurnData } from "components/spodSim/logic/replay";
 
 // ターンを特定する項目
 const getTurnKey = (turnData) => ({
@@ -64,7 +62,8 @@ const readSavedDetailSetting = (saved) => {
 // リスト更新用のReducer
 // state のターンは書き換えない（StrictMode の開発時は reducer が 2 回呼ばれるため）。
 // droppedCount は、ターンを作り直したときに反映できなかった操作の数（画面に知らせる。次の操作で消える）。
-// battleSetting は、今の戦闘を作ったときの敵と詳細設定（保存データに入れる。画面の設定はあとから変えられるため）
+// battleSetting は、今の戦闘を作ったときの敵と詳細設定（保存データに入れる。画面の設定はあとから変えられるため）。
+// baseTurn は戦闘の初期データ（最初のターンを作り直すときに使う。書き換えない）
 const reducer = (state, action) => {
     switch (action.type) {
         case "INIT_TURN_LIST":
@@ -73,6 +72,7 @@ const reducer = (state, action) => {
                 turnList: action.turnList,
                 droppedCount: action.droppedCount || 0,
                 battleSetting: action.battleSetting,
+                baseTurn: action.baseTurn,
             };
 
         case "ADD_TURN_LIST":
@@ -123,6 +123,7 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
         enemyInfo: {},
         droppedCount: 0,
         battleSetting: null,
+        baseTurn: null,
     });
     let enemyInfo = common.getEnemyInfo(enemyClass, enemySelect);
 
@@ -150,13 +151,11 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
             styleList.selectStyleList, enemyInfo, saveStyle, detailSetting, setConstraintsAbility, setConstraintsPassive);
         // 制約事項更新
         setUpdate(update + 1);
-        // 初期処理
-        startTurn(turnInit);
-        refreshOverDrive(turnInit);
-        let turnList = [turnInit];
-        dispatch({ type: "INIT_TURN_LIST", turnList: turnList, battleSetting: { enemyClass, enemySelect, detailSetting } });
+        // 最初のターン（初期データは、最初のターンを作り直すときのために残す）
+        const firstTurn = buildNextTurn(turnInit, true);
+        dispatch({ type: "INIT_TURN_LIST", turnList: [firstTurn], battleSetting: { enemyClass, enemySelect, detailSetting }, baseTurn: turnInit });
         setSettingUpdate(true);
-        changeActiveTurn(turnInit, true);
+        changeActiveTurn(firstTurn, true);
         scrollToBattle.current = true;
     };
 
@@ -167,19 +166,27 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
         }
 
         /** 戦闘開始処理 */
-        // ユーザ操作は再生成の中で書き換わるので、表示中のターンのものは複製して渡す
-        const userOperationList = simProc.turnList.map(turn => common.deepClone(turn.userOperation));
+        // 操作の一覧（再生の中で操作が加わるので、新しい配列で渡す）
+        const userOperationList = simProc.turnList.map(turn => turn.userOperation);
         // 初期データ作成
         let turnInit = logicInit.getInitBattleData(
             styleList.selectStyleList, enemyInfo, saveStyle, detailSetting, setConstraintsAbility, setConstraintsPassive);
         // 制約事項更新
         setUpdate(update + 1);
         let turnList = [];
-        const droppedCount = recreateTurnData(turnList, turnInit, userOperationList, true);
-        turnList.forEach(refreshOverDrive);
+        const droppedCount = recreateTurnData(turnList, turnInit, userOperationList);
         // 画面反映
-        dispatch({ type: "INIT_TURN_LIST", turnList: turnList, droppedCount, battleSetting: { enemyClass, enemySelect, detailSetting } });
+        dispatch({ type: "INIT_TURN_LIST", turnList: turnList, droppedCount, battleSetting: { enemyClass, enemySelect, detailSetting }, baseTurn: turnInit });
     };
+
+    // 操作を変えて、index のターンを作り直し、後ろのターンも作り直す（BattleArea に渡すので参照を変えない）。
+    // 作り直したターンを返す
+    const changeOperation = useEventCallback((index, userOperation, unitAdjust) => {
+        const source = index === 0 ? simProc.baseTurn : simProc.turnList[index - 1];
+        const newTurn = rebuildTurn(source, index === 0, userOperation, unitAdjust);
+        dispatch({ type: "UPDATE_TURN", payload: index, turnData: newTurn, recreate: true });
+        return newTurn;
+    });
 
     const [modalIsOpen, setModalIsOpen] = React.useState(false);
     const openModal = () => setModalIsOpen(true);
@@ -228,12 +235,12 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
         // ターンを作り直す。保存データの操作が今のデータと合わないなどで失敗したら、何も変えない
         let turnList = [];
         let droppedCount = 0;
+        let turnInit;
         try {
-            const turnInit = logicInit.getInitBattleData(
+            turnInit = logicInit.getInitBattleData(
                 updatedStyleList, savedEnemy || enemyInfo, saveStyle, battleSetting.detailSetting, setConstraintsAbility, setConstraintsPassive);
-            // 操作は再生の中で書き換わるので、複製を渡す（読込に失敗しても、モーダルが持つ保存データは変えない）
-            droppedCount = recreateTurnData(turnList, turnInit, common.deepClone(saveData.userOperationList), true);
-            turnList.forEach(refreshOverDrive);
+            // 操作はターンが持ち、画面の操作でも書き換えないが、モーダルが持つ保存データとは切り離すため複製を渡す
+            droppedCount = recreateTurnData(turnList, turnInit, common.deepClone(saveData.userOperationList));
         } catch (e) {
             console.error(e);
             return "保存データを読み込めませんでした。";
@@ -250,7 +257,7 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
         // 制約事項更新
         setKey(key + 1);
         // 画面反映。戦闘開始と同じく、ターンを選択してスマホでは戦闘エリアへスクロールする（読み込んだ最後のターンを選択）
-        dispatch({ type: "INIT_TURN_LIST", turnList: turnList, droppedCount, battleSetting });
+        dispatch({ type: "INIT_TURN_LIST", turnList: turnList, droppedCount, battleSetting, baseTurn: turnInit });
         setSettingUpdate(true);
         changeActiveTurn(turnList[turnList.length - 1], true);
         scrollToBattle.current = true;
@@ -335,8 +342,8 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
                         </div>
                     </div>
             }
-            <BattleArea hideMode={hideMode} setHideMode={setHideMode} turnList={simProc.turnList} droppedCount={simProc.droppedCount} battleSetting={simProc.battleSetting} dispatch={dispatch} loadData={loadData} update={update} setUpdate={setUpdate}
-                activeTurn={activeTurn} changeActiveTurn={changeActiveTurn} selectUnit={selectUnit} retargetActiveTurn={retargetActiveTurn} />
+            <BattleArea hideMode={hideMode} setHideMode={setHideMode} turnList={simProc.turnList} droppedCount={simProc.droppedCount} battleSetting={simProc.battleSetting} baseTurn={simProc.baseTurn} dispatch={dispatch} loadData={loadData} update={update} setUpdate={setUpdate}
+                activeTurn={activeTurn} changeActiveTurn={changeActiveTurn} selectUnit={selectUnit} retargetActiveTurn={retargetActiveTurn} changeOperation={changeOperation} />
         </>
     )
 };

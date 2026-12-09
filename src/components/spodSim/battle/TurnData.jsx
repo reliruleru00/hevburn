@@ -3,7 +3,7 @@ import ReactModal from "react-modal";
 import { RANGE, CONDITIONS } from "utils/const";
 import { KB_NEXT, FIELD_LIST } from "components/spodSim/const";
 import { getEffectList, getSkillData } from "utils/common";
-import * as logicOverDrive from "components/spodSim/logic/overDrive";
+import { getInitOverDriveGauge } from "components/spodSim/logic/overDrive";
 import UnitComponent from "./UnitComponent";
 import ModalTargetSelection from "components/spodSim/modal/ModalTargetSelection";
 import ModalEffectSelection from "components/spodSim/modal/ModalEffectSelection";
@@ -16,30 +16,25 @@ import TranscendGauge from "./TranscendGauge";
 import * as constants from "utils/const";
 import { useEventCallback } from "components/spodSim/useEventCallback";
 import enemyIcon from 'assets/img/BtnEventBattleActive.webp';
-import { startAction } from "components/spodSim/logic/action";
 import { getUnitData } from "components/spodSim/logic/check";
-import { getSpCost } from "components/spodSim/logic/cost";
-import { refreshOverDrive, removeOverDrive, startOverDrive } from "components/spodSim/logic/overDrive";
-import { changeStyleInfo, cloneTurn, skillUpdate } from "components/spodSim/logic/replay";
-import { getTurnNumber, setInitSkill } from "components/spodSim/logic/turn";
+import { getCurrentOperation } from "components/spodSim/logic/replay";
+import { getInitSkillId, getTurnNumber } from "components/spodSim/logic/turn";
 
 // スキル選択で対象・効果の選択が必要なときに開くモーダル
 const SELECT_RANGE = [RANGE.ALLY_UNIT, RANGE.SELF_AND_UNIT, RANGE.OTHER_UNIT];
 
-// スキルを変更する（newTurn は複製したターン。これを書き換える）。
-// 対象・効果の選択が必要なら、開くモーダルを返す
-const applySkillChange = (newTurn, skillId, placeNo) => {
-    const selectSkill = newTurn.userOperation.selectSkill[placeNo];
-    selectSkill.skill_id = skillId;
-    skillUpdate(newTurn, skillId, placeNo);
-    const unit = newTurn.unitList.filter(unit => unit.placeNo === placeNo)[0];
+// スキルを変更する（operation は変更する操作。これを書き換える）。
+// 対象・効果の選択が必要なら、それまでの選択を残し（モーダルで選び直す）、開くモーダルを返す
+const applySkillChange = (operation, skillId, placeNo) => {
+    const current = operation.selectSkill[placeNo];
+    const selectSkill = { skill_id: skillId, buffTargetCharaId: null, buffEffectSelectType: null };
+    operation.selectSkill[placeNo] = selectSkill;
 
     let modal = null;
     const buffList = getEffectList(skillId);
     if (buffList.some(buff => SELECT_RANGE.includes(buff.range_area))) {
         modal = { type: "target" };
-    } else {
-        unit.buffTargetCharaId = null;
+        selectSkill.buffTargetCharaId = current.buffTargetCharaId;
     }
 
     let effectType = 0;
@@ -82,80 +77,61 @@ const applySkillChange = (newTurn, skillId, placeNo) => {
     if (effectType !== 0) {
         // 対象と効果の両方が必要なスキルは、効果の選択を優先する（従来どおり）
         modal = { type: "effect", effectType };
-    } else {
-        unit.buffEffectSelectType = null;
+        selectSkill.buffEffectSelectType = current.buffEffectSelectType;
     }
-
-    selectSkill.buffTargetCharaId = unit.buffTargetCharaId;
-    selectSkill.buffEffectSelectType = unit.buffEffectSelectType;
     return modal;
 }
 
-// 前衛後衛ユニット交換
-const exchangeUnit = (old_front, old_back, selectSkill) => {
-    setInitSkill(old_back);
-    setInitSkill(old_front);
-    selectSkill[old_front.placeNo] = { skill_id: old_front.selectSkillId };
-    selectSkill[old_back.placeNo] = { skill_id: old_back.selectSkillId };
+// ユニットの入れ替え（operation は変更する操作。これを書き換える）。
+// 前衛と後衛を入れ替えたときは、2 人とも入れ替え先の位置の初期のスキルにする。前衛同士・後衛同士はスキルも入れ替える
+const swapUnit = (operation, turn, placeNo1, placeNo2) => {
+    const { placeStyle, selectSkill } = operation;
+    [placeStyle[placeNo1], placeStyle[placeNo2]] = [placeStyle[placeNo2], placeStyle[placeNo1]];
+    if ((placeNo1 <= 2) !== (placeNo2 <= 2)) {
+        selectSkill[placeNo1] = { skill_id: getInitSkillId(getUnitData(turn, placeNo2), placeNo1) };
+        selectSkill[placeNo2] = { skill_id: getInitSkillId(getUnitData(turn, placeNo1), placeNo2) };
+    } else {
+        [selectSkill[placeNo1], selectSkill[placeNo2]] = [selectSkill[placeNo2], selectSkill[placeNo1]];
+    }
 }
 
 // memo は props をすべて比較する。handlers は BattleArea で参照を固定しているので、
 // ターンの変更・選択の変更・表示モードの変更があったターンだけが描画し直される
 const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPlaceNo, hideMode, isCapturing, handlers }) => {
-    // ターンの変更は、props の turn を複製（editTurn）して書き換え、commitTurn で確定する。
-    // props の turn（state のターン）とその中のオブジェクトは直接書き換えない（ほかのターンと共有していることがある）
-    const editTurn = () => cloneTurn(turn);
+    // ターンの変更は、操作（userOperation）だけを変えて、handlers.changeOperation でターンを作り直す
+    // （再生と同じ処理でターンを作るので、操作した直後と、保存して読み込んだあとの表示が同じになる）。
+    // 変える操作は、今見えている状態（getCurrentOperation）から作る。後ろのターンも作り直す
 
     // この操作で確定したターン。操作のクリックはこのあとターン全体の onClick（選択中にする）に届くので、
     // そこでは確定後のターンを使う（OD 発動などでターンを特定する項目が変わるため）。同じイベントの間だけ保持する
     const committedTurn = useRef(null);
 
-    // ターンを確定する。recreate のときは後ろのターンも作り直す
-    const commitTurn = (newTurn, recreate) => {
+    // 操作を変えて、ターンを作り直す。change は操作を書き換える関数。unitAdjust は「調整」の値（省略すると今の値のまま）
+    const changeOperation = (change, unitAdjust = turn.unitAdjust) => {
+        const operation = getCurrentOperation(turn);
+        change(operation);
+        const newTurn = handlers.changeOperation(index, operation, unitAdjust);
         committedTurn.current = newTurn;
         queueMicrotask(() => { committedTurn.current = null; });
         handlers.retargetActiveTurn(turn, newTurn);
-        const userOperation = newTurn.userOperation;
-        newTurn.initAddOverDriveGauge = logicOverDrive.calcInitOverDriveGauge(userOperation);
-        // OD再計算
-        refreshOverDrive(newTurn);
-        if ([KB_NEXT.ACTION_OD_1, KB_NEXT.ACTION_OD_2, KB_NEXT.ACTION_OD_3].includes(userOperation.kbAction)) {
-            if (newTurn.calcOverDriveGauge < 100) {
-                userOperation.kbAction = KB_NEXT.ACTION;
-            } else if (newTurn.calcOverDriveGauge < 200) {
-                if ([KB_NEXT.ACTION_OD_2, KB_NEXT.ACTION_OD_3].includes(userOperation.kbAction)) {
-                    userOperation.kbAction = KB_NEXT.ACTION_OD_1;
-                }
-            } else if (newTurn.calcOverDriveGauge < 300) {
-                if ([KB_NEXT.ACTION_OD_3].includes(userOperation.kbAction)) {
-                    userOperation.kbAction = KB_NEXT.ACTION_OD_2;
-                }
-            }
-        }
-        handlers.updateTurn(index, newTurn, recreate);
     }
 
     // 敵の数変更
     const changeEnemyCount = (e) => {
-        const newTurn = editTurn();
-        newTurn.userOperation.enemyCount = Number(e.target.value);
-        newTurn.enemyCount = Number(e.target.value);
-        commitTurn(newTurn, true);
+        const enemyCount = Number(e.target.value);
+        changeOperation(operation => { operation.enemyCount = enemyCount; });
     }
 
     // フィールド変更
     const changeField = (e) => {
-        const newTurn = editTurn();
-        newTurn.userOperation.field = Number(e.target.value);
-        newTurn.field = Number(e.target.value);
-        commitTurn(newTurn, true);
+        const field = Number(e.target.value);
+        changeOperation(operation => { operation.field = field; });
     }
 
     // 行動選択変更
     const changeAction = (e) => {
-        const newTurn = editTurn();
-        newTurn.userOperation.kbAction = Number(e.target.value);
-        commitTurn(newTurn, true);
+        const kbAction = Number(e.target.value);
+        changeOperation(operation => { operation.kbAction = kbAction; });
     }
 
     // 対象・効果を選ぶモーダルを開く
@@ -167,25 +143,20 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
 
     // スキル変更（memo したスキル選択欄に渡すので、参照を変えない）
     const changeSkill = useEventCallback((skillId, placeNo) => {
-        const newTurn = editTurn();
-        const modal = applySkillChange(newTurn, skillId, placeNo);
-        commitTurn(newTurn, true);
+        let modal = null;
+        changeOperation(operation => { modal = applySkillChange(operation, skillId, placeNo); });
         openSkillModal(modal, placeNo);
     });
 
     // OD発動/解除
     function triggerOverDrive(checked, overDriveLevel) {
-        const newTurn = editTurn();
-        const userOperation = newTurn.userOperation;
-        if (checked) {
-            startOverDrive(newTurn, overDriveLevel);
-            userOperation.kbAction = KB_NEXT.ACTION;
-            userOperation.overDriveLevel = overDriveLevel;
-        } else {
-            removeOverDrive(newTurn);
-        }
-        userOperation.triggerOverDrive = checked;
-        commitTurn(newTurn, true);
+        changeOperation(operation => {
+            if (checked) {
+                operation.kbAction = KB_NEXT.ACTION;
+                operation.overDriveLevel = overDriveLevel;
+            }
+            operation.triggerOverDrive = checked;
+        });
     }
 
     // ユニット選択/入れ替え
@@ -219,34 +190,8 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
             return;
         }
         // 入れ替え
-        const newTurn = editTurn();
-        const userOperation = newTurn.userOperation;
-        let selectSkill = userOperation.selectSkill;
-        let placeStyle = userOperation.placeStyle;
-        let newUnit = getUnitData(newTurn, placeNo);
-        let oldUnit = getUnitData(newTurn, oldPlaceNo);
-        if (newUnit && oldUnit) {
-            newUnit.placeNo = oldPlaceNo;
-            oldUnit.placeNo = placeNo;
-        }
-        if (placeNo <= 2 && 3 <= oldPlaceNo) {
-            // 前衛と後衛の交換
-            exchangeUnit(newUnit, oldUnit, selectSkill);
-        } else if (3 <= placeNo && oldPlaceNo <= 2) {
-            // 後衛と前衛の交換
-            exchangeUnit(oldUnit, newUnit, selectSkill);
-        } else {
-            // 前衛同士/後衛同士
-            const tmp_skill = selectSkill[placeNo];
-            selectSkill[placeNo] = selectSkill[oldPlaceNo]
-            selectSkill[oldPlaceNo] = tmp_skill;
-        }
-
-        const tmp_style = placeStyle[placeNo];
-        placeStyle[placeNo] = placeStyle[oldPlaceNo]
-        placeStyle[oldPlaceNo] = tmp_style;
         handlers.selectUnit(turn, -1);
-        commitTurn(newTurn, true);
+        changeOperation(operation => swapUnit(operation, turn, placeNo, oldPlaceNo));
     })
 
     // 備考編集
@@ -254,40 +199,27 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
     // （state のターンは書き換えないので、変わらない部分は前のターンと共有してよい）
     const changeRemark = ((e) => {
         const newTurn = { ...turn, userOperation: { ...turn.userOperation, remark: e.target.value } };
-        handlers.updateTurn(index, newTurn, false);
+        handlers.updateTurn(index, newTurn);
     })
 
     // スタイル変更
+    // スタイル変更（スキルは初期のスキルにする）
     const changeUnitStyle = (placeNo, styleId) => {
-        const newTurn = editTurn();
-        const userOperation = newTurn.userOperation;
-        userOperation.placeStyle[placeNo] = styleId;
-        let unit = newTurn.unitList.filter(unit => unit.placeNo === placeNo)[0];
-        changeStyleInfo(unit, styleId);
-        userOperation.selectSkill[placeNo].skill_id = unit.initSkillId;
-        skillUpdate(newTurn, unit.initSkillId, placeNo);
-        commitTurn(newTurn, true);
+        const unit = getUnitData(turn, placeNo);
+        changeOperation(operation => {
+            operation.placeStyle[placeNo] = styleId;
+            operation.selectSkill[placeNo] = { skill_id: unit.initSkillId };
+        });
     }
 
     // 鬼神化の発動/解除（初期ODゲージと、選択中のスキルの消費SPが変わる）
-    const changeKishin = (placeNo, value) => {
-        const newTurn = editTurn();
-        const unit = getUnitData(newTurn, placeNo);
-        // 鬼神発動
-        unit.kishinTurn = value ? 3 : null;
-        newTurn.userOperation.triggerKishin = value;
-        newTurn.initAddOverDriveGauge = logicOverDrive.calcInitOverDriveGauge(newTurn.userOperation);
-        const modal = applySkillChange(newTurn, unit.selectSkillId, placeNo);
-        commitTurn(newTurn, true);
-        openSkillModal(modal, placeNo);
+    const changeKishin = (value) => {
+        changeOperation(operation => { operation.triggerKishin = value; });
     }
 
     // 次ターン
     function clickNextTurn(e) {
-        let turnData = cloneTurn(turn);
-        startAction(turnData);
-        // ターン開始処理
-        handlers.proceedTurn(turnData);
+        handlers.proceedTurn(turn);
         e.stopPropagation();
     };
 
@@ -298,30 +230,16 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
         effect_type: 0
     });
 
+    // 対象の選択（選択中のスキルの消費量は、ターンを作り直すときに計算し直す）
     const handleSelectTarget = (chara_id) => {
-        const newTurn = editTurn();
-        const unit = newTurn.unitList.filter(unit => unit.placeNo === modalSetting.modalIndex)[0];
-        unit.buffTargetCharaId = chara_id;
-        newTurn.userOperation.selectSkill[modalSetting.modalIndex].buffTargetCharaId = chara_id;
-        commitTurn(newTurn, true);
+        const placeNo = modalSetting.modalIndex;
+        changeOperation(operation => { operation.selectSkill[placeNo].buffTargetCharaId = chara_id; });
     };
 
+    // 効果の選択
     const handleSelectEffect = (effect_type) => {
-        const newTurn = editTurn();
-        const unit = newTurn.unitList.filter(unit => unit.placeNo === modalSetting.modalIndex)[0];
-        unit.buffEffectSelectType = effect_type;
-        newTurn.userOperation.selectSkill[modalSetting.modalIndex].buffEffectSelectType = effect_type;
-        let skillInfo = getSkillData(unit.selectSkillId);
-
-        const selectionConditions = [CONDITIONS.DESTRUCTION_OVER_200, CONDITIONS.HAS_SHADOW,
-        CONDITIONS.DOWN_TURN, CONDITIONS.DP_OVER_100, CONDITIONS.SUPER_DOWN, CONDITIONS.MOTIVATION, CONDITIONS.INVINCIBLE];
-        if (selectionConditions.includes(skillInfo.conditions)) {
-            if (unit.buffEffectSelectType >= 1) {
-                let spCost = getSpCost(newTurn, skillInfo, unit)
-                unit.spCost = spCost;
-            }
-        }
-        commitTurn(newTurn, true);
+        const placeNo = modalSetting.modalIndex;
+        changeOperation(operation => { operation.selectSkill[placeNo].buffEffectSelectType = effect_type; });
     };
 
     const clickBuffIcon = (buffList) => {
@@ -330,7 +248,7 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
 
     const handleOverDrive = (checked) => {
         if (checked) {
-            const overDriveGauge = logicOverDrive.getInitOverDriveGauge(turn);
+            const overDriveGauge = getInitOverDriveGauge(turn);
             if (Math.floor(overDriveGauge / 100) >= 2) {
                 openModal("overdrive");
             } else {
@@ -345,13 +263,12 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
         openModal("unitConfig", placeNo);
     }
 
+    // 調整（SP・EP・トークンを一時的に変える）。値は操作には入れず、ターンに持つ（このターンを作り直すときは残る。
+    // 前のターンを変えたときや読込では、元の値に戻る）。ユニットはキャラで特定する（入れ替えても付いていく）
     const updateUnitData = (placeNo, newData) => {
-        const newTurn = editTurn();
-        let unit = newTurn.unitList.filter(unit => unit.placeNo === placeNo)[0];
-        Object.assign(unit, newData);
-        // 選択中のスキルの消費量を計算し直す（トークン全消費の tokenCost と spCost は、スキル選択時の値を保持しているため）
-        skillUpdate(newTurn, unit.selectSkillId, placeNo);
-        commitTurn(newTurn, true);
+        const unit = getUnitData(turn, placeNo);
+        const unitAdjust = { ...turn.unitAdjust, [unit.style.styleInfo.chara_id]: newData };
+        changeOperation(() => { }, unitAdjust);
     }
 
     const openModal = (type, index, effect_type) => setModalSetting({ isOpen: true, modalIndex: index, modalType: type, effect_type: effect_type });
@@ -361,7 +278,7 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
     // 選択中のターンの目印。「画像として保存」の画像には入れない
     const activeTurnClass = isActiveTurn && !isCapturing ? " active_turn" : "";
 
-    const initOverDriveGauge = logicOverDrive.getInitOverDriveGauge(turn);
+    const initOverDriveGauge = getInitOverDriveGauge(turn);
 
     // 引数をまとめる
     const args = {
@@ -409,22 +326,22 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
                         <UnitComponent turn={turn} key={`unit${placeNo}`} placeNo={placeNo} selectedPlaceNo={selectedPlaceNo} args={args} />
                     )}
                     <div>
-                        <select className="action_select" value={turn.userOperation.kbAction} onChange={(e) => changeAction(e)}>
-                            {turn.userOperation.kbAction === KB_NEXT.ACTION || !isCapturing ?
+                        <select className="action_select" value={turn.kbAction} onChange={(e) => changeAction(e)}>
+                            {turn.kbAction === KB_NEXT.ACTION || !isCapturing ?
                                 <option value={KB_NEXT.ACTION}>行動開始</option> : null}
-                            {turn.userOperation.kbAction === KB_NEXT.ACTION_OD_1 ||
+                            {turn.kbAction === KB_NEXT.ACTION_OD_1 ||
                                 (turn.calcOverDriveGauge >= 100 && turn.overDriveMaxTurn === 0) ?
                                 <option value={KB_NEXT.ACTION_OD_1}>行動開始+OD1</option> : null}
-                            {turn.userOperation.kbAction === KB_NEXT.ACTION_OD_2 ||
+                            {turn.kbAction === KB_NEXT.ACTION_OD_2 ||
                                 (turn.calcOverDriveGauge >= 200 && turn.overDriveMaxTurn === 0) ?
                                 <option value={KB_NEXT.ACTION_OD_2}>行動開始+OD2</option> : null}
-                            {turn.userOperation.kbAction === KB_NEXT.ACTION_OD_3 ||
+                            {turn.kbAction === KB_NEXT.ACTION_OD_3 ||
                                 (turn.calcOverDriveGauge >= 300 && turn.overDriveMaxTurn === 0) ?
                                 <option value={KB_NEXT.ACTION_OD_3}>行動開始+OD3</option> : null}
-                            {turn.userOperation.kbAction === KB_NEXT.ACTION_OD_4 ||
+                            {turn.kbAction === KB_NEXT.ACTION_OD_4 ||
                                 (turn.calcOverDriveGauge >= 400 && turn.maxOverDriveGauge >= 400 && turn.overDriveMaxTurn === 0) ?
                                 <option value={KB_NEXT.ACTION_OD_4}>行動開始+OD4</option> : null}
-                            {turn.userOperation.kbAction === KB_NEXT.ACTION_OD_5 ||
+                            {turn.kbAction === KB_NEXT.ACTION_OD_5 ||
                                 (turn.calcOverDriveGauge >= 500 && turn.maxOverDriveGauge >= 500 && turn.overDriveMaxTurn === 0) ?
                                 <option value={KB_NEXT.ACTION_OD_5}>行動開始+OD5</option> : null}
                         </select>
@@ -433,7 +350,8 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPl
                             style={{
                                 justifyContent: "flex-end",
                             }}>
-                            {initOverDriveGauge >= 100 && !turn.additionalTurn && (turn.overDriveNumber === 0 || turn.triggerOverDrive) ?
+                            {/* 発動済みなら、ゲージが足りなくなっていても解除できるように出す */}
+                            {(initOverDriveGauge >= 100 || turn.triggerOverDrive) && !turn.additionalTurn && (turn.overDriveNumber === 0 || turn.triggerOverDrive) ?
                                 <input type="checkbox" className="trigger_over_drive" checked={turn.triggerOverDrive} onChange={(e) => handleOverDrive(e.target.checked)} />
                                 : null}
                             {isLastTurn ?

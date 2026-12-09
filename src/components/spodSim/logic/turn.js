@@ -18,7 +18,8 @@ export const startTurn = (turnData) => {
         // 追加ターン開始
         logicAbility.abilityAction(ABILITY_TIMING.ADDITIONAL_TURN, turnData);
     } else {
-        let kbAction = turnData.userOperation.kbAction;
+        // 前のターンで実際に行った行動の選択（最初のターンは未設定）
+        let kbAction = turnData.kbAction;
         if (kbAction === KB_NEXT.ACTION) {
             // 行動開始時
             logicAbility.abilityAction(ABILITY_TIMING.ACTION_START, turnData);
@@ -261,19 +262,18 @@ const unitTurnProceed = (unit, turnData) => {
     }
 }
 
-export const setInitSkill = (unit) => {
-    if (unit.placeNo < 3) {
-        unit.selectSkillId = unit.initSkillId;
-        unit.spCost = 0;
-    } else {
-        if (checkAbilityExist(unit[`ability_${ABILITY_TIMING.OTHER}`], 1530)) {
-            // 湯めぐり
-            unit.selectSkillId = constants.SKILL_ID.AUTO_PURSUIT;
-        } else {
-            unit.selectSkillId = constants.SKILL_ID.NONE;
-        }
-        unit.spCost = 0;
+// placeNo の位置での初期のスキル（前衛は通常攻撃・指揮行動、後衛は無し・自動追撃）
+export const getInitSkillId = (unit, placeNo) => {
+    if (placeNo < 3) {
+        return unit.initSkillId;
     }
+    // 湯めぐり
+    return checkAbilityExist(unit[`ability_${ABILITY_TIMING.OTHER}`], 1530) ? constants.SKILL_ID.AUTO_PURSUIT : constants.SKILL_ID.NONE;
+}
+
+export const setInitSkill = (unit) => {
+    unit.selectSkillId = getInitSkillId(unit, unit.placeNo);
+    unit.spCost = 0;
     unit.buffEffectSelectType = null;
     unit.buffTargetCharaId = null;
 }

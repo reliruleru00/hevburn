@@ -8,7 +8,7 @@ const UNREADABLE_MESSAGE = "このデータは読み込めません。データ�
 // 保存・読込のモーダル。
 // 保存名の入力・上書きの確認・エラーは、ブラウザのダイアログ（prompt/confirm/alert）を使わずモーダルの中に出す
 // （アプリ内ブラウザではダイアログが出ずに、何も起きないことがあるため）
-const ModalSaveLoad = ({ mode, handleClose, turnList, battleSetting, loadData, update, setUpdate }) => {
+const ModalSaveLoad = ({ mode, handleClose, turnList, battleSetting, baseTurn, loadData, update, setUpdate }) => {
     // 選択中のスロット（スロット番号、またはファイル）と、その下に出す内容
     // { slot, name, saveData, error }
     const [selected, setSelected] = useState(null);
@@ -35,7 +35,7 @@ const ModalSaveLoad = ({ mode, handleClose, turnList, battleSetting, loadData, u
         const i = selected.slot;
         const saveData = {
             dataName: dataName.trim() || `データ${i + 1}`,
-            ...createSaveData(turnList, battleSetting),
+            ...createSaveData(turnList, battleSetting, baseTurn),
         };
         localStorage.setItem(`sim_data_${i}`, compressString(JSON.stringify(saveData)));
         handleClose();
@@ -53,7 +53,7 @@ const ModalSaveLoad = ({ mode, handleClose, turnList, battleSetting, loadData, u
 
     // ファイルへ出力
     const clickOutput = () => {
-        const saveData = createSaveData(turnList, battleSetting);
+        const saveData = createSaveData(turnList, battleSetting, baseTurn);
         downloadStringAsFile(compressString(JSON.stringify(saveData)), getDownloadFileName("sim_data", "sav"));
         handleClose();
     };
@@ -161,10 +161,11 @@ const SAVE_VERSION = 2;
 // 操作のうち、保存に不要な項目（再生のときに作り直すもの、使っていないもの）
 const UNSAVED_OPERATION_KEYS = ["used", "selectedPlaceNo"];
 
-// 保存データを作る。敵と詳細設定は、今の戦闘を作ったときのもの（battleSetting）
-const createSaveData = (turnList, battleSetting) => ({
+// 保存データを作る。部隊は戦闘の初期データ（baseTurn）から取る（最初のターンでスタイルを変更していても、変更前のスタイル）。
+// 敵と詳細設定は、今の戦闘を作ったときのもの（battleSetting）
+const createSaveData = (turnList, battleSetting, baseTurn) => ({
     version: SAVE_VERSION,
-    unitDataList: convertUnitDataList(turnList[0]),
+    unitDataList: convertUnitDataList(baseTurn),
     enemy: battleSetting ? { enemyClass: battleSetting.enemyClass, enemySelect: battleSetting.enemySelect } : undefined,
     detailSetting: battleSetting?.detailSetting,
     userOperationList: turnList.map(turn => {

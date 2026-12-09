@@ -4,12 +4,10 @@ import TurnData from "components/spodSim/battle/TurnData";
 import ModalSaveLoad from "components/spodSim/modal/ModalSaveLoad";
 import ModalLogHistory from "components/spodSim/modal/ModalLogHistory";
 import domtoimage from 'dom-to-image';
-import { refreshOverDrive } from "components/spodSim/logic/overDrive";
-import { compareUserOperation } from "components/spodSim/logic/replay";
-import { startTurn } from "components/spodSim/logic/turn";
+import { buildNextTurn, compareUserOperation } from "components/spodSim/logic/replay";
 import { getDownloadFileName } from "utils/common";
 
-const BattleArea = React.memo(({ hideMode, setHideMode, turnList, droppedCount, battleSetting, dispatch, loadData, update, setUpdate, activeTurn, changeActiveTurn, selectUnit, retargetActiveTurn }) => {
+const BattleArea = React.memo(({ hideMode, setHideMode, turnList, droppedCount, battleSetting, baseTurn, dispatch, loadData, update, setUpdate, activeTurn, changeActiveTurn, selectUnit, retargetActiveTurn, changeOperation }) => {
     const [isCapturing, setIsCapturing] = React.useState(false);  // キャプチャ中の状態を管理
     const elementRef = React.useRef(null); // キャプチャ対象の要素参照
 
@@ -87,11 +85,9 @@ const BattleArea = React.memo(({ hideMode, setHideMode, turnList, droppedCount, 
     // TurnData は memo しているので、参照が変わらないようにする（使う関数はどれも参照が変わらない）
     const handlers = React.useMemo(() => ({
         // ターンを進める
-        proceedTurn: (turnData) => {
-            // ターン開始処理
-            startTurn(turnData);
-            refreshOverDrive(turnData);
-            // 次ターン追加
+        proceedTurn: (turn) => {
+            // 次ターン追加（操作は初期値）
+            const turnData = buildNextTurn(turn, false);
             dispatch({ type: 'ADD_TURN_LIST', payload: turnData });
             changeActiveTurn(turnData);
         },
@@ -100,14 +96,16 @@ const BattleArea = React.memo(({ hideMode, setHideMode, turnList, droppedCount, 
             // ターン削除
             dispatch({ type: 'DEL_TURN_LIST', payload: seqTurn });
         },
-        // ターン更新（recreate のときは後ろのターンも作り直す）
-        updateTurn: (seqTurn, turnData, recreate) => {
-            dispatch({ type: 'UPDATE_TURN', payload: seqTurn, turnData: turnData, recreate: recreate });
+        // ターン更新（計算に影響しない変更だけ。後ろのターンは作り直さない）
+        updateTurn: (seqTurn, turnData) => {
+            dispatch({ type: 'UPDATE_TURN', payload: seqTurn, turnData: turnData, recreate: false });
         },
+        // 操作を変えて、ターンと後ろのターンを作り直す（作り直したターンを返す）
+        changeOperation,
         changeActiveTurn,
         selectUnit,
         retargetActiveTurn,
-    }), [dispatch, changeActiveTurn, selectUnit, retargetActiveTurn]);
+    }), [dispatch, changeActiveTurn, selectUnit, retargetActiveTurn, changeOperation]);
 
     const changeHideMode = (e) => {
         const hideMode = e.target.checked;
@@ -169,7 +167,7 @@ const BattleArea = React.memo(({ hideMode, setHideMode, turnList, droppedCount, 
                         modal.mode === "log" && <ModalLogHistory turnData={turnList[turnList.length - 1]} />
                     }
                     {
-                        modal.mode !== "log" && <ModalSaveLoad mode={modal.mode} handleClose={closeModal} turnList={turnList} battleSetting={battleSetting} loadData={loadData} update={update} setUpdate={setUpdate} />
+                        modal.mode !== "log" && <ModalSaveLoad mode={modal.mode} handleClose={closeModal} turnList={turnList} battleSetting={battleSetting} baseTurn={baseTurn} loadData={loadData} update={update} setUpdate={setUpdate} />
                     }
                 </ReactModal>
             }

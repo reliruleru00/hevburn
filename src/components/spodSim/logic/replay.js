@@ -6,8 +6,9 @@ import * as constants from "utils/const";
 import * as common from "utils/common";
 import skillList from "data/skillList";
 import { startAction } from "./action";
+import { checkBuffExist } from "./check";
 import { getSpCost } from "./cost";
-import { getOverDrive, refreshOverDrive, startOverDrive } from "./overDrive";
+import { getOverDrive, startOverDrive } from "./overDrive";
 import { startTurn, setInitSkill } from "./turn";
 
 // スキルデータ更新
@@ -27,22 +28,17 @@ export const skillUpdate = (turnData, skillId, placeNo) => {
     }
 }
 
-// ユーザ操作の取得
-const updateUserOperation = (userOperationList, turnData) => {
-    let filtered = userOperationList.filter((item) =>
-        compareUserOperation(item, turnData) === 0
-    );
-    let userOperation = turnData.userOperation;
-    if (filtered.length === 0) {
-        turnData.userOperation.kbAction = KB_NEXT.ACTION;
-        userOperationList.push(turnData.userOperation);
-        // 表示確認用
+// ユーザ操作の取得。turnData に合う操作を一覧から探してターンに設定し、反映した操作として usedSet に入れる。
+// 合う操作がなければ、ターン開始時の初期値の操作を一覧に加える
+const updateUserOperation = (userOperationList, turnData, usedSet) => {
+    let userOperation = userOperationList.find((item) => compareUserOperation(item, turnData) === 0);
+    if (!userOperation) {
+        userOperation = turnData.userOperation;
+        userOperationList.push(userOperation);
         userOperationList.sort((a, b) => compareUserOperation(a, b));
-    } else {
-        userOperation = filtered[0];
-        turnData.userOperation = userOperation;
     }
-    userOperation.used = true;
+    turnData.userOperation = userOperation;
+    usedSet.add(userOperation);
 }
 
 export const changeStyleInfo = (unit, styleId) => {
@@ -88,83 +84,149 @@ export const changeStyleInfo = (unit, styleId) => {
     });
 }
 
-// ユーザ操作をターンに反映
-const reflectUserOperation = (turnData, isLoadMode) => {
-    // 敵の数・フィールド（画面で変えたターンだけ値がある。スキルや OD の計算で使うので最初に反映する）
-    if (turnData.userOperation.enemyCount != null) {
-        turnData.enemyCount = turnData.userOperation.enemyCount;
-    }
-    if (turnData.userOperation.field != null) {
-        turnData.field = turnData.userOperation.field;
-    }
-    // 固有状態
-    const triggerKishin = turnData.userOperation.triggerKishin;
+// 配置の操作が、追加ターンで行える入れ替えか（前衛のうち、追加ターンを得たユニット同士だけ）
+const isValidAdditionalPlace = (turnData, placeList) =>
+    turnData.unitList.every(unit => {
+        if (unit.blank) return true;
+        const placeNo = placeList.get(unit);
+        return placeNo === unit.placeNo || (unit.additionalTurn && unit.placeNo <= 2 && placeNo <= 2);
+    });
 
-    // 配置変更
+// 鬼神化を発動できるか（画面で鬼神化のチェックを出す条件と同じ。鬼神化中・行動不能のときはできない）
+const canTriggerKishin = (unit) => !unit.kishinTurn && !checkBuffExist(unit.buffList, constants.BUFF.RECOIL);
+
+// ユーザ操作をターンに反映する。操作（userOperation）は書き換えず、実際に反映した結果はターンの側に持つ:
+// 行動の選択（kbAction）、OD の発動（triggerOverDrive）、鬼神化の発動（triggerKishin）、各ユニットの配置とスキル。
+// 操作のうち、今のターンでは行えないもの（持っていないスキル、追加ターン・OD 中の OD 発動など）は反映しない。
+// ただし「行動開始+OD」と OD の発動は、OD ゲージが足りなくても操作どおりに行う（ゲージはマイナスになる。
+// 前のターンを変えたときに、後ろのターンの操作を変えないため）。
+// unitAdjust は「調整」で一時的に変えたユニットの値（キャラ ID → 値）
+const reflectUserOperation = (turnData, unitAdjust) => {
+    const userOperation = turnData.userOperation;
+    // 敵の数・フィールド（画面で変えたターンだけ値がある。スキルや OD の計算で使うので最初に反映する）
+    if (userOperation.enemyCount != null) {
+        turnData.enemyCount = userOperation.enemyCount;
+    }
+    if (userOperation.field != null) {
+        turnData.field = userOperation.field;
+    }
+
+    // スタイル変更と、操作での配置
+    const placeList = new Map();
     turnData.unitList.forEach((unit) => {
         if (unit.blank) return;
-        let operationPlaceNo = turnData.userOperation.placeStyle.findIndex((item) =>
-            item === unit.style.styleInfo.style_id || item === changeStyle[unit.style.styleInfo.style_id]);
-        let styleId = unit.style.styleInfo.style_id;
-        let operationStyleId = turnData.userOperation.placeStyle[operationPlaceNo];
-        // スタイル変更
+        const styleId = unit.style.styleInfo.style_id;
+        const operationPlaceNo = userOperation.placeStyle.findIndex((item) => item === styleId || item === changeStyle[styleId]);
+        if (operationPlaceNo < 0) {
+            placeList.set(unit, unit.placeNo);
+            return;
+        }
+        const operationStyleId = userOperation.placeStyle[operationPlaceNo];
         if (styleId !== operationStyleId) {
             changeStyleInfo(unit, operationStyleId);
         }
-        // 配置変更
-        if (operationPlaceNo >= 0) {
-            if (turnData.additionalTurn) {
-                if (!isLoadMode) {
-                    if (operationPlaceNo !== unit.placeNo) {
-                        setInitSkill(unit);
-                        turnData.userOperation.placeStyle[operationPlaceNo] = turnData.userOperation.placeStyle[unit.placeNo];
-                        turnData.userOperation.placeStyle[unit.placeNo] = unit.style.styleInfo.style_id;
-                    }
-                    return;
-                }
-            }
-            unit.placeNo = operationPlaceNo;
-        }
-        // 鬼神状態
-        if (styleId === constants.STYLE_ID.TEDUKA) {
-            if (triggerKishin) {
-                turnData.initAddOverDriveGauge = 15;
-                if (!unit.kishinTurn) {
-                    // 設定されてない場合の設定
-                    unit.kishinTurn = 3
-                } else if (unit.kishinTurn !== 3) {
-                    // 既に設定済みの上書き
-                    turnData.userOperation.triggerKishin = false;
-                    turnData.initAddOverDriveGauge = 0;
-                }
-            }
-        }
-    })
-    // オーバードライブ発動
-    if (turnData.userOperation.triggerOverDrive && turnData.overDriveGauge > 100) {
-        startOverDrive(turnData, turnData.userOperation.overDriveLevel);
+        placeList.set(unit, operationPlaceNo);
+    });
+    // 配置変更（追加ターンは、行える入れ替えのときだけ）
+    if (!turnData.additionalTurn || isValidAdditionalPlace(turnData, placeList)) {
+        placeList.forEach((placeNo, unit) => {
+            unit.placeNo = placeNo;
+        });
     }
-    // スキル設定
+
+    // 鬼神化
+    turnData.triggerKishin = false;
+    const unitTezuka = turnData.unitList.find(unit => !unit.blank && unit.style.styleInfo.style_id === constants.STYLE_ID.TEDUKA);
+    if (userOperation.triggerKishin && unitTezuka && canTriggerKishin(unitTezuka)) {
+        unitTezuka.kishinTurn = 3;
+        turnData.initAddOverDriveGauge = 15;
+        turnData.triggerKishin = true;
+    }
+
+    // オーバードライブ発動（追加ターンと OD 中は発動できない。OD ゲージが足りなくても、操作したレベルで発動する）
+    turnData.overDriveLevel = 0;
+    if (userOperation.triggerOverDrive && !turnData.additionalTurn && turnData.overDriveNumber === 0) {
+        turnData.overDriveLevel = userOperation.overDriveLevel || 1;
+        startOverDrive(turnData, turnData.overDriveLevel);
+    }
+
+    // スキル設定（持っていないスキルは、初期のスキル）
     turnData.unitList.forEach((unit) => {
         if (unit.blank) return;
-        const skill = turnData.userOperation.selectSkill[unit.placeNo];
-        const hasSkill = unit.skillList.some(obj => obj.skill_id === skill.skill_id);
-        if (hasSkill && skill) {
+        const skill = userOperation.selectSkill[unit.placeNo];
+        if (skill && unit.skillList.some(obj => obj.skill_id === skill.skill_id)) {
             unit.buffTargetCharaId = skill.buffTargetCharaId;
             unit.buffEffectSelectType = skill.buffEffectSelectType;
+            skillUpdate(turnData, skill.skill_id, unit.placeNo);
         } else {
-            turnData.userOperation.selectSkill[unit.placeNo].skill_id = unit.initSkillId;
+            skillUpdate(turnData, unit.initSkillId, unit.placeNo);
         }
-        skillUpdate(turnData, turnData.userOperation.selectSkill[unit.placeNo].skill_id, unit.placeNo);
-    })
-    // OD再計算
-    turnData.calcOverDriveGauge = getOverDrive(turnData);
-    // 行動反映
-    if (turnData.calcOverDriveGauge < 100) {
-        turnData.userOperation.kbAction = KB_NEXT.ACTION;
+    });
+
+    // 調整（選択中のスキルの消費量は、調整した値で計算し直す）
+    turnData.unitAdjust = unitAdjust || null;
+    if (unitAdjust) {
+        turnData.unitList.forEach((unit) => {
+            const adjust = !unit.blank && unitAdjust[unit.style.styleInfo.chara_id];
+            if (adjust) {
+                Object.assign(unit, adjust);
+                skillUpdate(turnData, unit.selectSkillId, unit.placeNo);
+            }
+        });
     }
-    // OD発動反映
-    turnData.triggerOverDrive = turnData.userOperation.triggerOverDrive;
+
+    // OD再計算と、行動の選択の反映（OD ゲージが足りなくても、操作どおり）
+    turnData.calcOverDriveGauge = getOverDrive(turnData);
+    turnData.kbAction = userOperation.kbAction;
+}
+
+// 前のターン（最初のターンは戦闘の初期データ）から、次のターンを始める（行動とターン開始の処理）。
+// 操作はまだ反映しない（ターン開始時の初期値の操作が入る）。source は書き換えない
+const startNextTurn = (source, isFirst) => {
+    const turnData = cloneTurn(source);
+    if (!isFirst) {
+        startAction(turnData);
+    }
+    startTurn(turnData);
+    return turnData;
+}
+
+// 次のターンを作る（操作は初期値）。isFirst は、source が戦闘の初期データのとき
+export const buildNextTurn = (source, isFirst) => {
+    const turnData = startNextTurn(source, isFirst);
+    reflectUserOperation(turnData);
+    return turnData;
+}
+
+// ターンを、操作を変えて作り直す。source はそのターンの前のターン（最初のターンなら戦闘の初期データで、isFirst を true）。
+// 画面の操作は、操作（userOperation）だけを変えてこれを呼ぶ。再生（recreateTurnData）と同じ処理でターンを作るので、
+// 操作した直後の表示と、保存して読み込んだあとの表示が同じになる
+export const rebuildTurn = (source, isFirst, userOperation, unitAdjust) => {
+    const turnData = startNextTurn(source, isFirst);
+    // ターンを特定する項目は、作り直したターンのもの（同じ前のターンから作るので、元の操作と変わらない）
+    const { turnNumber, finishAction, endDriveTriggerCount, overDriveNumber, additionalCount } = turnData.userOperation;
+    turnData.userOperation = { ...userOperation, turnNumber, finishAction, endDriveTriggerCount, overDriveNumber, additionalCount };
+    reflectUserOperation(turnData, unitAdjust);
+    return turnData;
+}
+
+// ターンに実際に反映されている内容を、操作の形で返す（新しいオブジェクト）。
+// 画面の操作は、これを変えて rebuildTurn に渡す（今見えている状態に、その操作を加えたものを記録する）
+export const getCurrentOperation = (turn) => {
+    const units = [0, 1, 2, 3, 4, 5].map(placeNo => turn.unitList.find(unit => unit.placeNo === placeNo));
+    return {
+        ...turn.userOperation,
+        selectSkill: units.map(unit => !unit || unit.blank ? null : {
+            skill_id: unit.selectSkillId,
+            buffTargetCharaId: unit.buffTargetCharaId ?? null,
+            buffEffectSelectType: unit.buffEffectSelectType ?? null,
+        }),
+        placeStyle: units.map(unit => !unit || unit.blank ? 0 : unit.style.styleInfo.style_id),
+        kbAction: turn.kbAction,
+        triggerOverDrive: !!turn.triggerOverDrive,
+        overDriveLevel: turn.triggerOverDrive ? turn.overDriveLevel : turn.userOperation.overDriveLevel,
+        triggerKishin: !!turn.triggerKishin,
+    };
 }
 
 // ユーザ操作の比較
@@ -195,33 +257,28 @@ export const cloneTurn = (turn) => {
     return clone;
 }
 
-// ターンデータ再生成。反映できなかった操作のうち、ユーザーが何か選んでいたものの数を返す（hasUserChoice）
-export const recreateTurnData = (turnList, turnData, userOperationList, isLoadMode) => {
-    // ユーザ操作リストのチェック
-    userOperationList.forEach((item) => {
-        item.used = compareUserOperation(item, turnData) <= 0;
-    })
+// ターンデータ再生成。turnData から後ろのターンを、操作の一覧（userOperationList）を再生して作り、turnList に加える。
+// turnList が空のときは、turnData は戦闘の初期データ（最初のターンから作る）。
+// 操作の一覧には、合う操作がなかったターンの初期値の操作が加わる（一覧の操作そのものは書き換えない）。
+// 反映できなかった操作のうち、ユーザーが何か選んでいたものの数を返す（hasUserChoice）
+export const recreateTurnData = (turnList, turnData, userOperationList) => {
+    // 反映した操作（turnData までのものは反映済み）
+    const usedSet = new Set(userOperationList.filter((item) => compareUserOperation(item, turnData) <= 0));
 
     while (compareUserOperation(turnData.userOperation, userOperationList[userOperationList.length - 1]) < 0) {
-        // 現ターン処理
-        turnData = cloneTurn(turnData);
-        if (!isLoadMode || turnList.length > 0) {
-            // ロード時の最初ターンは処理しない)
-            startAction(turnData);
-        }
-        startTurn(turnData);
+        turnData = startNextTurn(turnData, turnList.length === 0);
         turnList.push(turnData);
         // ユーザ操作の更新
-        updateUserOperation(userOperationList, turnData);
+        updateUserOperation(userOperationList, turnData, usedSet);
         // ユーザ操作をターンに反映
-        reflectUserOperation(turnData, isLoadMode);
+        reflectUserOperation(turnData);
     }
     // 反映できなかった操作（前のターンを変えてターンの並びが変わり、合うターンがなくなったもの）のうち、
     // ユーザーが何か選んでいたものの数を返す
     let droppedCount = 0;
     let lastUsed = null;
     userOperationList.forEach((item, index) => {
-        if (item.used) {
+        if (usedSet.has(item)) {
             lastUsed = item;
         } else if (hasUserChoice(item, userOperationList[index - 1], lastUsed)) {
             droppedCount++;
@@ -250,11 +307,10 @@ const hasUserChoice = (operation, prev, lastUsed) => {
 // index のターンより後ろのターンを作り直した、新しいターンリストと、反映できなかった操作の数を返す。
 // 引数の turnList と、その中のターン・ユーザ操作は書き換えない（reducer から呼ぶため）
 export const recreateFollowingTurns = (turnList, index) => {
-    // ユーザ操作は再生成の中で書き換わるので、複製を渡す
-    const userOperationList = turnList.map(turn => deepClone(turn.userOperation));
+    // 一覧には操作が加わるので、新しい配列で渡す（操作そのものは書き換えないので、複製しない）
+    const userOperationList = turnList.map(turn => turn.userOperation);
     const newTurnList = turnList.slice(0, index + 1);
-    const droppedCount = recreateTurnData(newTurnList, turnList[index], userOperationList, false);
-    newTurnList.slice(index + 1).forEach(refreshOverDrive);
+    const droppedCount = recreateTurnData(newTurnList, turnList[index], userOperationList);
     return { turnList: newTurnList, droppedCount };
 }
 

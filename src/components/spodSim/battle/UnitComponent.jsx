@@ -170,7 +170,6 @@ const UnitComponent = ({ turn, placeNo, selectedPlaceNo, args }) => {
         changeUnitStyle, changeSkill, changeSelectUnit, clickBuffIcon, clickUnitConfig, changeKishin,
         isActiveTurn, hideMode, isCapturing
     } = args;
-    const userOperation = turn.userOperation;
     const unit = turn.unitList.filter(unit => unit.placeNo === placeNo)[0];
 
     let icon = icons[unit?.style?.styleInfo?.image_url] || crossIcon;
@@ -179,10 +178,10 @@ const UnitComponent = ({ turn, placeNo, selectedPlaceNo, args }) => {
         loopLimit = 4;
     }
     let className = "flex " + (placeNo === selectedPlaceNo ? "unit_selected" : "");
-    const selectSkill = turn.userOperation.selectSkill[placeNo];
+    // 選んだ対象（ターンに反映されているもの）
     let targetIcon = undefined;
-    if (selectSkill && selectSkill.skill_id && selectSkill.buffTargetCharaId) {
-        const targetUnit = turn.unitList.filter(unit => unit?.style?.styleInfo.chara_id === selectSkill.buffTargetCharaId)[0];
+    if (unit && !unit.blank && unit.selectSkillId && unit.buffTargetCharaId) {
+        const targetUnit = turn.unitList.filter(other => other?.style?.styleInfo.chara_id === unit.buffTargetCharaId)[0];
         targetIcon = icons[targetUnit?.style?.styleInfo?.image_url]
     }
 
@@ -244,12 +243,12 @@ const UnitComponent = ({ turn, placeNo, selectedPlaceNo, args }) => {
                                 </div>
                             );
                         };
-                        // 未設定（undefined）は未発動として扱う（checked を常に真偽値にする）
-                        const kishin = !!userOperation.triggerKishin;
+                        // ターンに反映されている鬼神化の発動（checked を常に真偽値にする）
+                        const kishin = !!turn.triggerKishin;
                         return (
                             <div className="flex text-sm">
                                 <span>
-                                    <input id="kishin" type="checkbox" checked={kishin} onChange={() => changeKishin(placeNo, !kishin)} />
+                                    <input id="kishin" type="checkbox" checked={kishin} onChange={() => changeKishin(!kishin)} />
                                     <label className="checkbox01" htmlFor="kishin">
                                         鬼神化
                                     </label>

@@ -186,7 +186,8 @@ const BuffArea = ({ argument, buffGroup, abilityList, passiveList, resonanceList
     return (
         <div className="buff_area text-right mx-auto">
             <div className="flex justify-between items-center w-full">
-                <div className="ml-6">
+                {/* 押し間違えないよう、2 つのボタンの間を空ける（狭い画面では縦に並ぶ） */}
+                <div className="ml-6 flex flex-col sm:flex-row gap-1 sm:gap-2">
                     <input
                         className="buff_btn"
                         defaultValue="全て外す"

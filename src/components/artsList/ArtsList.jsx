@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import artsList from 'data/artsList';
 import charaData from 'data/charaData';
+import ConfirmModal from 'components/ConfirmModal';
 import artsImage from 'assets/arts';
 import { getDownloadFileName } from 'utils/common';
 
@@ -45,7 +46,10 @@ const ArtsList = () => {
         setSelectCount(select === "1" ? selectCount - 1 : selectCount + 1);
     }
 
+    // 全選択・全解除は、登録した所持状況をまとめて上書きして元に戻せないので、確認してから行う
+    const [confirmSelect, setConfirmSelect] = useState(null);
     const handleSelectClick = (select) => {
+        setConfirmSelect(null);
         let selectCount = 0;
         troopList.forEach((troops) => {
             let artsSplit = Array(TROOPS_ARTS_COUNT[troops] * 6).fill(select);
@@ -82,10 +86,10 @@ const ArtsList = () => {
                     </div>
                     <div className="text-right">
                         <input type="button" className="w-16 mt-2 mb-2 default" value="全選択"
-                            onClick={() => handleSelectClick("1")}
+                            onClick={() => setConfirmSelect("1")}
                         />
-                        <input type="button" className="w-16 mt-2 mb-2 default" value="全解除"
-                            onClick={() => handleSelectClick("0")}
+                        <input type="button" className="w-16 mt-2 mb-2 ml-2 default" value="全解除"
+                            onClick={() => setConfirmSelect("0")}
                         />
                     </div>
                     {/* 画面が狭いときは、枚数を 1 行のまま保ち、シーズンの選択を次の行に回す */}
@@ -143,6 +147,13 @@ const ArtsList = () => {
             </div>
             <br />
             <br />
+            <ConfirmModal
+                isOpen={confirmSelect !== null}
+                title={confirmSelect === "1" ? "全選択" : "全解除"}
+                message={`表示中の部隊のアーツを全て${confirmSelect === "1" ? "所持" : "未所持"}にします。今の所持状況は元に戻せません。よろしいですか？`}
+                onConfirm={() => handleSelectClick(confirmSelect)}
+                onCancel={() => setConfirmSelect(null)}
+            />
         </div>
     );
 }

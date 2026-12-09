@@ -5,6 +5,7 @@ import thumbnail from 'assets/thumbnail';
 import troop from 'assets/troop';
 import ReactModal from "react-modal";
 import ModalDownload from './ModalDownload';
+import ConfirmModal from 'components/ConfirmModal';
 
 // 比較関数
 export function compare(a, b) {
@@ -49,10 +50,13 @@ const StyleChecker = () => {
         setUpdate(update + 1);
     }
 
+    // 全選択・全解除は、登録した所持状況をまとめて上書きして元に戻せないので、確認してから行う
+    const [confirmSelect, setConfirmSelect] = useState(null);
     const handleSelectClick = (select) => {
         ssStyleList.forEach((style) => {
             saveLocalStorage(style.style_id, select);
         })
+        setConfirmSelect(null);
         setUpdate(update + 1);
     }
 
@@ -110,13 +114,13 @@ const StyleChecker = () => {
                             className="w-16 mt-2 mb-2"
                             defaultValue="全選択"
                             type="button"
-                            onClick={() => handleSelectClick("1")}
+                            onClick={() => setConfirmSelect("1")}
                         />
                         <input
-                            className="w-16 mt-2 mb-2"
+                            className="w-16 mt-2 mb-2 ml-2"
                             defaultValue="全解除"
                             type="button"
-                            onClick={() => handleSelectClick("0")}
+                            onClick={() => setConfirmSelect("0")}
                         />
                     </div>
                     {Object.keys(TROOP_LIST).map(key => {
@@ -158,6 +162,15 @@ const StyleChecker = () => {
             >
                 <ModalDownload target={target} />
             </ReactModal>
+            <ConfirmModal
+                isOpen={confirmSelect !== null}
+                title={confirmSelect === "1" ? "全選択" : "全解除"}
+                message={confirmSelect === "1"
+                    ? "全てのスタイルを所持にします。今の所持状況は元に戻せません。よろしいですか？"
+                    : "全てのスタイルを未所持にします。今の所持状況は元に戻せません。よろしいですか？"}
+                onConfirm={() => handleSelectClick(confirmSelect)}
+                onCancel={() => setConfirmSelect(null)}
+            />
             <div className='mt-2'>
                 <div className="w-[300px] mx-auto text-center">
                     <div className="flex text-2xl font-bold">

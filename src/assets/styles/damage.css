@@ -654,10 +654,11 @@ table td {
     height: 30px;
 }
 
+/* 最小値・最大値は数字の長さに合わせ、括弧と「～」に詰めて表示する */
 :where(.dmg-calc-page) .min_damage {
     font-weight: 500;
     font-size: 14px;
-    width: 100px;
+    margin: 0 2px;
 }
 
 :where(.dmg-calc-page) .damage-flex {
@@ -723,7 +724,6 @@ table td {
     :where(.dmg-calc-page) .min_damage {
         font-weight: bold;
         font-size: 12px;
-        width: 70px;
     }
 
     :where(.dmg-calc-page) .damage-flex {

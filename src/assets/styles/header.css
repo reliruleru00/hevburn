@@ -15,6 +15,12 @@ a.header_link {
     white-space: nowrap;
 }
 
+/* 開いているページの項目は、色を反転して区別する（部隊選択のボタンと同じ考え方） */
+a.header_link.active {
+    color: #ffffff;
+    background-color: #005400;
+}
+
 .hamburger {
     margin: 0px auto 0;
     width: 100%;

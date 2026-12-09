@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import titleLogo from '../assets/img/title_log.png';
 
 const linkList = [
@@ -24,17 +24,20 @@ const HeaderNav = () => {
           <img className="logo" src={titleLogo} alt="ヘブバン便利ツール" />
         </Link>
 
-        <p className="btn-gNav" onClick={toggleNav}>
+        {/* 画面が狭いときのメニューの開閉ボタン。開いている間は × の形になる */}
+        <button type="button" className={`btn-gNav ${isOpen ? 'open' : ''}`} onClick={toggleNav}
+          aria-label="メニュー" aria-expanded={isOpen} aria-controls="global_nav">
           <span></span>
           <span></span>
           <span></span>
-        </p>
+        </button>
 
-        <nav className={`gNav ${isOpen ? 'open' : ''}`}>
+        <nav id="global_nav" className={`gNav ${isOpen ? 'open' : ''}`}>
           <ul className="gNav-menu">
             {linkList.map((link, idx) => (
               <li key={idx}>
-                <Link className='header_link' to={link.url}>{link.title}</Link>
+                {/* 開いているページの項目には、NavLink が active クラスと aria-current="page" を付ける */}
+                <NavLink className='header_link' to={link.url}>{link.title}</NavLink>
               </li>
             ))}
           </ul>

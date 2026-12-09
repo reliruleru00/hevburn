@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import ReactModal from "react-modal";
 import * as common from "utils/common";
-import { recreateTurnData, startTurn } from "./logic";
+import { recreateTurnData, recreateFollowingTurns, startTurn, refreshOverDrive, compareUserOperation } from "./logic";
 import * as logicInit from "./logicInit.js";
 import { useStyleList } from "components/StyleListProvider";
 import CharaSetting from "./CharaSetting";
@@ -13,6 +13,7 @@ import ModalExplanation from "./ModalExplanation";
 import BattleArea from "./BattleArea";
 
 // リスト更新用のReducer
+// state のターンは書き換えない（StrictMode の開発時は reducer が 2 回呼ばれるため）
 const reducer = (state, action) => {
     switch (action.type) {
         case "INIT_TURN_LIST":
@@ -33,25 +34,20 @@ const reducer = (state, action) => {
                 turnList: state.turnList.slice(0, action.payload + 1),
             };
         }
-        case "UPD_TURN_LIST": {
-            // 最終ターンの情報
-            const userOperationList = state.turnList.map(turn => turn.userOperation);
-            let turnData = state.turnList[action.payload];
-            let turnLsit = state.turnList.slice(0, action.payload + 1)
-            recreateTurnData(turnLsit, turnData, userOperationList, false);
-
-            return {
-                ...state,
-                turnList: turnLsit,
-            };
-        }
-        case "UPDATE_TURN":
+        case "UPDATE_TURN": {
+            // ターンを差し替える（action.turnData は呼び出し側で複製して変更したもの）。
+            // recreate のときは、後ろのターンも作り直す
+            const index = action.payload;
             let turnList = [...state.turnList];
-            turnList[action.payload] = common.deepClone(action.turnData);
+            turnList[index] = action.turnData;
+            if (action.recreate && index < turnList.length - 1) {
+                turnList = recreateFollowingTurns(turnList, index);
+            }
             return {
                 ...state,
                 turnList: turnList
             };
+        }
         default:
             return state;
     }
@@ -83,10 +79,11 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
         setUpdate(update + 1);
         // 初期処理
         startTurn(turnInit);
+        refreshOverDrive(turnInit);
         let turnList = [turnInit];
         dispatch({ type: "INIT_TURN_LIST", turnList: turnList });
         setSettingUpdate(true);
-        changeActiveTurn(turnInit);
+        changeActiveTurn(turnInit, true);
     };
 
     // 戦闘開始前処理
@@ -96,7 +93,8 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
         }
 
         /** 戦闘開始処理 */
-        const userOperationList = simProc.turnList.map(turn => turn.userOperation);
+        // ユーザ操作は再生成の中で書き換わるので、表示中のターンのものは複製して渡す
+        const userOperationList = simProc.turnList.map(turn => common.deepClone(turn.userOperation));
         // 初期データ作成
         let turnInit = logicInit.getInitBattleData(
             styleList.selectStyleList, enemyInfo, saveStyle, detailSetting, setConstraintsAbility, setConstraintsPassive);
@@ -104,6 +102,7 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
         setUpdate(update + 1);
         let turnList = [];
         recreateTurnData(turnList, turnInit, userOperationList, true);
+        turnList.forEach(refreshOverDrive);
         // 画面反映
         dispatch({ type: "INIT_TURN_LIST", turnList: turnList });
     };
@@ -143,6 +142,7 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
         setKey(key + 1);
         let turnList = [];
         recreateTurnData(turnList, turnInit, saveData.userOperationList, true);
+        turnList.forEach(refreshOverDrive);
         // 画面反映
         dispatch({ type: "INIT_TURN_LIST", turnList: turnList });
         setSettingUpdate(true);
@@ -173,18 +173,45 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
         overDriveGaugeMultiplier: 100
     });
 
+    // 選択中のターン（ターンを特定する項目）と、その中で選択中のユニットの位置（未選択は -1）。
+    // ユニットの選択は画面上の状態なので、ターンのデータには持たない
     const [activeTurn, setActiveTurn] = useState({});
 
-    const changeActiveTurn = (turnData) => {
-        const newActiveTurn =
-        {
-            turnNumber: turnData.turnNumber,
-            finishAction: turnData.finishAction,
-            endDriveTriggerCount: turnData.endDriveTriggerCount,
-            overDriveNumber: turnData.overDriveNumber,
-            additionalCount: turnData.additionalCount,
+    const getTurnKey = (turnData) => ({
+        turnNumber: turnData.turnNumber,
+        finishAction: turnData.finishAction,
+        endDriveTriggerCount: turnData.endDriveTriggerCount,
+        overDriveNumber: turnData.overDriveNumber,
+        additionalCount: turnData.additionalCount,
+    });
+
+    // 選択中のターンを変える。別のターンに変わったら、ユニットの選択は解除する。
+    // reset のときは、同じターンでも選択を解除する（戦闘開始時）
+    const changeActiveTurn = (turnData, reset = false) => {
+        setActiveTurn(prev => {
+            if (!reset && prev.turnNumber !== undefined && compareUserOperation(prev, turnData) === 0) {
+                return prev;
+            }
+            return { ...getTurnKey(turnData), selectedPlaceNo: -1 };
+        });
+    }
+
+    // ユニットを選択する（placeNo が -1 なら解除）。そのターンも選択中にする
+    const selectUnit = (turnData, placeNo) => {
+        setActiveTurn({ ...getTurnKey(turnData), selectedPlaceNo: placeNo });
+    }
+
+    // ターンの変更（OD 発動など）でターンを特定する項目が変わったとき、選択中ならそのまま新しいターンを選択中にする
+    const retargetActiveTurn = (oldTurn, newTurn) => {
+        if (compareUserOperation(oldTurn, newTurn) === 0) {
+            return;
         }
-        setActiveTurn(newActiveTurn);
+        setActiveTurn(prev => {
+            if (prev.turnNumber === undefined || compareUserOperation(prev, oldTurn) !== 0) {
+                return prev;
+            }
+            return { ...getTurnKey(newTurn), selectedPlaceNo: prev.selectedPlaceNo };
+        });
     }
 
     return (
@@ -229,7 +256,7 @@ const SettingArea = ({ enemyClass, enemySelect, setEnemyClass, setEnemySelect })
                     </div>
             }
             <BattleArea hideMode={hideMode} setHideMode={setHideMode} turnList={simProc.turnList} dispatch={dispatch} loadData={loadData} update={update} setUpdate={setUpdate}
-                activeTurn={activeTurn} changeActiveTurn={changeActiveTurn} />
+                activeTurn={activeTurn} changeActiveTurn={changeActiveTurn} selectUnit={selectUnit} retargetActiveTurn={retargetActiveTurn} />
         </>
     )
 };

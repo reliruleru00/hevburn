@@ -56,6 +56,7 @@ const ModalEffectSelection = ({ closeModal, onSelect, effectType }) => {
             <div className="select_effect">
                 {value.map((val, index) => (
                     <input
+                        key={index}
                         className="effect_button"
                         data-value="0"
                         defaultValue={val}

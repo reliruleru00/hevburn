@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useRef } from "react";
 import ReactModal from "react-modal";
 import { RANGE, CONDITIONS } from "utils/const";
 import { KB_NEXT, FIELD_LIST } from "./const";
@@ -14,147 +14,173 @@ import BuffIconComponent from "./BuffIconComponent";
 import OverDriveGauge from "./OverDriveGauge";
 import TranscendGauge from "./TranscendGauge";
 import {
-    getOverDrive, startOverDrive, removeOverDrive, skillUpdate, getUnitData, getTurnNumber,
+    refreshOverDrive, startOverDrive, removeOverDrive, skillUpdate, getUnitData, getTurnNumber,
     startAction, setInitSkill, getSpCost, changeStyleInfo
 } from "./logic";
-// import * as logic from "./logic";
 import * as constants from "utils/const";
 import enemyIcon from 'assets/img/BtnEventBattleActive.webp';
 
-const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, hideMode, isCapturing, handlers }) => {
-    const isNextInfluence = useRef(false);
+// スキル選択で対象・効果の選択が必要なときに開くモーダル
+const SELECT_RANGE = [RANGE.ALLY_UNIT, RANGE.SELF_AND_UNIT, RANGE.OTHER_UNIT];
 
-    // 再描画
-    const reRender = (userOperation, render) => {
-        isNextInfluence.current = render;
+// スキルを変更する（newTurn は複製したターン。これを書き換える）。
+// 対象・効果の選択が必要なら、開くモーダルを返す
+const applySkillChange = (newTurn, skillId, placeNo) => {
+    const selectSkill = newTurn.userOperation.selectSkill[placeNo];
+    selectSkill.skill_id = skillId;
+    skillUpdate(newTurn, skillId, placeNo);
+    const unit = newTurn.unitList.filter(unit => unit.placeNo === placeNo)[0];
+
+    let modal = null;
+    const buffList = getEffectList(skillId);
+    if (buffList.some(buff => SELECT_RANGE.includes(buff.range_area))) {
+        modal = { type: "target" };
+    } else {
+        unit.buffTargetCharaId = null;
+    }
+
+    let effectType = 0;
+    let skillInfo = getSkillData(skillId);
+    const conditionsList = buffList.map(buff => buff.conditions).filter(condition => condition !== null);
+    if (conditionsList.includes(CONDITIONS.DESTRUCTION_OVER_200) || skillInfo.conditions === CONDITIONS.DESTRUCTION_OVER_200) {
+        effectType = 2;
+    }
+    if (conditionsList.includes(CONDITIONS.BREAK)) {
+        effectType = 3;
+    }
+    if (conditionsList.includes(CONDITIONS.PERCENTAGE_30)) {
+        effectType = 4;
+    }
+    if (conditionsList.includes(CONDITIONS.HAS_SHADOW) || skillInfo.conditions === CONDITIONS.HAS_SHADOW) {
+        effectType = 5;
+    }
+    if (conditionsList.includes(CONDITIONS.DOWN_TURN) || skillInfo.conditions === CONDITIONS.DOWN_TURN) {
+        effectType = 6;
+    }
+    if (conditionsList.includes(CONDITIONS.BUFF_DISPEL) || skillInfo.conditions === CONDITIONS.BUFF_DISPEL) {
+        effectType = 7;
+    }
+    if (conditionsList.includes(CONDITIONS.DP_OVER_100) || skillInfo.conditions === CONDITIONS.DP_OVER_100) {
+        effectType = 8;
+    }
+    if (conditionsList.includes(CONDITIONS.SUPER_DOWN) || skillInfo.conditions === CONDITIONS.SUPER_DOWN) {
+        effectType = 9;
+    }
+    if (conditionsList.includes(CONDITIONS.MOTIVATION) || skillInfo.conditions === CONDITIONS.MOTIVATION) {
+        effectType = 10;
+    }
+    if (conditionsList.includes(CONDITIONS.INVINCIBLE) || skillInfo.conditions === CONDITIONS.INVINCIBLE) {
+        effectType = 11;
+    }
+    if (conditionsList.includes(CONDITIONS.RANDOM_MEAL) || skillInfo.conditions === CONDITIONS.RANDOM_MEAL) {
+        effectType = 12;
+    }
+
+    if (effectType !== 0) {
+        // 対象と効果の両方が必要なスキルは、効果の選択を優先する（従来どおり）
+        modal = { type: "effect", effectType };
+    } else {
+        unit.buffEffectSelectType = null;
+    }
+
+    selectSkill.buffTargetCharaId = unit.buffTargetCharaId;
+    selectSkill.buffEffectSelectType = unit.buffEffectSelectType;
+    return modal;
+}
+
+// 前衛後衛ユニット交換
+const exchangeUnit = (old_front, old_back, selectSkill) => {
+    setInitSkill(old_back);
+    setInitSkill(old_front);
+    selectSkill[old_front.placeNo] = { skill_id: old_front.selectSkillId };
+    selectSkill[old_back.placeNo] = { skill_id: old_back.selectSkillId };
+}
+
+const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, selectedPlaceNo, hideMode, isCapturing, handlers }) => {
+    // ターンの変更は、props の turn を複製（editTurn）して書き換え、commitTurn で確定する。
+    // props の turn（state のターン）は直接書き換えない
+    const editTurn = () => deepClone(turn);
+
+    // この操作で確定したターン。操作のクリックはこのあとターン全体の onClick（選択中にする）に届くので、
+    // そこでは確定後のターンを使う（OD 発動などでターンを特定する項目が変わるため）。同じイベントの間だけ保持する
+    const committedTurn = useRef(null);
+
+    // ターンを確定する。recreate のときは後ろのターンも作り直す
+    const commitTurn = (newTurn, recreate) => {
+        committedTurn.current = newTurn;
+        queueMicrotask(() => { committedTurn.current = null; });
+        handlers.retargetActiveTurn(turn, newTurn);
+        const userOperation = newTurn.userOperation;
+        newTurn.initAddOverDriveGauge = logicOverDrive.calcInitOverDriveGauge(userOperation);
         // OD再計算
-        turn.calcOverDriveGauge = getOverDrive(turn);
-        turn.initAddOverDriveGauge = logicOverDrive.calcInitOverDriveGauge(userOperation);
-        turn.userOperation = userOperation;
+        refreshOverDrive(newTurn);
         if ([KB_NEXT.ACTION_OD_1, KB_NEXT.ACTION_OD_2, KB_NEXT.ACTION_OD_3].includes(userOperation.kbAction)) {
-            if (turn.calcOverDriveGauge < 100) {
+            if (newTurn.calcOverDriveGauge < 100) {
                 userOperation.kbAction = KB_NEXT.ACTION;
-            } else if (turn.calcOverDriveGauge < 200) {
+            } else if (newTurn.calcOverDriveGauge < 200) {
                 if ([KB_NEXT.ACTION_OD_2, KB_NEXT.ACTION_OD_3].includes(userOperation.kbAction)) {
                     userOperation.kbAction = KB_NEXT.ACTION_OD_1;
                 }
-            } else if (turn.calcOverDriveGauge < 300) {
+            } else if (newTurn.calcOverDriveGauge < 300) {
                 if ([KB_NEXT.ACTION_OD_3].includes(userOperation.kbAction)) {
                     userOperation.kbAction = KB_NEXT.ACTION_OD_2;
                 }
             }
         }
-        handlers.updateTurn(index, turn);
-        console.log(`ターン${turn.turnNumber}再描画`);
+        handlers.updateTurn(index, newTurn, recreate);
     }
 
     // 敵の数変更
     const chengeEnemyCount = (e) => {
-        let userOperation = { ...turn.userOperation };
-        userOperation.enemyCount = Number(e.target.value);
-        turn.enemyCount = Number(e.target.value);
-        reRender(userOperation, true);
+        const newTurn = editTurn();
+        newTurn.userOperation.enemyCount = Number(e.target.value);
+        newTurn.enemyCount = Number(e.target.value);
+        commitTurn(newTurn, true);
     }
 
     // フィールド変更
     const chengeField = (e) => {
-        let userOperation = { ...turn.userOperation };
-        userOperation.field = Number(e.target.value);
-        turn.field = Number(e.target.value);
-        reRender(userOperation, true);
+        const newTurn = editTurn();
+        newTurn.userOperation.field = Number(e.target.value);
+        newTurn.field = Number(e.target.value);
+        commitTurn(newTurn, true);
     }
 
     // 行動選択変更
     const chengeAction = (e) => {
-        let userOperation = { ...turn.userOperation };
-        userOperation.kbAction = Number(e.target.value);
-        reRender(userOperation, true);
+        const newTurn = editTurn();
+        newTurn.userOperation.kbAction = Number(e.target.value);
+        commitTurn(newTurn, true);
+    }
+
+    // 対象・効果を選ぶモーダルを開く
+    const openSkillModal = (modal, placeNo) => {
+        if (modal) {
+            openModal(modal.type, placeNo, modal.effectType);
+        }
     }
 
     // スキル変更
     const changeSkill = (skillId, placeNo) => {
-        let userOperation = { ...turn.userOperation };
-        let selectSkill = userOperation.selectSkill[placeNo];
-        selectSkill.skill_id = skillId;
-        skillUpdate(turn, skillId, placeNo);
-        const unit = turn.unitList.filter(unit => unit.placeNo === placeNo)[0];
-
-        const buffList = getEffectList(skillId);
-        const SELECT_RANGE = [RANGE.ALLY_UNIT, RANGE.SELF_AND_UNIT, RANGE.OTHER_UNIT];
-        if (buffList.some(buff => SELECT_RANGE.includes(buff.range_area))) {
-            openModal("target", placeNo);
-        } else {
-            unit.buffTargetCharaId = null;
-        }
-
-        let effectType = 0;
-        let skillInfo = getSkillData(skillId);
-        const conditionsList = buffList.map(buff => buff.conditions).filter(condition => condition !== null);
-        if (conditionsList.includes(CONDITIONS.DESTRUCTION_OVER_200) || skillInfo.conditions === CONDITIONS.DESTRUCTION_OVER_200) {
-            effectType = 2;
-        }
-        if (conditionsList.includes(CONDITIONS.BREAK)) {
-            effectType = 3;
-        }
-        if (conditionsList.includes(CONDITIONS.PERCENTAGE_30)) {
-            effectType = 4;
-        }
-        if (conditionsList.includes(CONDITIONS.HAS_SHADOW) || skillInfo.conditions === CONDITIONS.HAS_SHADOW) {
-            effectType = 5;
-        }
-        if (conditionsList.includes(CONDITIONS.DOWN_TURN) || skillInfo.conditions === CONDITIONS.DOWN_TURN) {
-            effectType = 6;
-        }
-        if (conditionsList.includes(CONDITIONS.BUFF_DISPEL) || skillInfo.conditions === CONDITIONS.BUFF_DISPEL) {
-            effectType = 7;
-        }
-        if (conditionsList.includes(CONDITIONS.DP_OVER_100) || skillInfo.conditions === CONDITIONS.DP_OVER_100) {
-            effectType = 8;
-        }
-        if (conditionsList.includes(CONDITIONS.SUPER_DOWN) || skillInfo.conditions === CONDITIONS.SUPER_DOWN) {
-            effectType = 9;
-        }
-        if (conditionsList.includes(CONDITIONS.MOTIVATION) || skillInfo.conditions === CONDITIONS.MOTIVATION) {
-            effectType = 10;
-        }
-        if (conditionsList.includes(CONDITIONS.INVINCIBLE) || skillInfo.conditions === CONDITIONS.INVINCIBLE) {
-            effectType = 11;
-        }
-        if (conditionsList.includes(CONDITIONS.RANDOM_MEAL) || skillInfo.conditions === CONDITIONS.RANDOM_MEAL) {
-            effectType = 12;
-        }
-
-        // switch (skillId) {
-        //     case constants.SKILL_ID.TRICK_CANNON: // トリック・カノン
-        //         effectType = 1;
-        //         break;
-        //     default:
-        //         break;
-        // }
-
-        if (effectType !== 0) {
-            openModal("effect", placeNo, effectType)
-        } else {
-            unit.buffEffectSelectType = null;
-        }
-
-        selectSkill.buffTargetCharaId = unit.buffTargetCharaId;
-        selectSkill.buffEffectSelectType = unit.buffEffectSelectType;
-        reRender(userOperation, true);
+        const newTurn = editTurn();
+        const modal = applySkillChange(newTurn, skillId, placeNo);
+        commitTurn(newTurn, true);
+        openSkillModal(modal, placeNo);
     }
 
     // OD発動/解除
     function triggerOverDrive(checked, overDriveLevel) {
-        const userOperation = turn.userOperation;;
+        const newTurn = editTurn();
+        const userOperation = newTurn.userOperation;
         if (checked) {
-            startOverDrive(turn, overDriveLevel);
+            startOverDrive(newTurn, overDriveLevel);
             userOperation.kbAction = KB_NEXT.ACTION;
             userOperation.overDriveLevel = overDriveLevel;
         } else {
-            removeOverDrive(turn);
+            removeOverDrive(newTurn);
         }
         userOperation.triggerOverDrive = checked;
-        reRender(userOperation, true);
+        commitTurn(newTurn, true);
     }
 
     // ユニット選択/入れ替え
@@ -163,8 +189,8 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, hideMode, 
             e.stopPropagation();
             return;
         }
-        let newUnit = getUnitData(turn, placeNo);
-        if (newUnit.blank) {
+        let unit = getUnitData(turn, placeNo);
+        if (unit.blank) {
             return;
         }
         // 追加ターンの制約
@@ -172,77 +198,82 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, hideMode, 
             if (2 < placeNo) {
                 return;
             }
-            if (!newUnit.additionalTurn) {
+            if (!unit.additionalTurn) {
                 return;
             }
         }
-        let userOperation = turn.userOperation;
-        let oldPlaceNo = userOperation.selectedPlaceNo;
+        const oldPlaceNo = selectedPlaceNo;
+        if (oldPlaceNo === -1) {
+            // 選択
+            handlers.selectUnit(turn, placeNo);
+            return;
+        }
+        if (oldPlaceNo === placeNo) {
+            // 選択解除
+            handlers.selectUnit(turn, -1);
+            return;
+        }
+        // 入れ替え
+        const newTurn = editTurn();
+        const userOperation = newTurn.userOperation;
         let selectSkill = userOperation.selectSkill;
         let placeStyle = userOperation.placeStyle;
-        let render = false;
-        if (oldPlaceNo !== -1) {
-            if (oldPlaceNo !== placeNo) {
-                let oldUnit = getUnitData(turn, oldPlaceNo)
-                if (newUnit && oldUnit) {
-                    newUnit.placeNo = oldPlaceNo;
-                    oldUnit.placeNo = placeNo;
-                }
-                if (placeNo <= 2 && 3 <= oldPlaceNo) {
-                    // 前衛と後衛の交換
-                    exchangeUnit(newUnit, oldUnit, selectSkill);
-                } else if (3 <= placeNo && oldPlaceNo <= 2) {
-                    // 後衛と前衛の交換
-                    exchangeUnit(oldUnit, newUnit, selectSkill);
-                } else {
-                    // 前衛同士/後衛同士
-                    const tmp_skill = selectSkill[placeNo];
-                    selectSkill[placeNo] = selectSkill[oldPlaceNo]
-                    selectSkill[oldPlaceNo] = tmp_skill;
-                }
-
-                const tmp_style = placeStyle[placeNo];
-                placeStyle[placeNo] = placeStyle[oldPlaceNo]
-                placeStyle[oldPlaceNo] = tmp_style;
-                render = true;
-            }
-            placeNo = -1;
+        let newUnit = getUnitData(newTurn, placeNo);
+        let oldUnit = getUnitData(newTurn, oldPlaceNo);
+        if (newUnit && oldUnit) {
+            newUnit.placeNo = oldPlaceNo;
+            oldUnit.placeNo = placeNo;
         }
-        userOperation.selectedPlaceNo = placeNo;
-        reRender(userOperation, render);
-    })
+        if (placeNo <= 2 && 3 <= oldPlaceNo) {
+            // 前衛と後衛の交換
+            exchangeUnit(newUnit, oldUnit, selectSkill);
+        } else if (3 <= placeNo && oldPlaceNo <= 2) {
+            // 後衛と前衛の交換
+            exchangeUnit(oldUnit, newUnit, selectSkill);
+        } else {
+            // 前衛同士/後衛同士
+            const tmp_skill = selectSkill[placeNo];
+            selectSkill[placeNo] = selectSkill[oldPlaceNo]
+            selectSkill[oldPlaceNo] = tmp_skill;
+        }
 
-    // 前衛後衛ユニット交換
-    const exchangeUnit = ((old_front, old_back, selectSkill) => {
-        setInitSkill(old_back);
-        setInitSkill(old_front);
-        selectSkill[old_front.placeNo] = { skill_id: old_front.selectSkillId };
-        selectSkill[old_back.placeNo] = { skill_id: old_back.selectSkillId };
+        const tmp_style = placeStyle[placeNo];
+        placeStyle[placeNo] = placeStyle[oldPlaceNo]
+        placeStyle[oldPlaceNo] = tmp_style;
+        handlers.selectUnit(turn, -1);
+        commitTurn(newTurn, true);
     })
 
     // 備考編集
     const chengeRemark = ((e) => {
-        const userOperation = turn.userOperation;;
-        userOperation.remark = e.target.value;
-        reRender(userOperation, false);
+        const newTurn = editTurn();
+        newTurn.userOperation.remark = e.target.value;
+        commitTurn(newTurn, false);
     })
 
     // スタイル変更
     const chageStyle = (placeNo, styleId) => {
-        let userOperation = { ...turn.userOperation };
+        const newTurn = editTurn();
+        const userOperation = newTurn.userOperation;
         userOperation.placeStyle[placeNo] = styleId;
-        let unit = turn.unitList.filter(unit => unit.placeNo === placeNo)[0];
+        let unit = newTurn.unitList.filter(unit => unit.placeNo === placeNo)[0];
         changeStyleInfo(unit, styleId);
         userOperation.selectSkill[placeNo].skill_id = unit.initSkillId;
-        skillUpdate(turn, unit.initSkillId, placeNo);
-        reRender(userOperation, true);
+        skillUpdate(newTurn, unit.initSkillId, placeNo);
+        commitTurn(newTurn, true);
     }
 
-    // 初期オーバードライブゲージ再計算
-    const calcInitAddOverDrive = (key, value) => {
-        const userOperation = { ...turn.userOperation };
-        userOperation[key] = value;
-        reRender(userOperation, true);
+    // 鬼神化の発動/解除（初期ODゲージと、選択中のスキルの消費SPが変わる）
+    const changeKishin = (placeNo, value) => {
+        const newTurn = editTurn();
+        const unit = getUnitData(newTurn, placeNo);
+        // 鬼神発動
+        unit.kishinTurn = value ? 3 : null;
+        newTurn.userOperation.triggerKishin = value;
+        newTurn.initAddOverDriveGauge = logicOverDrive.calcInitOverDriveGauge(newTurn.userOperation);
+        const modal = applySkillChange(newTurn, unit.selectSkillId, placeNo);
+        commitTurn(newTurn, true);
+        openSkillModal(modal, placeNo);
     }
 
     // 次ターン
@@ -254,14 +285,6 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, hideMode, 
         e.stopPropagation();
     };
 
-    /* eslint-disable react-hooks/exhaustive-deps */
-    useEffect(() => {
-        if (!isLastTurn && isNextInfluence.current) {
-            handlers.recreateTurn(index);
-        }
-    }, [turn, index, isLastTurn]);
-    /* eslint-enable react-hooks/exhaustive-deps */
-
     const [modalSetting, setModalSetting] = useState({
         isOpen: false,
         modalIndex: -1,
@@ -270,27 +293,29 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, hideMode, 
     });
 
     const handleSelectTarget = (chara_id) => {
-        const unit = turn.unitList.filter(unit => unit.placeNo === modalSetting.modalIndex)[0];
+        const newTurn = editTurn();
+        const unit = newTurn.unitList.filter(unit => unit.placeNo === modalSetting.modalIndex)[0];
         unit.buffTargetCharaId = chara_id;
-        turn.userOperation.selectSkill[modalSetting.modalIndex].buffTargetCharaId = chara_id;
-        reRender(turn.userOperation, true);
+        newTurn.userOperation.selectSkill[modalSetting.modalIndex].buffTargetCharaId = chara_id;
+        commitTurn(newTurn, true);
     };
 
     const handleSelectEffect = (effect_type) => {
-        const unit = turn.unitList.filter(unit => unit.placeNo === modalSetting.modalIndex)[0];
+        const newTurn = editTurn();
+        const unit = newTurn.unitList.filter(unit => unit.placeNo === modalSetting.modalIndex)[0];
         unit.buffEffectSelectType = effect_type;
-        turn.userOperation.selectSkill[modalSetting.modalIndex].buffEffectSelectType = effect_type;
+        newTurn.userOperation.selectSkill[modalSetting.modalIndex].buffEffectSelectType = effect_type;
         let skillInfo = getSkillData(unit.selectSkillId);
 
         const selectionConditions = [CONDITIONS.DESTRUCTION_OVER_200, CONDITIONS.HAS_SHADOW,
         CONDITIONS.DOWN_TURN, CONDITIONS.DP_OVER_100, CONDITIONS.SUPER_DOWN, CONDITIONS.MOTIVATION, CONDITIONS.INVINCIBLE];
         if (selectionConditions.includes(skillInfo.conditions)) {
             if (unit.buffEffectSelectType >= 1) {
-                let spCost = getSpCost(turn, skillInfo, unit)
+                let spCost = getSpCost(newTurn, skillInfo, unit)
                 unit.spCost = spCost;
             }
         }
-        reRender(turn.userOperation, true);
+        commitTurn(newTurn, true);
     };
 
     const clickBuffIcon = (buffList) => {
@@ -315,10 +340,10 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, hideMode, 
     }
 
     const updateUnitData = (placeNo, newData) => {
-        let userOperation = { ...turn.userOperation };
-        let unit = turn.unitList.filter(unit => unit.placeNo === placeNo)[0];
+        const newTurn = editTurn();
+        let unit = newTurn.unitList.filter(unit => unit.placeNo === placeNo)[0];
         Object.assign(unit, newData);
-        reRender(userOperation, true);
+        commitTurn(newTurn, true);
     }
 
     const openModal = (type, index, effect_type) => setModalSetting({ isOpen: true, modalIndex: index, modalType: type, effect_type: effect_type });
@@ -329,17 +354,13 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, hideMode, 
 
     const initOverDrivrGauge = logicOverDrive.getInitOverDriveGauge(turn);
 
-    if (!isActiveTurn) {
-        turn.userOperation.selectedPlaceNo = -1;
-    }
-
     // 引数をまとめる
     const args = {
-        chageStyle, changeSkill, chengeSelectUnit, clickBuffIcon, clickUnitConfig, calcInitAddOverDrive,
+        chageStyle, changeSkill, chengeSelectUnit, clickBuffIcon, clickUnitConfig, changeKishin,
         isActiveTurn, hideMode, isCapturing,
     }
     return (
-        <div className={turnClass + activeTurnClass} onClick={() => handlers.changeActiveTurn(turn)}>
+        <div className={turnClass + activeTurnClass} onClick={() => handlers.changeActiveTurn(committedTurn.current || turn)}>
             <div className="turn_header_area">
                 <div className="turn_header_top">
                     <div>
@@ -371,12 +392,12 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, hideMode, 
             <div className="party_member">
                 <div className="flex front_area">
                     {[0, 1, 2].map(placeNo =>
-                        <UnitComponent turn={turn} key={`unit${placeNo}`} placeNo={placeNo} selectedPlaceNo={turn.userOperation.selectedPlaceNo} args={args} />
+                        <UnitComponent turn={turn} key={`unit${placeNo}`} placeNo={placeNo} selectedPlaceNo={selectedPlaceNo} args={args} />
                     )}
                 </div>
                 <div className="flex back_area">
                     {[3, 4, 5].map(placeNo =>
-                        <UnitComponent turn={turn} key={`unit${placeNo}`} placeNo={placeNo} selectedPlaceNo={turn.userOperation.selectedPlaceNo} args={args} />
+                        <UnitComponent turn={turn} key={`unit${placeNo}`} placeNo={placeNo} selectedPlaceNo={selectedPlaceNo} args={args} />
                     )}
                     <div>
                         <select className="action_select" value={turn.userOperation.kbAction} onChange={(e) => chengeAction(e)}>
@@ -448,6 +469,7 @@ const TurnData = React.memo(({ turn, index, isLastTurn, isActiveTurn, hideMode, 
         prevProps.turn === nextProps.turn &&
         prevProps.isLastTurn === nextProps.isLastTurn &&
         prevProps.isActiveTurn === nextProps.isActiveTurn &&
+        prevProps.selectedPlaceNo === nextProps.selectedPlaceNo &&
         prevProps.hideMode === nextProps.hideMode &&
         prevProps.isCapturing === nextProps.isCapturing
     );

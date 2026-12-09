@@ -14,7 +14,7 @@ const ModalTriggerOverDrive = ({ closeModal, triggerOverDrive, overDriveLevel, m
             </div>
             <div className="flex justify-center">
                 {Array.from({ length: overDriveLevel }, (_, i) => i + 1).map((gauge) =>
-                    <>
+                    <React.Fragment key={gauge}>
                         {maxOverDriveGauge <= 300 ?
                             <img className="od_number" src={overdriveIcons[`ButtonOverdrive${gauge}Default`]} alt={`Overdrive${gauge}`}
                                 onClick={() => selectOverDrive(gauge)} />
@@ -22,7 +22,7 @@ const ModalTriggerOverDrive = ({ closeModal, triggerOverDrive, overDriveLevel, m
                             <img className="od_number" src={overdriveIcons[`ButtonOverdrive${gauge}PentagonDefault`]} alt={`Overdrive${gauge}`}
                                 onClick={() => selectOverDrive(gauge)} />
                         }
-                    </>
+                    </React.Fragment>
                 )}
             </div>
         </div>

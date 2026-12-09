@@ -6,7 +6,7 @@ import ModalLogHistory from "./ModalLogHistory";
 import * as logic from "./logic";
 import domtoimage from 'dom-to-image';
 
-const BattleArea = React.memo(({ hideMode, setHideMode, turnList, dispatch, loadData, update, setUpdate, activeTurn, changeActiveTurn }) => {
+const BattleArea = React.memo(({ hideMode, setHideMode, turnList, dispatch, loadData, update, setUpdate, activeTurn, changeActiveTurn, selectUnit, retargetActiveTurn }) => {
     const [isCapturing, setIsCapturing] = React.useState(false);  // キャプチャ中の状態を管理
     const elementRef = React.useRef(null); // キャプチャ対象の要素参照
 
@@ -88,6 +88,7 @@ const BattleArea = React.memo(({ hideMode, setHideMode, turnList, dispatch, load
     const proceedTurn = (turnData) => {
         // ターン開始処理
         logic.startTurn(turnData);
+        logic.refreshOverDrive(turnData);
         // 次ターン追加
         dispatch({ type: 'ADD_TURN_LIST', payload: turnData });
         changeActiveTurn(turnData);
@@ -99,20 +100,13 @@ const BattleArea = React.memo(({ hideMode, setHideMode, turnList, dispatch, load
         dispatch({ type: 'DEL_TURN_LIST', payload: seqTurn });
     }
 
-    // ターン再生成
-    const recreateTurn = (seqTurn) => {
-        // ターン削除
-        dispatch({ type: 'UPD_TURN_LIST', payload: seqTurn });
-    }
-
-    // ターン更新
-    const updateTurn = (seqTurn, turnData) => {
-        // ターン更新
-        dispatch({ type: 'UPDATE_TURN', payload: seqTurn, turnData: turnData });
+    // ターン更新（recreate のときは後ろのターンも作り直す）
+    const updateTurn = (seqTurn, turnData, recreate) => {
+        dispatch({ type: 'UPDATE_TURN', payload: seqTurn, turnData: turnData, recreate: recreate });
     }
 
     // 引数のfuntionをまとめる
-    const handlers = { proceedTurn, returnTurn, recreateTurn, updateTurn, activeTurn, changeActiveTurn };
+    const handlers = { proceedTurn, returnTurn, updateTurn, changeActiveTurn, selectUnit, retargetActiveTurn };
 
     const changeHideMode = (e) => {
         const hideMode = e.target.checked;
@@ -147,8 +141,9 @@ const BattleArea = React.memo(({ hideMode, setHideMode, turnList, dispatch, load
                     </div>
                     <div id="battle_display" className="text-left" ref={elementRef}>
                         {turnList.map((turn, index) => {
+                            const isActiveTurn = logic.compareUserOperation(turn, activeTurn) === 0;
                             return <TurnData turn={turn} index={index} key={`turn${index}`}
-                                isActiveTurn={logic.compareUserOperation(turn, activeTurn) === 0}
+                                isActiveTurn={isActiveTurn} selectedPlaceNo={isActiveTurn ? activeTurn.selectedPlaceNo : -1}
                                 isLastTurn={turnList.length - 1 === index} hideMode={hideMode} isCapturing={isCapturing} handlers={handlers} />
                         })}
                     </div>

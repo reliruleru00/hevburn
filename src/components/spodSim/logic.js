@@ -720,6 +720,12 @@ export const getOverDrive = (turn) => {
     return tempTurn.overDriveGauge;
 }
 
+// 行動後のODゲージ（calcOverDriveGauge）を計算し直す。
+// 画面は保持した値を表示するので、state に入れるターンは、変更し終えたあとに必ずこれを呼ぶ
+export const refreshOverDrive = (turn) => {
+    turn.calcOverDriveGauge = getOverDrive(turn);
+}
+
 // OD計算
 const calcODGain = (hitCount, enemyTarget, overDriveGaugeMultiplier, odRateUp = 0, earring = 0, funnelCount = 0) => {
     const correction = 1 + (odRateUp + earring) / 100;
@@ -1166,6 +1172,17 @@ export const recreateTurnData = (turnList, turnData, userOperationList, isLoadMo
         // ユーザ操作をターンに反映
         reflectUserOperation(turnData, isLoadMode);
     }
+}
+
+// index のターンより後ろのターンを作り直した、新しいターンリストを返す。
+// 引数の turnList と、その中のターン・ユーザ操作は書き換えない（reducer から呼ぶため）
+export const recreateFollowingTurns = (turnList, index) => {
+    // ユーザ操作は再生成の中で書き換わるので、複製を渡す
+    const userOperationList = turnList.map(turn => deepClone(turn.userOperation));
+    const newTurnList = turnList.slice(0, index + 1);
+    recreateTurnData(newTurnList, turnList[index], userOperationList, false);
+    newTurnList.slice(index + 1).forEach(refreshOverDrive);
+    return newTurnList;
 }
 
 // ターン初期処理

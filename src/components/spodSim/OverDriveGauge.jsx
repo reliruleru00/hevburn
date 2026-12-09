@@ -1,11 +1,10 @@
 import React from "react";
-import { getOverDrive } from "./logic";
 import overdriveIcons from 'assets/overdrive';
 
 const OverDriveGauge = ({ turn }) => {
     const overDriveGauge = turn.overDriveGauge + turn.initAddOverDriveGauge;
-    const calcOverDriveGauge = getOverDrive(turn);
-    turn.calcOverDriveGauge = calcOverDriveGauge;
+    // 行動後のODゲージは、ターンを変更したときに計算済み（logic.js の refreshOverDrive）
+    const calcOverDriveGauge = turn.calcOverDriveGauge;
     let gauge = Math.floor(overDriveGauge / 100);
     const maxGauge = Math.floor(turn.maxOverDriveGauge / 100);
     gauge = gauge > maxGauge ? maxGauge : gauge;

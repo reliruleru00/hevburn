@@ -173,7 +173,7 @@ const UnitSkillSelect = React.memo(({ turn, field, unit, placeNo, selectSkillId,
 
 const UnitComponent = ({ turn, placeNo, selectedPlaceNo, args }) => {
     const {
-        chageStyle, changeSkill, chengeSelectUnit, clickBuffIcon, clickUnitConfig, calcInitAddOverDrive,
+        chageStyle, changeSkill, chengeSelectUnit, clickBuffIcon, clickUnitConfig, changeKishin,
         isActiveTurn, hideMode, isCapturing
     } = args;
     const userOperation = turn.userOperation;
@@ -250,21 +250,12 @@ const UnitComponent = ({ turn, placeNo, selectedPlaceNo, args }) => {
                                 </div>
                             );
                         };
-                        const kishin = userOperation.triggerKishin;
-                        const changeKishin = (value) => {
-                            if (value) {
-                                // 鬼神発動
-                                unit.kishinTurn = 3;
-                            } else {
-                                unit.kishinTurn = null;
-                            }
-                            calcInitAddOverDrive("triggerKishin", value);
-                            changeSkill(unit.selectSkillId, unit.placeNo);
-                        }
+                        // 未設定（undefined）は未発動として扱う（checked を常に真偽値にする）
+                        const kishin = !!userOperation.triggerKishin;
                         return (
                             <div className="flex text-sm">
                                 <span>
-                                    <input id="kishin" type="checkbox" checked={kishin} onChange={() => changeKishin(!kishin)} />
+                                    <input id="kishin" type="checkbox" checked={kishin} onChange={() => changeKishin(placeNo, !kishin)} />
                                     <label className="checkbox01" htmlFor="kishin">
                                         鬼神化
                                     </label>

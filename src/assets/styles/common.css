@@ -116,6 +116,54 @@ input[type=checkbox]:focus-visible + .checkbox01::before {
     outline: 2px solid #149f14;
     outline-offset: 1px;
 }
+/* 部隊選択のボタン（ダメージ計算機・シミュレーター共通）。
+   選べる部隊は浮き上がった立体の緑のボタン、マウスを重ねると少し沈む。
+   選択中の部隊は押し込まれた状態（影なし）で、白地に緑の文字・枠にして、ほかと色で区別する */
+input.troops_btn {
+    width: 40px;
+    height: 40px;
+    font-size: 25px;
+    color: #fff;
+    background: #149f14;
+    border: 2px solid #149f14;
+    border-radius: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-left: 5px;
+    padding-left: 0;
+    padding-right: 0;
+    /* そのままだと数字が下に寄る。行の高さを詰め、下に余白を足して円の中央に置く */
+    line-height: 1;
+    padding-bottom: 3px;
+    box-shadow: 0 6px 0 0 #005400;
+    transform: translateY(-6px);
+}
+
+input.troops_btn:hover {
+    box-shadow: 0 2px 0 0 #005400;
+    transform: translateY(-2px);
+}
+
+input.troops_btn:focus-visible {
+    outline: 2px solid #005400;
+    outline-offset: 2px;
+}
+
+input.troops_btn.selected_troops,
+input.troops_btn.selected_troops:hover,
+input.troops_btn.selected_troops:active {
+    color: #149f14;
+    background: #fff;
+    border-width: 3px;
+    font-weight: bold;
+    /* 枠が太いぶん、下の余白を 1px 増やすと円の中央になる */
+    padding-bottom: 4px;
+    box-shadow: none;
+    transform: none;
+    cursor: default;
+}
+
 /* スタイルチェッカー・アーツ一覧の、画像の所持・未所持の切り替えボタン。見た目は画像だけにする */
 .select_toggle {
     display: inline-block;

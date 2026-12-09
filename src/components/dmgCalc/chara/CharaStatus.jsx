@@ -199,6 +199,7 @@ const CharaStatus = ({ argument }) => {
                         return (
                             <input key={i}
                                 className={className}
+                                aria-pressed={i === Number(styleList.selectTroops)}
                                 defaultValue={i}
                                 onClick={(e) => changeTroops(e)}
                                 type="button"

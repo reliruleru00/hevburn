@@ -484,8 +484,21 @@ input[type="button"]#enemy_save {
 }
 
 :where(.dmg-calc-page) .prediction_min {
-    width: 80px;
     font-size: 14px;
+    margin: 0 2px;
+    /* 行の幅（100px）に合わせて縮むと数字が切れるので、縮ませない */
+    flex-shrink: 0;
+}
+
+/* 最小～最大の行。値の列と同じ幅にして中央にそろえ、長いときは左右に同じだけはみ出す */
+:where(.dmg-calc-page) .prediction_range {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100px;
+    flex-shrink: 0;
+    font-size: 14px;
+    white-space: nowrap;
 }
 
 :where(.dmg-calc-page) .prediction_value {
@@ -497,10 +510,6 @@ input[type="button"]#enemy_save {
     margin-left: -23px;
     width: 233px;
     white-space: nowrap;
-}
-
-:where(.dmg-calc-page) .prediction_none {
-    width: 160px;
 }
 
 :where(.dmg-calc-page) .label_damage_bonus {

@@ -4,6 +4,16 @@ import { getScoreAttack, NO_BREAK_BONUS, DAMAGE_LIMIT, LEVEL_BONUS, TURN_BONUS }
 import NumberInput from "components/dmgCalc/parts/NumberInput";
 import DisplayValue from "components/dmgCalc/parts/DisplayValue";
 
+// 最小～最大の行。括弧と「～」を数字に詰め、上の行の値の列（prediction_value）の中央にそろえる
+const PredictionRange = ({ min, max }) => (
+    <div className="flex">
+        <div className="prediction" />
+        <div className="prediction_range">
+            (<DisplayValue className="prediction_min" value={min} />～<DisplayValue className="prediction_min" value={max} />)
+        </div>
+    </div>
+);
+
 const PredictionScore = ({ damageResult, state, enemyClass }) => {
     let enemyInfo = state.enemyInfo
     let scoreLv = state.score.lv;
@@ -87,14 +97,7 @@ const PredictionScore = ({ damageResult, state, enemyClass }) => {
                         </select>
                     </div>
                     <DisplayValue className="prediction_value" value={damageBonusAvg.toLocaleString(0)} />
-                    <div className="flex items-center">
-                        <div className="prediction_none" />
-                        <div className="mt-1">（</div>
-                        <DisplayValue className="prediction_min" value={damageBonusMin.toLocaleString(0)} />
-                        <div className="mt-1">～</div>
-                        <DisplayValue className="prediction_min" value={damageBonusMax.toLocaleString(0)} />
-                        <div className="mt-1">）</div>
-                    </div>
+                    <PredictionRange min={damageBonusMin.toLocaleString(0)} max={damageBonusMax.toLocaleString(0)} />
                 </div>
                 <div>
                     <div className="prediction">ターン数</div>
@@ -107,14 +110,7 @@ const PredictionScore = ({ damageResult, state, enemyClass }) => {
                 <div className="font-bold">
                     <div className="prediction mt-1">最終スコア</div>
                     <DisplayValue className="prediction_value" value={summaryScoreAvg.toLocaleString(2)} />
-                    <div className="flex">
-                        <div className="prediction_none" />
-                        <div className="mt-1">（</div>
-                        <DisplayValue className="prediction_min" value={summaryScoreMin.toLocaleString(2)} />
-                        <div className="mt-1">～</div>
-                        <DisplayValue className="prediction_min" value={summaryScoreMax.toLocaleString(2)} />
-                        <div className="mt-1">）</div>
-                    </div>
+                    <PredictionRange min={summaryScoreMin.toLocaleString(2)} max={summaryScoreMax.toLocaleString(2)} />
                 </div>
             </div>
         </div>

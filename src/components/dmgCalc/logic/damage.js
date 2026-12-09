@@ -2,6 +2,7 @@
 import { BUFF, EFFECT, ENEMY_CLASS, ABILITY_ID, JEWEL_TYPE } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";
+import { getRestSpCost } from "components/dmgCalc/const";
 import { getCharaIdToMember } from "components/dmgCalc/logic/member";
 import { abilityLoop, passiveLoop, getSumAbilityEffectSize } from "components/dmgCalc/logic/abilityEffect";
 import { getStatus, getStatAllUp, isTacticsBurst } from "components/dmgCalc/logic/status";
@@ -143,10 +144,10 @@ export function getDamageResult(argument, selectSkillLv) {
         }
     }
 
-    if (attackInfo.rest_sp === 1 && attackInfo.collect?.costSp) {
-        // 消費SPが多いほど威力アップ
-        let sp = attackInfo.collect?.costSp;
-        skillUniqueRate = (sp > 30 ? 30 : sp) / 30;
+    if (attackInfo.rest_sp === 1) {
+        // 消費SPが多いほど威力アップ（30 で最大）
+        const sp = Math.min(getRestSpCost(attackInfo.collect), 30);
+        skillUniqueRate = sp / 30;
     }
 
     let criticalPower = getSkillPower(argument, handlers, attackInfo, selectSkillLv, statUp, state, enemyInfo, criticalStatDown);

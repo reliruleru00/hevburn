@@ -2,13 +2,21 @@
 import { ELEMENT, RANGE, CHARA_ID, EFFECT, CONDITIONS, ALONE_ACTIVATION_ABILITY_LIST, COST_TYPE } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";
+import { getRestSpCost } from "components/dmgCalc/const";
 import { isElementInclude, targetCountInclude, targetCountMotivation, getCharaIdToMember } from "components/dmgCalc/logic/member";
+
+// 残りSPをすべて消費するスキルの use_cost（攻撃欄で指定した消費SP collect.costSp を使う）
+const USE_COST_REST_SP = 99;
 
 // コスト変更
 export function getCostVariable(argument, handlers) {
     let collect = handlers.collect;
     let skillInfo = handlers.skillInfo;
     let spCost = skillInfo.use_cost;
+    if (skillInfo.cost_type === COST_TYPE.SP && spCost === USE_COST_REST_SP) {
+        // 残りSPを消費するので、指定した値をそのまま消費する（消費SPの増減は受けない）
+        return getRestSpCost(collect);
+    }
     const {
         abilitySettingMap, passiveSettingMap
     } = argument;

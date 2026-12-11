@@ -207,6 +207,8 @@ export const BUFF = {
     LNFANTILIZED: 63, // 幼児退行
     SPRIGHTLY: 64, // 軽快
     SPRIGHTLY_LIGHT: 65, // 軽快(小)
+    SANTA_DRESS: 68, // サンタドレス
+    HYMN_BLESSING: 69, // 聖歌の祝福
     DISPEL: 90, // ディスペル
     CAMP_ATTACKUP: 101, // 晩夏の陣
     ABILITY_FUNNEL: 116, // アビリティ連撃

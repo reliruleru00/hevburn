@@ -188,6 +188,16 @@ function getBuffKbnListByEffectType(effectType) {
     return buffKbnByEffectType.get(effectType) ?? [];
 }
 
+// 1 つのバフで複数の効果を固定値で持つもの。効果量は効果ごとに buffEffect から取る。
+// （キッチン系などほかの複数効果のバフは、これまでどおり設定の効果量を使う）
+const MULTI_EFFECT_FIXED_BUFFS = [BUFF.HYMN_BLESSING];
+
+// 指定した効果の効果量。対象外は undefined。
+function getMultiEffectFixedSize(buffKind, effectType) {
+    if (!MULTI_EFFECT_FIXED_BUFFS.includes(buffKind)) return undefined;
+    return common.getBuffEffectType(buffKind, effectType)?.effect_size ?? 0;
+}
+
 export function getSumEffectSize(argument, grant, effectType) {
     const {
         selectBuffKeyMap,
@@ -212,8 +222,14 @@ export function getSumEffectSize(argument, grant, effectType) {
         }
         const selectedKeys = selectBuffKeyMap[buffKey];
         if (selectedKeys) {
+            // 複数の効果を持つバフは、設定の効果量（1 つ目の効果）ではなく、効果ごとの値をマスタから取る
+            const fixedSize = getMultiEffectFixedSize(buffKind, effectType);
             selectedKeys.forEach((selectedKey, index) => {
                 if (selectedKey) {
+                    if (fixedSize !== undefined) {
+                        effectSize += fixedSize;
+                        return;
+                    }
                     // バフ設定は候補から描画時に作るため、選択（selectBuffKeyMap）の更新より先に候補が変わることがある
                     effectSize += buffSettingMap[buffKey]?.[index]?.[selectedKey]?.calcEffectSize || 0;
                 }

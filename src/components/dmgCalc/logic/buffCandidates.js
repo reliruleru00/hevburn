@@ -129,6 +129,9 @@ export const getAttackUpBuffs = function (isElement, isWeak, isDamageRate, attac
     const isSwimMua = selectStyleList.some(
         (memberInfo) => memberInfo?.styleInfo.style_id === STYLE_ID.SWIM_MUA
     );
+    const isXmasKozue = selectStyleList.some(
+        (memberInfo) => memberInfo?.styleInfo.style_id === STYLE_ID.XMAS_KOZUE
+    );
     const isRisa = selectStyleList.some(
         (memberInfo) => memberInfo?.styleInfo.chara_id === CHARA_ID.RISA
     );
@@ -176,6 +179,7 @@ export const getAttackUpBuffs = function (isElement, isWeak, isDamageRate, attac
         ...(isKitchenShanhua ? [{ name: "点心", effect: EFFECT.GRANT_BUFF, kind: BUFF.DIM_SUM, overlap: false },] : []),
         ...(isKitchenIrene ? [{ name: "ティー", effect: EFFECT.GRANT_BUFF, kind: BUFF.TEA, overlap: false },] : []),
         ...(isYukataShiki ? [{ name: "晩夏の陣", effect: EFFECT.GRANT_BUFF, kind: BUFF.CAMP_ATTACKUP, overlap: false },] : []),
+        ...(isXmasKozue ? [{ name: "聖歌の祝福", effect: EFFECT.GRANT_BUFF, kind: BUFF.HYMN_BLESSING, overlap: false },] : []),
         ...(isWeak ? [{ name: "心眼", effect: EFFECT.GRANT_BUFF, kind: BUFF.MINDEYE, overlap: true },] : []),
         ...(isWeak && isServant ? [{ name: "山脇様のしもべ ", effect: EFFECT.GRANT_BUFF, kind: BUFF.YAMAWAKI_SERVANT, overlap: false },] : []),
         { name: "連撃", effect: EFFECT.GRANT_BUFF, kind: BUFF.FUNNEL, overlap: true },

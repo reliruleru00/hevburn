@@ -51,7 +51,7 @@ export const abilityActionUnit = (turnData, actionKbn, unitData, params) => {
         if (Number(ability.conditions) === CONDITIONS.HAS_BUFF_TARGET) {
             targetList = targetList.filter(function (target_no) {
                 let unitData = getUnitData(turnData, target_no);
-                return checkBuffExist(unitData.buffList, ability.conditions_id);
+                return checkBuffExist(unitData.buffList, ability.conditions_value);
             });
         }
         let effectDesc = "";
@@ -206,7 +206,7 @@ export const abilityActionUnit = (turnData, actionKbn, unitData, params) => {
         if (effectDesc) {
             let rangeName = common.getRangeName(ability.range_area);
             let charaName = common.getCharaData(unitData.style.styleInfo.chara_id).chara_short_name;
-            let conditionName = getConditionName(ability.target_element, ability.conditions, Number(ability.conditions_id));
+            let conditionName = getConditionName(ability.target_element, ability.conditions, Number(ability.conditions_value));
             let log = `${charaName}：${abilityName}(${conditionName}${effectDesc})が発動`;
             if (rangeName) {
                 log = `${charaName}：${abilityName}(${conditionName}${rangeName}に${effectDesc})が発動`;

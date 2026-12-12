@@ -205,7 +205,7 @@ export const procEffectUnit = (turnData, effectInfo, useUnitData, overDriveRateU
     }
 
     let rangeName = common.getRangeName(effectInfo.range_area);
-    let conditionName = getConditionName(effectInfo.target_element, effectInfo.conditions, Number(effectInfo.conditions_id));
+    let conditionName = getConditionName(effectInfo.target_element, effectInfo.conditions, Number(effectInfo.conditions_value));
     let log = `　${conditionName}${effectDesc}`;
     if (rangeName) {
         log = `　${conditionName}${rangeName}に${effectDesc}`;

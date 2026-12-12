@@ -150,7 +150,7 @@ export function getBuffKind(buffKbn) {
     return buffKindIndex().get(Number(buffKbn));
 }
 
-// 条件の名前（{0} は conditions_id に置き換える）
+// 条件の名前（{0} は conditions_value に置き換える）
 export function getConditionKind(conditions) {
     return conditionKindIndex().get(Number(conditions));
 }

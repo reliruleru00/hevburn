@@ -384,7 +384,7 @@ export function addBuffAbilityPassiveLists(styleList, targetStyleList, attackInf
                     // 発動条件チェック
                     switch (Number(effect.conditions)) {
                         case constants.CONDITIONS.SELECT_TACTICS:
-                            if (tactics !== effect.conditions_id || !burst) continue;
+                            if (tactics !== effect.conditions_value || !burst) continue;
                             break;
                         default:
                             break;

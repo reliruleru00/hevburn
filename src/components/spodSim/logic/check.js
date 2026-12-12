@@ -157,7 +157,7 @@ const ABILITY_SELECT_CONDITIONS = {
 // 条件判定。判定処理がない条件（condition_kind の sim_judge が「未対応」）は、満たす扱い
 export const judgmentCondition = (info, turnData, unitData, skillId) => {
     const conditions = Number(info.conditions);
-    const conditionsId = info.conditions_id;
+    const conditionsValue = info.conditions_value;
     const isAbility = info.ability_name !== undefined || info.passive_name !== undefined;
     if (isAbility && conditions in ABILITY_SELECT_CONDITIONS) {
         return ABILITY_SELECT_CONDITIONS[conditions];
@@ -196,23 +196,23 @@ export const judgmentCondition = (info, turnData, unitData, skillId) => {
             return [FIELD.NORMAL, FIELD.RICE, FIELD.SANDSTORM].includes(turnData.field);
         case CONDITIONS.FIELD_ELEMENT: // 属性フィールド
             // 稲穂・砂嵐は属性フィールドではない
-            return common.checkElement(getFieldElement(turnData), null, conditionsId);
+            return common.checkElement(getFieldElement(turnData), null, conditionsValue);
         case CONDITIONS.HAS_ABILITY: // アビリティ
-            return checkAbilityExist(unitData[`ability_${ABILITY_TIMING.OTHER}`], conditionsId);
+            return checkAbilityExist(unitData[`ability_${ABILITY_TIMING.OTHER}`], conditionsValue);
         case CONDITIONS.USE_SKILL: // スキル使用
-            return conditionsId === skillId;
+            return conditionsValue === skillId;
         case CONDITIONS.HAS_BUFF: // バフ発動中
-            return checkBuffExist(unitData.buffList, conditionsId);
+            return checkBuffExist(unitData.buffList, conditionsValue);
         case CONDITIONS.NOT_HAS_BUFF: // バフ発動中以外
-            return !checkBuffExist(unitData.buffList, conditionsId);
+            return !checkBuffExist(unitData.buffList, conditionsValue);
         case CONDITIONS.HAS_DEBUFF: // デバフ発動中
-            return checkBuffExist(turnData.enemyDebuffList, conditionsId);
+            return checkBuffExist(turnData.enemyDebuffList, conditionsValue);
         case CONDITIONS.MORALE_OVER_LV: // 士気Lv以上
-            return checkBuffExist(unitData.buffList, BUFF.MORALE, conditionsId);
+            return checkBuffExist(unitData.buffList, BUFF.MORALE, conditionsValue);
         case CONDITIONS.LNFANTILIZED_OVER_LV: // 幼児退行Lv以上
-            return checkBuffExist(turnData.enemyDebuffList, BUFF.LNFANTILIZED, conditionsId);
+            return checkBuffExist(turnData.enemyDebuffList, BUFF.LNFANTILIZED, conditionsValue);
         case CONDITIONS.ENEMY_COUNT: // 敵数指定
-            return turnData.enemyCount === conditionsId;
+            return turnData.enemyCount === conditionsValue;
         case CONDITIONS.SELECT_31A: // 31A選択
             return CHARA_ID.MEMBER_31A.includes(unitData.buffTargetCharaId);
         case CONDITIONS.OVER_31A_3: // 31A3人以上
@@ -224,7 +224,7 @@ export const judgmentCondition = (info, turnData, unitData, skillId) => {
         case CONDITIONS.OVER_31E_3: // 31E3人以上
             return checkMember(turnData.unitList, "31E") >= 3;
         case CONDITIONS.SELECT_CHARA: // 特定キャラを選択
-            return unitData.buffTargetCharaId === conditionsId;
+            return unitData.buffTargetCharaId === conditionsValue;
         case CONDITIONS.NOT_DIVA_BLESS: // 歌姫の加護以外
             return !checkBuffExist(unitData.buffList, BUFF.DIVA_BLESS);
         case CONDITIONS.NOT_NEGATIVE: // ネガティブ以外
@@ -232,45 +232,45 @@ export const judgmentCondition = (info, turnData, unitData, skillId) => {
         case CONDITIONS.SP_UNDER_0_ALL: // SP0以下の味方がいる
             return checkUnderSp(turnData, RANGE.ALLY_ALL, 0, unitData);
         case CONDITIONS.SP_UNDER: // SP指定値以下
-            return checkUnderSp(turnData, RANGE.SELF, conditionsId, unitData);
+            return checkUnderSp(turnData, RANGE.SELF, conditionsValue, unitData);
         case CONDITIONS.SP_OVER: // SP指定値以上
-            return unitData.sp >= conditionsId;
+            return unitData.sp >= conditionsValue;
         case CONDITIONS.OD_UNDER: // OD指定値未満
-            return turnData.overDriveGauge < conditionsId;
+            return turnData.overDriveGauge < conditionsValue;
         case CONDITIONS.SARVANT_OVER: // 山脇様のしもべN人以上
             return turnData.unitList.filter((unit) =>
                 checkBuffExist(unit.buffList, BUFF.YAMAWAKI_SERVANT)
-            ).length >= conditionsId;
+            ).length >= conditionsValue;
         case CONDITIONS.FIRE_STYLE: // 火属性スタイルN人以上
             let fireCount = targetCountInclude(turnData, ELEMENT.FIRE);
-            return fireCount >= conditionsId;
+            return fireCount >= conditionsValue;
         case CONDITIONS.ICE_STYLE: // 氷属性スタイルN人以上
             let iceCount = targetCountInclude(turnData, ELEMENT.ICE);
-            return iceCount >= conditionsId;
+            return iceCount >= conditionsValue;
         case CONDITIONS.THUNDER_STYLE: // 雷属性スタイルN人以上
             let thunderCount = targetCountInclude(turnData, ELEMENT.THUNDER);
-            return thunderCount >= conditionsId;
+            return thunderCount >= conditionsValue;
         case CONDITIONS.LIGHT_STYLE: // 光属性スタイルN人以上
             let lightCount = targetCountInclude(turnData, ELEMENT.LIGHT);
-            return lightCount >= conditionsId;
+            return lightCount >= conditionsValue;
         case CONDITIONS.DARK_STYLE: // 闇属性スタイルN人以上
             let darkCount = targetCountInclude(turnData, ELEMENT.DARK);
-            return darkCount >= conditionsId;
+            return darkCount >= conditionsValue;
         case CONDITIONS.USE_COUNT: // 回数以降
-            return (conditionsId - 1) <= unitData.useSkillList.filter(id => id === skillId).length;
+            return (conditionsValue - 1) <= unitData.useSkillList.filter(id => id === skillId).length;
         case CONDITIONS.TOKEN_OVER: // トークン
-            return unitData.token >= conditionsId;
+            return unitData.token >= conditionsValue;
         case CONDITIONS.TOKEN_COST_OVER: // トークンコスト
-            return unitData.tokenCost >= conditionsId;
+            return unitData.tokenCost >= conditionsValue;
         case CONDITIONS.MOTIVATION: // やる気
-            return unitData.buffEffectSelectType >= conditionsId;
+            return unitData.buffEffectSelectType >= conditionsValue;
         case CONDITIONS.RANDOM_MEAL: // ランダム料理
-            return unitData.buffEffectSelectType === conditionsId;
+            return unitData.buffEffectSelectType === conditionsValue;
         case CONDITIONS.HAS_PASSIVE: // パッシブ所持
-            if (conditionsId === SKILL_ID.FAST_SHOT && turnData.turnNumber > 2) {
+            if (conditionsValue === SKILL_ID.FAST_SHOT && turnData.turnNumber > 2) {
                 return false
             }
-            return checkPassiveExist(unitData.passiveSkillList, conditionsId);
+            return checkPassiveExist(unitData.passiveSkillList, conditionsValue);
         case CONDITIONS.IS_WEAK: // 弱点を突いている
             // 弱点のみ消費
             let attackInfo = getSkillIdToAttackInfo(turnData, unitData, unitData.selectSkillId);
@@ -280,11 +280,11 @@ export const judgmentCondition = (info, turnData, unitData, skillId) => {
             }
             return false;
         case CONDITIONS.IS_WEAK_ELEMENT: // 耐性が弱点
-            return turnData.enemyInfo[`element_${conditionsId}`] > 100;
+            return turnData.enemyInfo[`element_${conditionsValue}`] > 100;
         case CONDITIONS.CAMP_DEPLOYMENT: // 陣展開
-            return turnData.camp === conditionsId;
+            return turnData.camp === conditionsValue;
         case CONDITIONS.IMMERSION_STATE: // 没入状態
-            return common.checkElement(unitData.immersion, null, conditionsId);
+            return common.checkElement(unitData.immersion, null, conditionsValue);
         case CONDITIONS.HAS_DEFFENCE_DEBUFF: // 防御デバフ含む
             return isEffectHas(skillId, turnData, unitData,
                 [`${EFFECT.GRANT_DEBUFF}-${BUFF.DEFENSEDOWN}`, `${EFFECT.GRANT_DEBUFF}-${BUFF.ETERNAL_DEFENSEDOWN}`]);
@@ -338,7 +338,7 @@ export const targetCountInclude = (turnData, targetElement) => {
 }
 
 // 条件の名称を取得
-export const getConditionName = (targetElement, conditions, conditionsId) => {
+export const getConditionName = (targetElement, conditions, conditionsValue) => {
     switch (targetElement) {
         case ELEMENT.FIRE:
             return "火属性スタイルの";
@@ -365,7 +365,7 @@ export const getConditionName = (targetElement, conditions, conditionsId) => {
         case CONDITIONS.OVER_DRIVE:
             return `オーバードライブ中`;
         case CONDITIONS.DESTRUCTION_OVER:
-            return `破壊率${conditionsId}%以上の時`;
+            return `破壊率${conditionsValue}%以上の時`;
         case CONDITIONS.DEFFENCE_DOWN:
             return `防御力低下時`;
         case CONDITIONS.FRAGILE:
@@ -373,7 +373,7 @@ export const getConditionName = (targetElement, conditions, conditionsId) => {
         case CONDITIONS.BREAK:
             return `ブレイク時`;
         case CONDITIONS.PERCENTAGE:
-            return `確率${conditionsId}%で`;
+            return `確率${conditionsValue}%で`;
         case CONDITIONS.BUFF_DISPEL:
             return `バフ解除時`;
         case CONDITIONS.FIELD_NONE:
@@ -381,72 +381,72 @@ export const getConditionName = (targetElement, conditions, conditionsId) => {
         case CONDITIONS.FIELD_ELEMENT:
             return `属性フィールド展開中の時`;
         case CONDITIONS.HAS_ABILITY:
-            const ability = common.getAbilityInfo(conditionsId);
+            const ability = common.getAbilityInfo(conditionsValue);
             return `${ability.ability_name}が発動している時`;
         case CONDITIONS.HAS_SHADOW:
             return `影分身の時`;
         case CONDITIONS.HAS_DODGE:
             return `回避状態の時`;
         case CONDITIONS.TOKEN_OVER:
-            return `トークンが${conditionsId}個以上の時`;
+            return `トークンが${conditionsValue}個以上の時`;
         case CONDITIONS.TOKEN_COST_OVER:
-            return `トークンが${conditionsId}個以上の時`;
+            return `トークンが${conditionsValue}個以上の時`;
         case CONDITIONS.SARVANT_OVER:
-            return `山脇様のしもべ${conditionsId}人以上の時`;
+            return `山脇様のしもべ${conditionsValue}人以上の時`;
         case CONDITIONS.NOT_ADDITIONAL_TURN:
             return `追加ターン中でない時`;
         case CONDITIONS.MORALE_OVER_LV:
-            return `士気Lv${conditionsId}以上の時`;
+            return `士気Lv${conditionsValue}以上の時`;
         case CONDITIONS.LNFANTILIZED_OVER_LV:
-            return `幼児退行Lv${conditionsId}以上の時`;
+            return `幼児退行Lv${conditionsValue}以上の時`;
         case CONDITIONS.OVER_31C_3:
             return `31Cが3人以上の時`;
         case CONDITIONS.SELECT_31A:
             return `31Aを選択した時`;
         case CONDITIONS.SELECT_CHARA:
-            const chara = getCharaData(conditionsId);
+            const chara = getCharaData(conditionsValue);
             return `${chara.chara_short_name}を選択した時`;
         case CONDITIONS.NOT_DIVA_BLESS:
             return `歌姫の加護でない時`;
         case CONDITIONS.MOTIVATION:
-            const motivation = ["絶不調", "不調", "普通", "好調", "絶好調"][conditionsId];
+            const motivation = ["絶不調", "不調", "普通", "好調", "絶好調"][conditionsValue];
             return `やる気が${motivation}以上の時`;
         case CONDITIONS.ICE_STYLE:
-            return `氷属性スタイルの味方${conditionsId}人以上の時`;
+            return `氷属性スタイルの味方${conditionsValue}人以上の時`;
         case CONDITIONS.THUNDER_STYLE:
-            return `雷属性スタイルの味方${conditionsId}人以上の時`;
+            return `雷属性スタイルの味方${conditionsValue}人以上の時`;
         case CONDITIONS.FIRE_STYLE:
-            return `火属性スタイルの味方${conditionsId}人以上の時`;
+            return `火属性スタイルの味方${conditionsValue}人以上の時`;
         case CONDITIONS.LIGHT_STYLE:
-            return `光属性スタイルの味方${conditionsId}人以上の時`;
+            return `光属性スタイルの味方${conditionsValue}人以上の時`;
         case CONDITIONS.DARK_STYLE:
-            return `闇属性スタイルの味方${conditionsId}人以上の時`;
+            return `闇属性スタイルの味方${conditionsValue}人以上の時`;
         case CONDITIONS.HAS_BUFF_TARGET:
-            return `${common.getBuffKind(conditionsId).buff_name}発動中の`;
+            return `${common.getBuffKind(conditionsValue).buff_name}発動中の`;
         case CONDITIONS.HAS_BUFF:
-            return `${common.getBuffKind(conditionsId).buff_name}状態の時`;
+            return `${common.getBuffKind(conditionsValue).buff_name}状態の時`;
         case CONDITIONS.SP_UNDER:
-            return `SPが${conditionsId}以下の時`;
+            return `SPが${conditionsValue}以下の時`;
         case CONDITIONS.SP_OVER:
-            return `SPが${conditionsId}以上の時`;
+            return `SPが${conditionsValue}以上の時`;
         case CONDITIONS.ENEMY_COUNT:
-            return `敵の数が${conditionsId}の時`;
+            return `敵の数が${conditionsValue}の時`;
         case CONDITIONS.USE_COUNT:
-            return `使用回数が${conditionsId}回以上の時`;
+            return `使用回数が${conditionsValue}回以上の時`;
         case CONDITIONS.IS_WEAK:
             return `弱点をついた時`;
         case CONDITIONS.IS_WEAK_ELEMENT:
-            const elementName = ELEMENT_NAME[conditionsId];
+            const elementName = ELEMENT_NAME[conditionsValue];
             return `${elementName}耐性が弱点の時`;
         case CONDITIONS.OD_UNDER:
-            return `OverDriveゲージが${conditionsId}%以下の時`;
+            return `OverDriveゲージが${conditionsValue}%以下の時`;
         case CONDITIONS.OD_OVER:
-            return `OverDriveゲージが${conditionsId}%以上の時`;
+            return `OverDriveゲージが${conditionsValue}%以上の時`;
         case CONDITIONS.CAMP_DEPLOYMENT:
-            if (conditionsId === 0) {
+            if (conditionsValue === 0) {
                 return `陣が展開されていない時`;
             } else {
-                return `${CAMP[conditionsId]}展開中のとき`;
+                return `${CAMP[conditionsValue]}展開中のとき`;
             }
         case CONDITIONS.HAS_DEFFENCE_DEBUFF:
             return `防御力ダウンを含むアクティブスキルを使用した時`;
@@ -454,7 +454,7 @@ export const getConditionName = (targetElement, conditions, conditionsId) => {
             return `猛毒を含むアクティブスキルを使用した時`;
         default:
             // 個別の文がない条件は、条件マスタの名前を使う
-            const conditionName = common.getConditionKind(conditions)?.condition_name.replace("{0}", conditionsId);
+            const conditionName = common.getConditionKind(conditions)?.condition_name.replace("{0}", conditionsValue);
             if (!conditionName) return "";
             return conditionName.endsWith("時") ? conditionName : `${conditionName}の時`;
     }

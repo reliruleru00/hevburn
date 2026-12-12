@@ -26,7 +26,7 @@ const QUERIES = {
 
     skillList: rows(`
         select distinct skill_id, skill_name, chara_id, style_id, cost_type, use_cost
-             , skill_element, skill_active, skill_kind, skill_attribute, conditions, conditions_id
+             , skill_element, skill_active, skill_kind, skill_attribute, conditions, conditions_value
           from skill_list
          order by skill_id`),
 
@@ -37,7 +37,7 @@ const QUERIES = {
              , a.attack_element, a.min_power, a.max_power, a.hit_count, a.destruction, a.param_limit
              , a.hp_damege, a.dp_damege, b.max_lv, a.range_area, a.damege_distribution
              , a.change_trigger, a.change_attack_id, a.token_power_up, a.penetration
-             , a.rest_dp, a.rest_sp, a.conditions, a.conditions_id
+             , a.rest_dp, a.rest_sp, a.conditions, a.conditions_value
           from skill_attack a
          inner join skill_list b on a.skill_id = b.skill_id
          inner join attack_ref c on a.ref_kind = c.ref_kind
@@ -49,7 +49,7 @@ const QUERIES = {
              , b.skill_name || case when a.name_add = '' then '' else '(' || a.name_add || ')' end as buff_name
              , a.min_power, a.max_power, a.param_limit, a.max_lv
              , a.attack_id1 as skill_attack1, a.attack_id2 as skill_attack2
-             , a.range_area, a.target_element, a.conditions, a.conditions_id, a.first_only
+             , a.range_area, a.target_element, a.conditions, a.conditions_value, a.first_only
           from skill_effect a
          inner join skill_list b on a.skill_id = b.skill_id
          order by a.effect_id`),
@@ -62,7 +62,7 @@ const QUERIES = {
 
     passiveEffect: rows(`
         select skill_id, range_area, activation_timing, effect_type, effect_no, effect_size
-             , effect_unit, effect_limit, effect_count, element, conditions, conditions_id
+             , effect_unit, effect_limit, effect_count, element, conditions, conditions_value
           from skill_passive
          order by skill_id, item_no`),
 
@@ -74,7 +74,7 @@ const QUERIES = {
 
     abilityEffect: rows(`
         select ability_id, range_area, activation_timing, effect_type, effect_no, effect_size
-             , effect_unit, effect_limit, effect_count, element, conditions, conditions_id, first_only
+             , effect_unit, effect_limit, effect_count, element, conditions, conditions_value, first_only
           from ability
          order by ability_id, item_no`),
 
@@ -86,7 +86,7 @@ const QUERIES = {
     resonanceEffect: rows(`
         select resonance_id, item_no, effect_type, effect_no
              , effect_limit_0, effect_limit_1, effect_limit_2, effect_limit_3, effect_limit_4
-             , activation_timing, activation_place, conditions, conditions_id
+             , activation_timing, activation_place, conditions, conditions_value
           from resonance
          order by resonance_id, item_no`),
 
@@ -97,7 +97,7 @@ const QUERIES = {
 
     buffEffect: rows(`
         select buff_kbn, effect_type, effect_no, effect_size, activation_place
-             , ref_status_1, ref_status_2, conditions, conditions_id
+             , ref_status_1, ref_status_2, conditions, conditions_value
           from buff_kind
          order by buff_kbn, effect_type`),
 
@@ -167,7 +167,7 @@ const missingParent = (table, id, column, parent) => `
      where not exists (select 1 from ${parent} p where p.${column} = t.${column})
      order by t.${id}`;
 
-// 条件（conditions・conditions_id）を持つテーブルと、行を特定する列、出力先
+// 条件（conditions・conditions_value）を持つテーブルと、行を特定する列、出力先
 const CONDITION_TABLES = [
     ["ability", "ability_id", ["abilityEffect"]],
     ["skill_passive", "skill_id", ["passiveEffect"]],
@@ -277,17 +277,17 @@ const CHECKS = [
              order by message`,
     },
     ...CONDITION_TABLES.map(([table, id, targets]) => ({
-        title: `${table}: conditions が condition_kind にない、または conditions_id が入っていない`,
+        title: `${table}: conditions が condition_kind にない、または conditions_value が入っていない`,
         targets: [...targets, "conditionKind"],
         // conditions 0 は条件なし
         sql: `
             select '${id} ' || t.${id} || ': conditions ' || t.conditions
                 || case when k.conditions is null then '（condition_kind にない）'
-                        else '（' || k.condition_name || '）の conditions_id がない' end
+                        else '（' || k.condition_name || '）の conditions_value がない' end
               from ${table} t
               left join condition_kind k on k.conditions = t.conditions
              where t.conditions <> 0
-               and (k.conditions is null or (k.id_required = 1 and t.conditions_id is null))
+               and (k.conditions is null or (k.value_required = 1 and t.conditions_value is null))
              order by t.${id}`,
     })),
     {

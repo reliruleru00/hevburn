@@ -18,7 +18,7 @@
 - `npm run build`: `build/` に本番ビルドを出力
 - `npm run deploy`: ビルド後、`gh-pages` で `build/` を GitHub Pages に公開する。公開先は `package.json` の `homepage`（https://reliruleru00.github.io/hevburn）で、本番サイトではない。
 - `npm test`: CRA/Jest のテストランナー。現在リポジトリにテストファイルはない。Jest では `require.context` が使えないため、`utils/const` などを読み込むテストでは `jest.mock("assets/attribute", () => ({}))` と `jest.mock("assets/teamlogo", () => ({}))` が必要。
-- `node scripts/export-data.js [--check] [名前...]`: ローカルの PostgreSQL から `src/data` のマスタを出力する（`postgres.xlsm`・`enemy.xlsm`・`calendar.xlsm` の出力マクロと同じ形式）。名前（例: `skillList`）を省くと全件、`--check` は書き込まずに今のファイルとの差だけ表示する。DB のデータを変えたら、出力ファイルを直接編集せずにこれで出力し、`git diff` で差分を確認する。出力する列や並び順を変えるときは、マクロ側の SQL とずれないよう注意する。`charaData`、`scoreData`、`changeLog` は対象外。
+- `node scripts/export-data.js [--check] [名前...]`: ローカルの PostgreSQL から `src/data` のマスタを出力する（`postgres.xlsm`・`enemy.xlsm`・`calendar.xlsm` の出力マクロと同じ形式）。名前（例: `skillList`）を省くと全件、`--check` は書き込まずに今のファイルとの差だけ表示する。DB のデータを変えたら、出力ファイルを直接編集せずにこれで出力し、`git diff` で差分を確認する。出力の前に整合性チェック（`CHECKS`: 同じ ID の行の食い違い、参照切れ、`name_add` の NULL）を行い、問題があれば何も書き込まずに終わる。`ability` と `skill_passive` は 1 テーブルに複数の効果の行を持ち、主キーは ID と `item_no`（0 からの連番、出力の並び順）。列を足すときは `postgres.xlsm` の同名シートにも足す（マクロの「総入替」はシートの列で全件入れ直すため）。出力する列や並び順を変えるときは、マクロ側の SQL とずれないよう注意する。`charaData`、`scoreData`、`changeLog` は対象外。
 - Lint: ESLint（`react-app` 設定）が `npm start` と `npm run build` の中で実行される。単独の lint スクリプトはない。
 
 ソースファイルは UTF-8 で日本語を含む。Windows PowerShell 5.1 では `-Encoding utf8` なしの `Get-Content` だと文字化けするため、読み込みと検索はファイルツールを使うこと。コミットメッセージは日本語の短い要約（例: `破壊率修正`、`タクティクス概ねOK`）。

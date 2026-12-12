@@ -5,6 +5,8 @@
 //   node scripts/export-data.js skillList enemyList  指定したものだけ出力
 //   node scripts/export-data.js --check [名前...]   書き込まず、今のファイルとの差だけ表示
 //
+// 出力の前に DB の整合性（同じ ID の行の食い違い、参照切れなど）を調べ、問題があれば何も書き込まずに終わる。
+//
 // 接続には psql を使う。パスワードは pgpass.conf から読まれるので、ここには書かない。
 const { spawnSync } = require("child_process");
 const fs = require("fs");
@@ -62,7 +64,7 @@ const QUERIES = {
         select skill_id, range_area, activation_timing, effect_type, effect_no, effect_size
              , effect_unit, effect_limit, effect_count, element, conditions, conditions_id
           from skill_passive
-         order by skill_id`),
+         order by skill_id, item_no`),
 
     abilityList: rows(`
         select distinct ability_id, ability_name, ability_explan, ability_short_explan
@@ -74,7 +76,7 @@ const QUERIES = {
         select ability_id, range_area, activation_timing, effect_type, effect_no, effect_size
              , effect_unit, effect_limit, effect_count, element, conditions, conditions_id, first_only
           from ability
-         order by ability_id, effect_type`),
+         order by ability_id, item_no`),
 
     resonanceList: rows(`
         select distinct resonance_id, resonance_name, resonance_text
@@ -143,7 +145,126 @@ const QUERIES = {
           ) category_rows`,
 };
 
-function runQuery(name, sql) {
+// 1 テーブルにまとめているマスタで、同じ ID の行なのに共通の項目が違うものを探す
+const headerMismatch = (table, id, columns) => `
+    select '${id} ' || ${id} || ': ' || string_agg(distinct col, ', ')
+      from (
+        select t.${id}, e.key as col
+          from ${table} t, json_each_text(to_json(t)) e
+         where e.key in (${columns.map((column) => `'${column}'`).join(", ")})
+         group by t.${id}, e.key
+        having count(distinct coalesce(e.value, '(null)')) > 1
+      ) m
+     group by ${id}
+     order by ${id}`;
+
+// 参照先（parent の同名の列）がない行を探す
+const missingParent = (table, id, column, parent) => `
+    select '${id} ' || t.${id} || ': ${column} ' || coalesce(t.${column}::text, '(null)')
+      from ${table} t
+     where not exists (select 1 from ${parent} p where p.${column} = t.${column})
+     order by t.${id}`;
+
+// 出力前の整合性チェック。SQL は問題のある行だけを文字列で返す。
+// targets のどれかを出力するときに実行する
+const CHECKS = [
+    {
+        title: "ability: 同じ ability_id の行で共通の項目が違う",
+        targets: ["abilityList", "abilityEffect"],
+        sql: headerMismatch("ability", "ability_id", ["ability_name", "ability_explan", "ability_short_explan",
+            "activation_place", "physical", "element", "target_element"]),
+    },
+    {
+        title: "skill_passive: 同じ skill_id の行で共通の項目が違う",
+        targets: ["passiveList", "passiveEffect"],
+        sql: headerMismatch("skill_passive", "skill_id", ["passive_name", "passive_explan", "passive_short_explan",
+            "activation_place", "element", "target_element"]),
+    },
+    {
+        title: "resonance: 同じ resonance_id の行で共通の項目が違う",
+        targets: ["resonanceList", "resonanceEffect"],
+        sql: headerMismatch("resonance", "resonance_id", ["resonance_name", "resonance_text"]),
+    },
+    {
+        title: "buff_kind: 同じ buff_kbn の行で共通の項目が違う",
+        targets: ["buffKind", "buffEffect"],
+        sql: headerMismatch("buff_kind", "buff_kbn", ["replace_name", "buff_name", "buff_icon", "duplication"]),
+    },
+    {
+        title: "character_style: 参照先のアビリティ・共鳴がない",
+        targets: ["styleList", "abilityList", "abilityEffect", "resonanceList", "resonanceEffect"],
+        sql: `
+            select 'style_id ' || s.style_id || ': ' || e.key || ' ' || e.value
+              from character_style s, json_each_text(to_json(s)) e
+             where e.key like 'ability%' and e.value is not null
+               and case when e.key = 'ability_resonance'
+                        then not exists (select 1 from resonance r where r.resonance_id = e.value::numeric)
+                        else not exists (select 1 from ability a where a.ability_id = e.value::numeric) end
+             order by s.style_id, e.key`,
+    },
+    {
+        title: "skill_list: 参照先のスタイルがない",
+        targets: ["skillList", "styleList"],
+        // style_id 0 は共通スキル
+        sql: `
+            select 'skill_id ' || k.skill_id || ': style_id ' || k.style_id
+              from skill_list k
+             where k.style_id <> 0
+               and not exists (select 1 from character_style s where s.style_id = k.style_id)
+             order by k.skill_id`,
+    },
+    {
+        title: "skill_attack: 参照先のスキルがない",
+        targets: ["skillAttack", "skillList"],
+        sql: missingParent("skill_attack", "attack_id", "skill_id", "skill_list"),
+    },
+    {
+        title: "skill_attack: 参照先の ref_kind がない",
+        targets: ["skillAttack"],
+        sql: missingParent("skill_attack", "attack_id", "ref_kind", "attack_ref"),
+    },
+    {
+        title: "skill_effect: 参照先のスキルがない",
+        targets: ["skillEffect", "skillList"],
+        sql: missingParent("skill_effect", "effect_id", "skill_id", "skill_list"),
+    },
+    {
+        title: "skill_passive: 参照先のスキルがない",
+        targets: ["passiveList", "passiveEffect", "skillList"],
+        sql: missingParent("skill_passive", "skill_id", "skill_id", "skill_list"),
+    },
+    {
+        title: "skill_attack・skill_effect: 参照先の攻撃がない",
+        targets: ["skillAttack", "skillEffect"],
+        // attack_id1・attack_id2 の 999 は「どの攻撃でも」
+        sql: `
+            select message
+              from (
+                select 'attack_id ' || attack_id || ': change_attack_id ' || change_attack_id as message
+                     , change_attack_id as ref_id
+                  from skill_attack
+                union all
+                select 'effect_id ' || effect_id || ': attack_id1 ' || attack_id1, nullif(attack_id1, 999)
+                  from skill_effect
+                union all
+                select 'effect_id ' || effect_id || ': attack_id2 ' || attack_id2, nullif(attack_id2, 999)
+                  from skill_effect
+              ) r
+             where ref_id is not null
+               and not exists (select 1 from skill_attack a where a.attack_id = r.ref_id)
+             order by message`,
+    },
+    {
+        title: "skill_attack・skill_effect: name_add が NULL（出力でスキル名が消えるので空文字にする）",
+        targets: ["skillAttack", "skillEffect"],
+        sql: `
+            select 'attack_id ' || attack_id from skill_attack where name_add is null
+            union all
+            select 'effect_id ' || effect_id from skill_effect where name_add is null`,
+    },
+];
+
+function execSql(name, sql) {
     const result = spawnSync("psql", PSQL_ARGS, {
         input: sql + ";\n",
         encoding: "utf8",
@@ -152,7 +273,22 @@ function runQuery(name, sql) {
     });
     if (result.error) throw new Error(`psql を実行できません: ${result.error.message}`);
     if (result.status !== 0) throw new Error(`${name}: ${result.stderr.trim()}`);
-    const lines = result.stdout.replace(/\r\n/g, "\n").split("\n").filter((line) => line !== "");
+    return result.stdout.replace(/\r\n/g, "\n").split("\n").filter((line) => line !== "");
+}
+
+// 問題があれば、見つかったものをまとめて 1 つのエラーにする
+function runChecks(targets) {
+    const problems = CHECKS
+        .filter((check) => check.targets.some((target) => targets.includes(target)))
+        .map(({ title, sql }) => ({ title, lines: execSql(title, sql) }))
+        .filter(({ lines }) => lines.length > 0);
+    if (problems.length === 0) return;
+    const text = problems.map(({ title, lines }) => [`■ ${title}`, ...lines.map((line) => `    ${line}`)].join("\n"));
+    throw new Error(`DB のデータに問題があるため、出力を中止しました。\n${text.join("\n")}`);
+}
+
+function runQuery(name, sql) {
+    const lines = execSql(name, sql);
     // 空のテーブルでファイルを上書きしない
     if (lines.length === 0) throw new Error(`${name}: 出力する行がありません`);
     return lines;
@@ -193,6 +329,7 @@ function main() {
 
     // 途中で失敗したときに一部だけ書き換わらないよう、全部取得してから書き込む
     const targets = names.length > 0 ? names : Object.keys(QUERIES);
+    runChecks(targets);
     const outputs = targets.map((name) => {
         const lines = runQuery(name, QUERIES[name]);
         return { name, lines, text: buildText(name, lines) };

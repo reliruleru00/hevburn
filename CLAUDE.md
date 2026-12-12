@@ -18,7 +18,7 @@
 - `npm run build`: `build/` に本番ビルドを出力
 - `npm run deploy`: ビルド後、`gh-pages` で `build/` を GitHub Pages に公開する。公開先は `package.json` の `homepage`（https://reliruleru00.github.io/hevburn）で、本番サイトではない。
 - `npm test`: CRA/Jest のテストランナー。現在リポジトリにテストファイルはない。Jest では `require.context` が使えないため、`utils/const` などを読み込むテストでは `jest.mock("assets/attribute", () => ({}))` と `jest.mock("assets/teamlogo", () => ({}))` が必要。
-- `node scripts/export-data.js [--check] [名前...]`: ローカルの PostgreSQL から `src/data` のマスタを出力する（`postgres.xlsm`・`enemy.xlsm`・`calendar.xlsm` の出力マクロと同じ形式）。名前（例: `skillList`）を省くと全件、`--check` は書き込まずに今のファイルとの差だけ表示する。DB のデータを変えたら、出力ファイルを直接編集せずにこれで出力し、`git diff` で差分を確認する。出力の前に整合性チェック（`CHECKS`: 同じ ID の行の食い違い、参照切れ、`name_add` の NULL）を行い、問題があれば何も書き込まずに終わる。`ability` と `skill_passive` は 1 テーブルに複数の効果の行を持ち、主キーは ID と `item_no`（0 からの連番、出力の並び順）。列を足すときは `postgres.xlsm` の同名シートにも足す（マクロの「総入替」はシートの列で全件入れ直すため）。出力する列や並び順を変えるときは、マクロ側の SQL とずれないよう注意する。`charaData`、`scoreData`、`changeLog` は対象外。
+- `node scripts/export-data.js [--check] [名前...]`: ローカルの PostgreSQL から `src/data` のマスタを出力する（`postgres.xlsm`・`enemy.xlsm`・`calendar.xlsm` の出力マクロと同じ形式）。名前（例: `skillList`）を省くと全件、`--check` は書き込まずに今のファイルとの差だけ表示する。DB のデータを変えたら、出力ファイルを直接編集せずにこれで出力し、`git diff` で差分を確認する。出力の前に整合性チェック（`CHECKS`: 同じ ID の行の食い違い、参照切れ、条件の番号、`name_add` の NULL）を行い、問題があれば何も書き込まずに終わる。`ability` と `skill_passive` は 1 テーブルに複数の効果の行を持ち、主キーは ID と `item_no`（0 からの連番、出力の並び順）。列を足すときは `postgres.xlsm` の同名シートにも足す（マクロの「総入替」はシートの列で全件入れ直すため）。出力する列や並び順を変えるときは、マクロ側の SQL とずれないよう注意する。`charaData`、`scoreData`、`changeLog` は対象外。
 - Lint: ESLint（`react-app` 設定）が `npm start` と `npm run build` の中で実行される。単独の lint スクリプトはない。
 
 ソースファイルは UTF-8 で日本語を含む。Windows PowerShell 5.1 では `-Encoding utf8` なしの `Get-Content` だと文字化けするため、読み込みと検索はファイルツールを使うこと。コミットメッセージは日本語の短い要約（例: `破壊率修正`、`タクティクス概ねOK`）。
@@ -41,6 +41,8 @@
 - `enemyList` と、スコア関連データ（`scoreData`、`scoreBonus`、`scoreGrade`）
 
 数値 enum の意味（バフ種別、効果タイプ、属性/物理コード、アビリティ ID、敵クラス）は [src/utils/const.js](src/utils/const.js) にある。物理・属性コードの画像キー（`TYPE_PHYSICAL`/`TYPE_ELEMENT`）と表示名（`PHYSICAL_NAME`/`ELEMENT_NAME`）もここにあり、ダメージ計算機とシミュレーターで共通。敵の耐性欄の 1 マスは共通部品 `components/EnemyResistCell.jsx`（スタイルは common.css）。`getStyleData` や `getEnemyInfo` などの検索ヘルパーは [src/utils/common.js](src/utils/common.js) にある。これらのヘルパーは初回アクセス時に Map の索引を作って使い回すため、**実行時にマスタ配列へ行を追加・削除したり、キー項目（ID）を書き換えたりしないこと**。マスタの行オブジェクトはそのまま返るので、受け取った行を書き換える場合はコピーしてから行う。
+
+**条件（`conditions` / `conditions_id`）**: 番号と名前は DB の `condition_kind`（`postgres.xlsm` の同名シート）で管理する。文字列で書かず、シミュレーターで判定できない条件も番号を付けて登録する（`sim_judge` を「未対応」にする）。%・人数・レベルなどの値は番号を分けず `conditions_id` に入れ、同じ意味の番号を 2 つ作らない。番号を足すときは `condition_kind` と `const.js` の `CONDITIONS` の両方に足す（`const_name` を合わせる。出力時に照合する）。シミュレーターの判定は `logic/check.js` の `judgmentCondition` で、判定処理がない番号は満たす扱い。スキルでは利用者の選択で判定する条件（破壊率、確率、DP など）は、アビリティでは選択できないので `ABILITY_SELECT_CONDITIONS` で扱いを決めている。ダメージ計算機は、`conditions` があるアビリティをチェックで外せるようにするので、判定できない条件でも空欄にしないこと。
 
 **敵の自由入力（enemy_class 99）**: 自由入力の敵は「保存」ボタン（`components/EnemySelect.jsx`）で `localStorage` の `free_enemy_<n>` に保存し、同時に `updateEnemyStatus` で `enemyList` の該当行に反映する。起動時は `DamageCalculation` の初期化処理で `loadSavedFreeEnemies()`（`utils/enemy.js`）を呼び、保存済みの値をマスタに反映してから初期の敵を読み込む。マスタに書き込んでよいのはこの 2 か所だけ。画面での編集（`dmgCalc/contents/EnemyArea.jsx`）は state 上の新しいオブジェクトに対して行い、保存しないまま敵を切り替えた場合は編集内容を破棄する仕様。
 

@@ -2,7 +2,7 @@ import {
     ABILITY_TIMING, ACTION_ORDER
 } from "components/spodSim/const";
 import {
-    ABILITY_ID, FIELD, EFFECT, CONDITIONS, RANGE, ELEMENT_NAME
+    ABILITY_ID, EFFECT, CONDITIONS, RANGE, ELEMENT_NAME
 } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";
@@ -29,36 +29,8 @@ export const abilityAction = (actionKbn, turnData) => {
 }
 
 export const abilityActionUnit = (turnData, actionKbn, unitData, params) => {
-    let actionList = unitData[`ability_${actionKbn}`].filter(function (ability) {
-        if (!judgmentCondition(ability, turnData, unitData, unitData.selectSkillId)) {
-            return false;
-        }
-        switch (ability.conditions) {
-            case "火属性フィールド":
-                if (turnData.field !== FIELD.FIRE) {
-                    return false;
-                }
-                break;
-            case "ODゲージ使用":
-                let list = common.getEffectList(unitData.selectSkillId)
-                    .filter(skill => skill.effect_type === EFFECT.OVERDRIVEPOINTUP)
-                    .filter(skill => skill.effect_size < 0);
-                if (list.length === 0) {
-                    return false;
-                }
-                break;
-            case "破壊率が200%以上":
-            case "トークン4つ以上":
-            case "敵のバフ解除":
-            case "ブレイク中":
-            case "100%":
-            case "発動トリガー":
-                return false;
-            default:
-                break;
-        }
-        return true;
-    });
+    let actionList = unitData[`ability_${actionKbn}`]
+        .filter(ability => judgmentCondition(ability, turnData, unitData, unitData.selectSkillId));
     // 被ダメージ時
     if (actionKbn === ABILITY_TIMING.RECEIVE_DAMAGE) {
         // 前衛のみ

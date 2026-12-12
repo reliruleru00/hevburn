@@ -142,10 +142,26 @@ export const isWeak = (enemyInfo, physical, element, attackId) => {
     return physicalRate / 100 * elementRate / 100 > 1;
 }
 
-// 条件判定
+// シミュレーターでは判定できず、スキルでは利用者の選択（buffEffectSelectType）で判定する条件。
+// アビリティ・パッシブには選択がないので、常に満たす（true）か、満たさない（false）かを決めておく
+const ABILITY_SELECT_CONDITIONS = {
+    [CONDITIONS.DESTRUCTION_OVER]: false,
+    [CONDITIONS.BREAK]: false,
+    [CONDITIONS.PERCENTAGE]: true,
+    [CONDITIONS.DOWN_TURN]: false,
+    [CONDITIONS.BUFF_DISPEL]: false,
+    [CONDITIONS.DP_OVER]: true,
+    [CONDITIONS.MOTIVATION]: true,
+};
+
+// 条件判定。判定処理がない条件（condition_kind の sim_judge が「未対応」）は、満たす扱い
 export const judgmentCondition = (info, turnData, unitData, skillId) => {
     const conditions = Number(info.conditions);
     const conditionsId = info.conditions_id;
+    const isAbility = info.ability_name !== undefined || info.passive_name !== undefined;
+    if (isAbility && conditions in ABILITY_SELECT_CONDITIONS) {
+        return ABILITY_SELECT_CONDITIONS[conditions];
+    }
     switch (conditions) {
         case CONDITIONS.FIRST_TURN: // 1ターン目
             return turnData.turnNumber === 1;
@@ -159,12 +175,12 @@ export const judgmentCondition = (info, turnData, unitData, skillId) => {
             const ret = unitData.buffEffectSelectType === 1;
             unitData.buffEffectSelectType = 0;
             return ret;
-        case CONDITIONS.DESTRUCTION_OVER_200: // 破壊率200%以上
+        case CONDITIONS.DESTRUCTION_OVER: // 破壊率指定値以上
         case CONDITIONS.HAS_SHADOW: // 影分身
-        case CONDITIONS.PERCENTAGE_30: // 確率30%
+        case CONDITIONS.PERCENTAGE: // 確率
         case CONDITIONS.DOWN_TURN: // ダウンターン
         case CONDITIONS.BUFF_DISPEL: // バフ解除
-        case CONDITIONS.DP_OVER_100: // DP100%以上
+        case CONDITIONS.DP_OVER: // DP指定値以上
         case CONDITIONS.SUPER_DOWN: // 超ダウン
         case CONDITIONS.INVINCIBLE: // インビジブル
             return unitData.buffEffectSelectType === 1;
@@ -179,7 +195,8 @@ export const judgmentCondition = (info, turnData, unitData, skillId) => {
         case CONDITIONS.FIELD_NONE: // フィールド無し
             return [FIELD.NORMAL, FIELD.RICE, FIELD.SANDSTORM].includes(turnData.field);
         case CONDITIONS.FIELD_ELEMENT: // 属性フィールド
-            return common.checkElement(turnData.field, null, conditionsId);
+            // 稲穂・砂嵐は属性フィールドではない
+            return common.checkElement(getFieldElement(turnData), null, conditionsId);
         case CONDITIONS.HAS_ABILITY: // アビリティ
             return checkAbilityExist(unitData[`ability_${ABILITY_TIMING.OTHER}`], conditionsId);
         case CONDITIONS.USE_SKILL: // スキル使用
@@ -273,6 +290,12 @@ export const judgmentCondition = (info, turnData, unitData, skillId) => {
                 [`${EFFECT.GRANT_DEBUFF}-${BUFF.DEFENSEDOWN}`, `${EFFECT.GRANT_DEBUFF}-${BUFF.ETERNAL_DEFENSEDOWN}`]);
         case CONDITIONS.HAS_VENOM_DEBUFF: // 猛毒デバフ含む
             return isEffectHas(skillId, turnData, unitData, [`${EFFECT.VENOM}-${0}`]);
+        case CONDITIONS.USE_OD_COST_SKILL: // ODゲージを消費するスキルを使用
+            return common.getEffectList(skillId)
+                .some(skill => skill.effect_type === EFFECT.OVERDRIVEPOINTUP && skill.effect_size < 0);
+        case CONDITIONS.ENEMY_BREAK: // ブレイク中の敵がいる（判定できないので発動しない）
+        case CONDITIONS.TRIGGER: // ボタンで発動（鬼神化は専用の処理で発動する）
+            return false;
         default:
             break;
     }
@@ -341,16 +364,16 @@ export const getConditionName = (targetElement, conditions, conditionsId) => {
             return `追加ターン中`;
         case CONDITIONS.OVER_DRIVE:
             return `オーバードライブ中`;
-        case CONDITIONS.DESTRUCTION_OVER_200:
-            return `破壊率200%以上の時`;
+        case CONDITIONS.DESTRUCTION_OVER:
+            return `破壊率${conditionsId}%以上の時`;
         case CONDITIONS.DEFFENCE_DOWN:
             return `防御力低下時`;
         case CONDITIONS.FRAGILE:
             return `脆弱時`;
         case CONDITIONS.BREAK:
             return `ブレイク時`;
-        case CONDITIONS.PERCENTAGE_30:
-            return `確率30%で`;
+        case CONDITIONS.PERCENTAGE:
+            return `確率${conditionsId}%で`;
         case CONDITIONS.BUFF_DISPEL:
             return `バフ解除時`;
         case CONDITIONS.FIELD_NONE:
@@ -430,6 +453,9 @@ export const getConditionName = (targetElement, conditions, conditionsId) => {
         case CONDITIONS.HAS_VENOM_DEBUFF:
             return `猛毒を含むアクティブスキルを使用した時`;
         default:
-            return conditions;
+            // 個別の文がない条件は、条件マスタの名前を使う
+            const conditionName = common.getConditionKind(conditions)?.condition_name.replace("{0}", conditionsId);
+            if (!conditionName) return "";
+            return conditionName.endsWith("時") ? conditionName : `${conditionName}の時`;
     }
 }

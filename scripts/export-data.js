@@ -101,6 +101,8 @@ const QUERIES = {
           from buff_kind
          order by buff_kbn, effect_type`),
 
+    conditionKind: rows(`select conditions, condition_name from condition_kind order by conditions`),
+
     enemyList: rows(`select * from enemy order by enemy_class, enemy_class_no`),
 
     scoreGrade: rows(`select * from grade order by score_attack_no, half, grade_no`),
@@ -165,7 +167,27 @@ const missingParent = (table, id, column, parent) => `
      where not exists (select 1 from ${parent} p where p.${column} = t.${column})
      order by t.${id}`;
 
-// 出力前の整合性チェック。SQL は問題のある行だけを文字列で返す。
+// 条件（conditions・conditions_id）を持つテーブルと、行を特定する列、出力先
+const CONDITION_TABLES = [
+    ["ability", "ability_id", ["abilityEffect"]],
+    ["skill_passive", "skill_id", ["passiveEffect"]],
+    ["skill_list", "skill_id", ["skillList"]],
+    ["skill_attack", "attack_id", ["skillAttack"]],
+    ["skill_effect", "effect_id", ["skillEffect"]],
+    ["resonance", "resonance_id", ["resonanceEffect"]],
+    ["buff_kind", "buff_kbn", ["buffEffect"]],
+];
+
+// src/utils/const.js の CONDITIONS を「番号 名前」の一覧で返す
+function readConstConditions() {
+    const text = fs.readFileSync(path.join(DATA_DIR, "..", "utils", "const.js"), "utf8");
+    const body = text.match(/export const CONDITIONS = \{([\s\S]*?)\n?\r?\n\}/);
+    if (!body) throw new Error("const.js の CONDITIONS を読めません");
+    return [...body[1].matchAll(/^\s*(\w+):\s*(\d+)/gm)].map(([, name, no]) => `${no} ${name}`);
+}
+
+// 出力前の整合性チェック。sql は問題のある行だけを文字列で返す
+// （sql の代わりに find で調べることもできる）。
 // targets のどれかを出力するときに実行する
 const CHECKS = [
     {
@@ -254,6 +276,32 @@ const CHECKS = [
                and not exists (select 1 from skill_attack a where a.attack_id = r.ref_id)
              order by message`,
     },
+    ...CONDITION_TABLES.map(([table, id, targets]) => ({
+        title: `${table}: conditions が condition_kind にない、または conditions_id が入っていない`,
+        targets: [...targets, "conditionKind"],
+        // conditions 0 は条件なし
+        sql: `
+            select '${id} ' || t.${id} || ': conditions ' || t.conditions
+                || case when k.conditions is null then '（condition_kind にない）'
+                        else '（' || k.condition_name || '）の conditions_id がない' end
+              from ${table} t
+              left join condition_kind k on k.conditions = t.conditions
+             where t.conditions <> 0
+               and (k.conditions is null or (k.id_required = 1 and t.conditions_id is null))
+             order by t.${id}`,
+    })),
+    {
+        title: "condition_kind: src/utils/const.js の CONDITIONS と番号か名前が合わない",
+        targets: ["conditionKind"],
+        find: (title) => {
+            const db = execSql(title, "select conditions || ' ' || const_name from condition_kind order by conditions");
+            const js = readConstConditions();
+            return [
+                ...db.filter((line) => !js.includes(line)).map((line) => `${line}（const.js にない）`),
+                ...js.filter((line) => !db.includes(line)).map((line) => `${line}（condition_kind にない）`),
+            ];
+        },
+    },
     {
         title: "skill_attack・skill_effect: name_add が NULL（出力でスキル名が消えるので空文字にする）",
         targets: ["skillAttack", "skillEffect"],
@@ -280,7 +328,7 @@ function execSql(name, sql) {
 function runChecks(targets) {
     const problems = CHECKS
         .filter((check) => check.targets.some((target) => targets.includes(target)))
-        .map(({ title, sql }) => ({ title, lines: execSql(title, sql) }))
+        .map(({ title, sql, find }) => ({ title, lines: find ? find(title) : execSql(title, sql) }))
         .filter(({ lines }) => lines.length > 0);
     if (problems.length === 0) return;
     const text = problems.map(({ title, lines }) => [`■ ${title}`, ...lines.map((line) => `    ${line}`)].join("\n"));

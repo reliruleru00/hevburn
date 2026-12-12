@@ -331,15 +331,15 @@ export const ATTRIBUTE = {
     NOT_ACTION: 99, // 行動無し
 }
 
-/** 条件 */
+/** 条件。番号と名前は DB の condition_kind で管理し、ここの名前は const_name と合わせる（出力時に照合する） */
 export const CONDITIONS = {
     FIRST_TURN: 1, // 1ターン目
     SKILL_INIT: 2, // 初回
     ADDITIONAL_TURN: 3, // 追加ターン
     OVER_DRIVE: 4, // オーバードライブ中
-    DESTRUCTION_OVER_200: 5, // 破壊率200%以上
+    DESTRUCTION_OVER: 5, // 破壊率指定値以上
     BREAK: 6, // ブレイク時
-    PERCENTAGE_30: 7, // 確率30%
+    PERCENTAGE: 7, // 確率
     DOWN_TURN: 8, // ダウンターン
     BUFF_DISPEL: 9, // バフ解除
     SUPER_DOWN: 10, // 超ダウン
@@ -357,7 +357,7 @@ export const CONDITIONS = {
     HAS_SHADOW: 22, // 影分身中
     HAS_DODGE: 23, // 回避状態
     TOKEN_OVER: 24, // トークン指定値以上
-    DP_OVER_100: 25, // DP100％以上
+    DP_OVER: 25, // DP指定値以上
     SP_UNDER_0_ALL: 26, // SP0以下の味方がいる
     SARVANT_OVER: 27, // 山脇様のしもべN人以上
     FIRE_STYLE: 28, // 火属性スタイルN人以上
@@ -390,13 +390,26 @@ export const CONDITIONS = {
     INVINCIBLE: 58, // インビジブル発動中
     RANDOM_MEAL: 59, // ランダム料理
     IS_WEAK: 60, // 弱点を突いている
-    DP_UNDER_50: 61, // DP50％以下
+    DP_UNDER: 61, // DP指定値以下
     LNFANTILIZED_OVER_LV: 62, // 幼児退行レベル以上
     IMMERSION_STATE: 63, // 没入状態
     IS_WEAK_ELEMENT: 64, // 耐性が弱点
     HAS_DEFFENCE_DEBUFF: 65, // 防御デバフ含む
     HAS_VENOM_DEBUFF: 66, // 猛毒デバフ含む
     SELECT_TACTICS: 67, // タクティクス選択
+    DP_BREAK: 68, // DP破損状態
+    ENEMY_BREAK: 69, // ブレイク中の敵がいる
+    EP_OVER: 70, // EP指定値以上
+    USE_OD_COST_SKILL: 71, // ODゲージを消費するスキルを使用
+    TRIGGER: 72, // ボタンで発動
+    TURN_LIMIT: 73, // ターン制限
+    ROLE_ALONE: 74, // 同じロールが自身のみ
+    KISHIN: 75, // 鬼神状態
+    USED_SKILL: 76, // 指定スキルを使用済み
+    BIND_ALLY: 77, // 拘束状態の味方がいる
+    COMMAND: 78, // 指揮
+    RECEIVE_HEAL_DP: 79, // DP回復効果を受けた
+    BIKE_LV_OVER: 80, // バイクレベル指定値以上
 }
 
 /** 敵リスト*/

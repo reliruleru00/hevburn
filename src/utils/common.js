@@ -12,6 +12,7 @@ import resonanceList from "data/resonanceList";
 import resonanceEffect from "data/resonanceEffect";
 import buffKind from 'data/buffKind';
 import buffEffect from 'data/buffEffect';
+import conditionKind from 'data/conditionKind';
 import * as constants from "utils/const";
 import skillEffect from "data/skillEffect";
 import {
@@ -63,6 +64,7 @@ const attackSkillIndex = indexGroup(skillAttack, (obj) => obj.skill_id);
 const effectIdIndex = indexFirst(skillEffect, (obj) => obj.effect_id);
 const effectSkillIndex = indexGroup(skillEffect, (obj) => obj.skill_id);
 const buffKindIndex = indexFirst(buffKind, (obj) => obj.buff_kbn);
+const conditionKindIndex = indexFirst(conditionKind, (obj) => obj.conditions);
 const buffEffectIndex = indexGroup(buffEffect, (obj) => obj.buff_kbn);
 const abilityIndex = indexFirst(abilityList, (obj) => obj.ability_id);
 const abilityEffectIndex = indexGroup(abilityEffect, (obj) => obj.ability_id);
@@ -146,6 +148,11 @@ export function getBuffIdToEffect(effectId) {
 // バフ種別取得
 export function getBuffKind(buffKbn) {
     return buffKindIndex().get(Number(buffKbn));
+}
+
+// 条件の名前（{0} は conditions_id に置き換える）
+export function getConditionKind(conditions) {
+    return conditionKindIndex().get(Number(conditions));
 }
 
 // バフ効果取得

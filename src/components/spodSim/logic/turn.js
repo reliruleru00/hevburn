@@ -1,6 +1,6 @@
 // ターン進行（次のターンへの移行、ターン・ユニットごとの初期化、バフの経過）
 import { ABILITY_TIMING, KB_NEXT } from "components/spodSim/const";
-import { SKILL_ID, BUFF, EFFECT } from "utils/const";
+import { ABILITY_ID, SKILL_ID, BUFF, EFFECT } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";
 import * as logicBuff from "./buff";
@@ -268,7 +268,7 @@ export const getInitSkillId = (unit, placeNo) => {
         return unit.initSkillId;
     }
     // 湯めぐり
-    return checkAbilityExist(unit[`ability_${ABILITY_TIMING.OTHER}`], 1530) ? constants.SKILL_ID.AUTO_PURSUIT : constants.SKILL_ID.NONE;
+    return checkAbilityExist(unit[`ability_${ABILITY_TIMING.OTHER}`], ABILITY_ID.AUTO_PURSUIT) ? constants.SKILL_ID.AUTO_PURSUIT : constants.SKILL_ID.NONE;
 }
 
 export const setInitSkill = (unit) => {

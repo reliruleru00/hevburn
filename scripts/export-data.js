@@ -290,6 +290,16 @@ const CHECKS = [
                and (k.conditions is null or (k.value_required = 1 and t.conditions_value is null))
              order by t.${id}`,
     })),
+    ...CONDITION_TABLES.map(([table, id, targets]) => ({
+        title: `${table}: 条件 HAS_ABILITY の conditions_value のアビリティがない`,
+        targets: [...targets, "abilityList", "abilityEffect"],
+        sql: `
+            select '${id} ' || t.${id} || ': conditions_value ' || t.conditions_value
+              from ${table} t
+             inner join condition_kind k on k.conditions = t.conditions and k.const_name = 'HAS_ABILITY'
+             where not exists (select 1 from ability a where a.ability_id = t.conditions_value)
+             order by t.${id}`,
+    })),
     {
         title: "condition_kind: src/utils/const.js の CONDITIONS と番号か名前が合わない",
         targets: ["conditionKind"],

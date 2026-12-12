@@ -73,26 +73,26 @@ export const SKILL_EFFECT_ID = {
 
 // 追加SPアビリティ
 export const ADD_SP_ABILITY = [
-    1109, // 吉報
-    1119, // 旺盛
-    1214 // 怪童
+    57001027, // 吉報
+    57001131, // 旺盛
+    57001266 // 怪童
 ]
 
 export const ABILITY_ID = {
-    TRANSCEND_FIRE: 25, // 超越(火)
-    TRANSCEND_ICE: 26, // 超越(氷)
-    TRANSCEND_THUNDER: 27, // 超越(雷)
-    TRANSCEND_LIGHT: 29, // 超越(光)
-    TRANSCEND_DARK: 30, // 超越(闇)
-    KISHIN: 28, // 鬼神
-    SHINI: 40, // 神威
-    ADMIRAL_COMMON: 299, // 指揮行動
-    DOUBLE_LIFT: 1516, // ダブルリフト
-    AUTO_PURSUIT: 1530, // 自動追撃,
-    OVER_GEAR: 1405, // オーバーギア
-    WAR_HONOR: 1503, // 戦勲.
-    WINGS_TO_TIGER: 612, // 獅子に鰭
-    LEAP_FORWARD: 613, // 飛躍
+    TRANSCEND_FIRE: 90000001, // 超越(火)
+    TRANSCEND_ICE: 90000002, // 超越(氷)
+    TRANSCEND_THUNDER: 90000003, // 超越(雷)
+    TRANSCEND_LIGHT: 90000005, // 超越(光)
+    TRANSCEND_DARK: 90000006, // 超越(闇)
+    KISHIN: 90000004, // 鬼神
+    SHINI: 90000007, // 神威
+    ADMIRAL_COMMON: 90000008, // 指揮行動
+    DOUBLE_LIFT: 57001149, // ダブルリフト
+    AUTO_PURSUIT: 57001218, // 自動追撃,
+    OVER_GEAR: 57001306, // オーバーギア
+    WAR_HONOR: 57001101, // 戦勲.
+    WINGS_TO_TIGER: 57001157, // 獅子に鰭
+    LEAP_FORWARD: 57001180, // 飛躍
 }
 
 export const COST_TYPE = {
@@ -468,7 +468,7 @@ export const ALONE_ACTIVATION_BUFF_NO = [
     BUFF.RUSH,
 ]
 /** 単独発動アビリティ */
-export const ALONE_ACTIVATION_ABILITY_LIST = [12, 407, 408];
+export const ALONE_ACTIVATION_ABILITY_LIST = [57001171, 57001121, 57001120]; // 陰の5球打ち、浄化の喝采、破砕の喝采
 
 export const JEWEL_TYPE = {
     ATTACK_UP: 1,

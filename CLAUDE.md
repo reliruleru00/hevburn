@@ -44,6 +44,8 @@
 
 **条件（`conditions` / `conditions_value`）**: 番号と名前は DB の `condition_kind`（`postgres.xlsm` の同名シート）で管理する。文字列で書かず、シミュレーターで判定できない条件も番号を付けて登録する（`sim_judge` を「未対応」にする）。%・人数・レベルなどの値は番号を分けず `conditions_value` に入れ、同じ意味の番号を 2 つ作らない。番号を足すときは `condition_kind` と `const.js` の `CONDITIONS` の両方に足す（`const_name` を合わせる。出力時に照合する）。シミュレーターの判定は `logic/check.js` の `judgmentCondition` で、判定処理がない番号は満たす扱い。スキルでは利用者の選択で判定する条件（破壊率、確率、DP など）は、アビリティでは選択できないので `ABILITY_SELECT_CONDITIONS` で扱いを決めている。ダメージ計算機は、`conditions` があるアビリティをチェックで外せるようにするので、判定できない条件でも空欄にしないこと。
 
+**効果の列（`effect_type`〜`effect_turn`）**: 列の使い方は `postgres.xlsm` の各シート（`skill_effect`、`ability`、`skill_passive`、`resonance`、`buff_kind`）の見出しセルのメモに記録している。同じ列名でも表によって意味が違うものがある（`effect_count` は、連撃では Hit 数、`ability` のそれ以外の効果ではターン数などの記録で、計算には使わない。`resonance` の `effect_limit_0`〜`4` は上限ではなく限界突破の段階ごとの効果量）。`const.js` の `EFFECT`・`EFFECT_VALUE` に番号を足したり、列の使い方を変えたりしたら、このメモも直す。
+
 **敵の自由入力（enemy_class 99）**: 自由入力の敵は「保存」ボタン（`components/EnemySelect.jsx`）で `localStorage` の `free_enemy_<n>` に保存し、同時に `updateEnemyStatus` で `enemyList` の該当行に反映する。起動時は `DamageCalculation` の初期化処理で `loadSavedFreeEnemies()`（`utils/enemy.js`）を呼び、保存済みの値をマスタに反映してから初期の敵を読み込む。マスタに書き込んでよいのはこの 2 か所だけ。画面での編集（`dmgCalc/contents/EnemyArea.jsx`）は state 上の新しいオブジェクトに対して行い、保存しないまま敵を切り替えた場合は編集内容を破棄する仕様。
 
 **パーティ状態の共有**: [src/components/StyleListProvider.jsx](src/components/StyleListProvider.jsx) は React コンテキスト（`useStyleList()`）。これでコンテンツを包んでいるのは `DmgCalcPage` と `SpodSimPage` のみで、それぞれ別インスタンスなので、2 つのページは `localStorage` 経由でのみ部隊状態を共有する。コンテキストは選択中の部隊（6 人）と、任意のサブ部隊を保持し、`localStorage` を直接読み書きする:

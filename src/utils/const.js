@@ -327,8 +327,18 @@ export const ATTRIBUTE = {
     SP_MITIGATION_3: 13, // SP消費軽減3
     SP_MITIGATION_4: 14, // SP消費軽減4
     SP_MITIGATION_5: 15, // SP消費軽減5
+    SP_MITIGATION_6: 16, // SP消費軽減6
     SP_MITIGATION_7: 17, // SP消費軽減7
     NOT_ACTION: 99, // 行動無し
+}
+
+/** 条件を満たすと消費SPが固定値だけ減るスキルの、スキル属性 → 減る量 */
+export const SP_MITIGATION = {
+    [ATTRIBUTE.SP_MITIGATION_3]: 3,
+    [ATTRIBUTE.SP_MITIGATION_4]: 4,
+    [ATTRIBUTE.SP_MITIGATION_5]: 5,
+    [ATTRIBUTE.SP_MITIGATION_6]: 6,
+    [ATTRIBUTE.SP_MITIGATION_7]: 7,
 }
 
 /** 条件。番号と名前は DB の condition_kind で管理し、ここの名前は const_name と合わせる（出力時に照合する） */

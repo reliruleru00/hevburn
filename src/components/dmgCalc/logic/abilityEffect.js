@@ -1,5 +1,5 @@
 // アビリティ・パッシブ・共鳴の効果の判定と合計、消費 SP
-import { ELEMENT, RANGE, CHARA_ID, EFFECT, CONDITIONS, ALONE_ACTIVATION_ABILITY_LIST, COST_TYPE } from "utils/const";
+import { ELEMENT, RANGE, CHARA_ID, EFFECT, CONDITIONS, ALONE_ACTIVATION_ABILITY_LIST, COST_TYPE, SP_MITIGATION } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";
 import { getRestSpCost } from "components/dmgCalc/const";
@@ -44,6 +44,11 @@ export function getCostVariable(argument, handlers) {
     passiveLoop((passiveEffect) => {
         costSpUp = Math.max(costSpUp, passiveEffect.effect_size);
     }, passiveSettingMap, EFFECT.COST_SP_UP, argument, handlers);
+
+    // スキル自身の消費SP軽減（消費SP-5 など）。アビリティなどの消費SPダウンとは重複する
+    if (collect?.spdown) {
+        costSpDown += SP_MITIGATION[skillInfo.skill_attribute] ?? 0;
+    }
 
     spCost += costSpUp - costSpDown;
     spCost = spCost < 0 ? 0 : spCost;

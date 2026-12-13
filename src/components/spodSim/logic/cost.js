@@ -1,6 +1,6 @@
 // スキルの消費（SP・EP・トークン）
 import { ABILITY_TIMING } from "components/spodSim/const";
-import { SKILL_ID, ABILITY_ID, BUFF, ATTRIBUTE, KIND, COST_TYPE } from "utils/const";
+import { SKILL_ID, ABILITY_ID, BUFF, ATTRIBUTE, KIND, COST_TYPE, SP_MITIGATION } from "utils/const";
 import { checkAbilityExist, checkBuffExist, judgmentCondition } from "./check";
 
 // 消費SP取得
@@ -50,7 +50,6 @@ export const getSpCost = (turnData, skillInfo, unit) => {
     if (halfSpSkill(turnData, skillInfo, unit)) {
         spCost = Math.ceil(spCost / 2);
     }
-    spCostDown += minusSpSkill(turnData, skillInfo, unit);
 
     // オーバードライブ中
     if (turnData.overDriveMaxTurn > 0) {
@@ -63,6 +62,9 @@ export const getSpCost = (turnData, skillInfo, unit) => {
             spCostDown = 2;
         }
     }
+
+    // スキル自身の軽減。上のアビリティは spCostDown を置き換えるので、そのあとで足す
+    spCostDown += minusSpSkill(turnData, skillInfo, unit);
 
     // カラスの鳴き声で
     if (skillInfo.skill_id === SKILL_ID.SOUND_OF_CROWS) {
@@ -106,20 +108,9 @@ function zeroSpSkill(turnData, skillInfo, unitData) {
 
 // 消費SP軽減
 function minusSpSkill(turnData, skillInfo, unitData) {
-    let minusSp = 0;
-    // SP消費半減
-    switch (skillInfo.skill_attribute) {
-        case ATTRIBUTE.SP_MITIGATION_3:
-            minusSp = 3;
-            break;
-        case ATTRIBUTE.SP_MITIGATION_4:
-            minusSp = 4;
-            break;
-        case ATTRIBUTE.SP_MITIGATION_5:
-            minusSp = 5;
-            break;
-        default:
-            return 0;
+    const minusSp = SP_MITIGATION[skillInfo.skill_attribute];
+    if (!minusSp) {
+        return 0;
     }
     if (judgmentCondition(skillInfo, turnData, unitData, skillInfo.skill_id)) {
         return minusSp;

@@ -417,7 +417,7 @@ const CharaStatus = ({ argument }) => {
                             let spCost = 0;
                             function getSortKey(collect) {
                                 if (!collect) return 0; // undefined の場合
-                                if (collect.sphalf) return 1;
+                                if (collect.sphalf || collect.spdown) return 1;
                                 if (collect.spzero) return 2;
                                 return 0; // どちらも false
                             }

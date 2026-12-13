@@ -1,6 +1,6 @@
 import React from "react";
 import {
-    BUFF, EFFECT, STATUS_KBN, JEWEL_EXPLAIN, ATTRIBUTE, COST_TYPE
+    BUFF, EFFECT, STATUS_KBN, JEWEL_EXPLAIN, ATTRIBUTE, COST_TYPE, SP_MITIGATION
 } from "utils/const";
 import { getSkillData, getPassiveInfo, getPassiveEffectList, getAbilityInfo, getAbilityEffectList } from "utils/common";
 import { BuffLineChart, DebuffLineChart } from "components/dmgCalc/parts/SimpleLineChart";
@@ -249,6 +249,17 @@ const BuffDetail = ({ argument: argumentWithoutState, buffInfo, index, closeModa
                                 onChange={(e) => changeBuffSetting("spzero", e.target.checked)}
                             />
                             <label htmlFor="spzero" className="checkbox01"></label>
+                        </div>
+                    </>
+                }
+                {SP_MITIGATION[skillInfo.skill_attribute] &&
+                    <>
+                        <span>消費SP-{SP_MITIGATION[skillInfo.skill_attribute]}</span>
+                        <div className="text-center status_checkbox">
+                            <input type="checkbox" id="spdown" checked={buffSetting.collect?.spdown ?? false}
+                                onChange={(e) => changeBuffSetting("spdown", e.target.checked)}
+                            />
+                            <label htmlFor="spdown" className="checkbox01"></label>
                         </div>
                     </>
                 }

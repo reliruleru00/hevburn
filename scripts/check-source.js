@@ -1,4 +1,4 @@
-// DB の character_style・skill_list を、元データ（hbr.quest）と照合して違いを表示する。DB もファイルも書き換えない。
+// DB の character_style・skill_list・skill_attack・skill_effect を、元データ（hbr.quest）と照合して違いを表示する。DB もファイルも書き換えない。
 //
 //   node scripts/check-source.js            照合する
 //   node scripts/check-source.js --refresh  今日すでに確認していても、元データの更新日を確認し直す
@@ -7,7 +7,9 @@
 // 元データの取得: 更新日（latest.json）の確認は 1 日 1 回まで。前回より新しいときだけ JSON を取得し直す。
 // 取得した JSON は scripts/.cache/ に保存する（git には入れない）。
 //
-// 行の対応は source_id（元データの id）で取る。違いがあれば終了コード 1、エラーなら 2 で終わる。
+// 行の対応は source_id（元データの id）で取る。攻撃と効果は元データに行の番号がないので、
+// 同じスキルの中で、種類が同じでいちばん近いものと比べる（条件 conditions は書き方が違うので比べない）。
+// 違いがあれば終了コード 1、エラーなら 2 で終わる。
 const { spawnSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
@@ -39,6 +41,26 @@ const KNOWN_MISSING_SKILL = {
     46450002: "ダメージリミッター（オーブ。扱いは保留）",
 };
 
+// 攻撃は attack_id、効果は effect_id（行がないものは「skill <skill_id>」）
+const KNOWN_ATTACK = {
+    "259:attack_element": "没入で付く属性。元データでは無属性のまま",
+    "260:attack_element": "没入で付く属性。元データでは無属性のまま",
+    "261:attack_element": "没入で付く属性。元データでは無属性のまま",
+};
+const KNOWN_EFFECT = {
+    "2304:effect_size": "初回の 75% を、いつもの 25%（2303）と初回だけの 50% に分けている",
+    "3316:効果": "次のターンのSPを 3 にする効果。シミュレーターは固有の処理で反映する",
+    "3329:効果": "次のターンのSPを 10 にする効果。シミュレーターは固有の処理で反映する",
+    "491:効果": "トークン 10 個のときの士気。アビリティによる効果をスキルに付けている",
+    "3613:効果": "追加ターン。アビリティによる効果をスキルに付けている",
+    "209:効果": "追加ターン。アビリティによる効果をスキルに付けている",
+    "435:効果": "追加ターン。アビリティによる効果をスキルに付けている",
+    "440:効果": "追加ターン。アビリティによる効果をスキルに付けている",
+    "441:効果": "追加ターン。アビリティによる効果をスキルに付けている",
+    "638:effect_turn": "2～5ターンの抽選。決まった値がないので空欄",
+    "skill 494:効果 8/16": "切り替え前のスキル（493）の効果。そちらに登録している",
+};
+
 const RARITY = { SSR: 0, SS: 1, S: 2, A: 3 };
 const ROLE = {
     Attacker: 1, Breaker: 2, Blaster: 3, Healer: 4, Buffer: 5, Debuffer: 6, Defender: 7, Admiral: 8, Rider: 9,
@@ -52,6 +74,11 @@ const JEWEL = {
     "CRT率上昇スキルの効果量を上げる": 5,
     "挑発・注目状態：ダメージ軽減": 6,
     "ダメージ軽減": 7,
+};
+// 対象（range_area）
+const RANGE = {
+    Field: 0, Single: 1, All: 2, AllySingle: 3, AllyFront: 4, AllySub: 5, AllyBack: 5, AllyAll: 6, Self: 7,
+    AllyAllWithoutSelf: 8, AllyFrontWithoutSelf: 10, AllySingleWithoutSelf: 11,
 };
 const KIND = { NORMAL: 0, EX_EXCLUSIVE: 1, EX_GENERATE: 2, NORMAL_EXCLUSIVE: 3, MASTER: 5, ORB: 7 };
 
@@ -277,6 +304,259 @@ function checkSkills(dbSkills, skills, dbStyles, styles) {
     return { ...report, knownCount: () => report.knownCount() + knownMissing };
 }
 
+// ---- 攻撃と効果 ----
+
+const round = (value) => Math.round(value * 100) / 100;
+const percent = (value) => round((value ?? 0) * 100);
+const toRange = (target) => RANGE[target] ?? `不明（${target}）`;
+const toElement = (part) => ELEMENT[part.elements[0]] ?? 0;
+
+// スキルの中の部品（parts）を、条件や切り替えで中に入っているスキルの分も含めて集める。
+// owner は部品を持つスキル（Hit の配分は、攻撃の部品ではなくスキル側にあることが多い）
+function collectParts(skill, found = []) {
+    skill.parts.forEach((part) => {
+        found.push({ part, owner: skill });
+        if (Array.isArray(part.strval)) part.strval.filter((inner) => inner?.parts).forEach((inner) => collectParts(inner, found));
+    });
+    return found;
+}
+
+// 候補のうち、違いがいちばん少ないものとの違いを返す。want は 列 → 元データの値
+function closest(db, wants) {
+    const isSame = (a, b) => (typeof b === "number" && a !== null ? Math.abs(a - b) < 0.0101 : (a ?? null) === (b ?? null));
+    return wants
+        .map((want) => Object.entries(want).filter(([column, value]) => !isSame(db[column] ?? null, value)))
+        .sort((a, b) => a.length - b.length)[0];
+}
+
+const groupBySkill = (rows) => rows.reduce((map, row) => map.set(row.skill_id, [...(map.get(row.skill_id) ?? []), row]), new Map());
+
+const ATTACK_PARTS = ["AttackSkill", "DamageRateChangeAttackSkill", "PenetrationCriticalAttack", "TokenAttack",
+    "AttackByOwnDpRate", "AttackBySp"];
+// 攻撃力の参照ステータス（元データの parameters）
+const REF_KIND = {
+    "str2,dex1": "STR", "str1,dex1": "AVG", "str1,dex2": "DEX", wis1: "INT", con1: "CON", str1: "STO", luk1: "LUK",
+};
+
+// 攻撃の部品を skill_attack の列の値にする。条件で威力が変わる攻撃は、条件を満たしたときの分も返す
+function toAttacks({ part, owner }) {
+    const hits = part.hits?.length ? part.hits : owner.hits ?? [];
+    const distribution = hits.map((hit) => percent(hit.power_ratio));
+    const isEven = distribution.every((value) => Math.abs(value - distribution[0]) < 0.02);
+    const refs = Object.entries(part.parameters).filter(([, value]) => value).map((entry) => entry.join("")).join(",");
+    const isPenetration = part.skill_type === "PenetrationCriticalAttack";
+    const attack = {
+        ref_kind: REF_KIND[refs] ?? `不明（${refs}）`,
+        attack_element: toElement(part),
+        min_power: part.power[0],
+        max_power: part.power[1],
+        param_limit: part.diff_for_max,
+        hit_count: hits.length || owner.hit_count,
+        destruction: part.multipliers.dr,
+        hp_damege: percent(part.multipliers.hp - 1),
+        dp_damege: percent(part.multipliers.dp - 1),
+        range_area: toRange(part.target_type),
+        // 均等なら空欄
+        damege_distribution: isEven ? null : distribution.join(","),
+        token_power_up: part.skill_type === "TokenAttack" ? 1 : null,
+        penetration: isPenetration ? percent(part.value[0]) : null,
+        // 1 は DP が高いほど、2 は低いほど威力が上がる
+        rest_dp: part.skill_type === "AttackByOwnDpRate" ? (part.value[0] < part.value[1] ? 1 : 2) : null,
+        rest_sp: part.skill_type === "AttackBySp" ? 1 : null,
+    };
+    if (part.skill_type !== "DamageRateChangeAttackSkill") return [attack];
+    const [destruction, rate] = part.value;
+    return [attack, { ...attack, min_power: part.power[0] * rate, max_power: part.power[1] * rate, destruction }];
+}
+
+function checkAttacks(dbAttacks, dbSkills, skills) {
+    const report = createReport(KNOWN_ATTACK);
+    const byId = new Map(skills.map((skill) => [skill.id, skill]));
+    const bySkill = groupBySkill(dbAttacks);
+    dbSkills.forEach(({ skill_id: skillId, skill_name: name, source_id: sourceId, skill_active: active }) => {
+        const source = byId.get(sourceId);
+        const rows = bySkill.get(skillId) ?? [];
+        // 通常攻撃や追撃を変えるパッシブは、攻撃として登録していない
+        if (!source || active === 1) return;
+        const attacks = collectParts(source).filter(({ part }) => ATTACK_PARTS.includes(part.skill_type)).flatMap(toAttacks);
+        if ((attacks.length > 0) !== (rows.length > 0)) {
+            report.compare(`skill ${skillId}`, name, "攻撃", rows.length > 0 ? "あり" : "なし", attacks.length > 0 ? "あり" : "なし");
+            return;
+        }
+        rows.forEach((db) => {
+            // 均等な配分は、書いてあっても空欄でもよい
+            const values = db.damege_distribution?.split(",").map(Number) ?? [];
+            const row = { ...db, damege_distribution: values.every((value) => Math.abs(value - values[0]) < 0.02) ? null : values.join(",") };
+            const label = `${name}${db.name_add ? `(${db.name_add})` : ""}`;
+            closest(row, attacks).forEach(([column, value]) => report.compare(db.attack_id, label, column, row[column], value));
+        });
+    });
+    return report;
+}
+
+// 効果の種類（元データの skill_type）→ DB の "effect_type/effect_no"。
+// ここにない種類（防御力アップ、攻撃力ダウン、スタン、状態異常など）は DB に登録していないので比べない
+const isEternal = (part) => part.effect.exitCond === "Eternal";
+const EFFECT_KIND = {
+    AttackUp: (part) => (isEternal(part) ? "8/62" : toElement(part) ? "8/1" : "8/0"),
+    AttackUpByToken: () => "8/62",
+    MindEye: () => "8/2",
+    DamageRateUp: () => "8/5",
+    CriticalRateUp: (part) => (toElement(part) ? "8/8" : "8/6"),
+    CriticalDamageUp: (part) => (toElement(part) ? "8/9" : "8/7"),
+    BuffCharge: () => "8/10",
+    FightingSpirit: () => "8/14",
+    Misfortune: () => "8/15",
+    Funnel: () => "8/16",
+    RecoilRandom: () => "8/24",
+    GiveAttackBuffUp: () => "8/28",
+    GiveDebuffUp: () => "8/29",
+    ArrowCherryBlossoms: () => "8/30",
+    EternalOath: () => "8/31",
+    DoubleActionExtraSkill: () => "8/32",
+    Babied: () => "8/33",
+    Diva: () => "8/36",
+    Shredding: () => "8/37",
+    BIYamawakiServant: () => "8/39",
+    ShadowClone: () => "8/41",
+    Curry: () => "8/44",
+    Shchi: () => "8/45",
+    Steak: () => "8/53",
+    Gelato: () => "8/54",
+    DimSum: () => "8/57",
+    Tea: () => "8/61",
+    Sprightly: () => "8/64",
+    HymnBlessing: () => "8/69",
+    AttackUpRangeByAllDamageRate: () => "8/101",
+    DefenseDown: (part) => {
+        const isOnlyDp = part.multipliers.hp === 0;
+        if (isOnlyDp) return isEternal(part) ? "22/19" : "22/18";
+        if (toElement(part)) return isEternal(part) ? "22/22" : "22/4";
+        return isEternal(part) ? "22/21" : "22/3";
+    },
+    Fragile: (part) => (isEternal(part) ? "22/48" : "22/5"),
+    ResistDown: (part) => (isEternal(part) ? "22/20" : "22/23"),
+    Provoke: () => "22/25",
+    Cover: () => "22/27",
+    Hacking: () => "22/35",
+    Undermine: () => "22/55",
+    Zone: () => "7",
+    HealSp: () => "12",
+    HealSpByToken: () => "12",
+    HealSpRandom: () => "12",
+    HealDp: () => "13/0",
+    HealDpRate: () => "13/0",
+    RegenerationDp: () => "13/1",
+    ReviveDp: () => "13/2",
+    ReviveDpRate: () => "13/2",
+    HealDpByDamage: () => "13/3",
+    OverDrivePointUp: () => "14",
+    OverDrivePointDown: () => "14",
+    OverDrivePointUpByToken: () => "14",
+    Morale: () => "16",
+    Disaster: () => "23",
+    Infantilized: () => "24",
+    AdditionalTurn: () => "28",
+    TokenSet: () => "30",
+    LuckUpValue: () => "36",
+    SummersEndTerritory: () => "40",
+    HealEp: () => "52",
+    Venom: () => "57",
+    RemoveDebuff: () => "90",
+};
+const toEffectKey = ({ effect_type: type, effect_no: no }) => {
+    if ([8, 22].includes(type)) return `${type}/${no}`;
+    if (type === 13) return `13/${no ?? 0}`;
+    return String(type === 29 ? 28 : type); // 追加ターンは、追加ターン中を除くかどうかで 28 と 29 に分けている
+};
+// 効果量がスキル Lv とステータスで変わるバフ・デバフ（min_power・max_power・param_limit・max_lv を比べる）
+const POWER_EFFECTS = ["8/0", "8/1", "8/2", "8/6", "8/7", "8/8", "8/9", "8/10",
+    "22/3", "22/4", "22/5", "22/18", "22/19", "22/20", "22/21", "22/22", "22/23", "22/48"];
+const ELEMENT_EFFECTS = ["7", "8/1", "8/8", "8/9", "22/4", "22/20", "22/22", "22/23"];
+const ATTACK_BUFFS = ["8/0", "8/1", "8/2", "8/5", "8/6", "8/7", "8/8", "8/9", "8/10", "8/12", "8/16"];
+
+// 効果の部品を skill_effect の列の値にする
+function toEffect({ part }, db, dbSkill, hasAttack) {
+    const key = EFFECT_KIND[part.skill_type](part);
+    const { exitCond, exitVal } = part.effect;
+    const isTurn = ["PlayerTurnEnd", "EnemyTurnEnd"].includes(exitCond);
+    const [min, max] = part.power;
+    const want = {};
+    if (!["7", "14", "40"].includes(key)) want.range_area = toRange(part.target_type);
+    if (/^Ally|^Self/.test(part.target_type)) {
+        const element = part.target_condition?.match(/IsNatureElement\((\w+)\)(==0)?/);
+        want.target_element = element ? (element[2] ? 10 : 0) + ELEMENT[element[1]] || null : null;
+    }
+    if (ELEMENT_EFFECTS.includes(key)) want.element = toElement(part);
+    // 挑発・注目・闘志・厄は、ターン数が effect ではなく power にある
+    if (["22/25", "22/27", "8/14", "8/15"].includes(key)) want.effect_turn = max || min;
+    // 継続回復は、敵のターンの終わりで数えるので 1 多い
+    else if (key === "13/1") want.effect_turn = exitVal[0] - 1;
+    else if (/^(7|8|22|57|36)(\/|$)/.test(key)) want.effect_turn = (isTurn && exitVal[0]) || null;
+
+    if (POWER_EFFECTS.includes(key)) {
+        // 固定の値は effect_size だけに入れる
+        if (db.effect_size !== null && db.min_power === null) want.effect_size = percent(max || min);
+        else Object.assign(want, { min_power: percent(min), max_power: percent(max || min), param_limit: part.diff_for_max });
+        want.max_lv = part.growth.some(Boolean) ? dbSkill.max_lv : 1;
+    } else if (key.startsWith("13/")) {
+        const isRate = ["HealDpRate", "ReviveDpRate", "HealDpByDamage"].includes(part.skill_type);
+        if (isRate) want.effect_size = percent(min);
+        else Object.assign(want, { min_power: min, max_power: max, param_limit: part.diff_for_max });
+        // 上限突破の上限（%）
+        want.effect_limit = percent(part.value[0]) || null;
+        want.max_lv = part.growth.some(Boolean) ? dbSkill.max_lv : 1;
+    } else if (key === "8/16") {
+        // Hit 数がステータスで変わるものは、最大の数
+        want.effect_count = max || min;
+        want.effect_size = percent(part.value[0]);
+    } else if (key === "7") want.effect_size = percent(min) - 100;
+    else if (part.skill_type === "HealSpRandom") want.effect_size = part.value[0];
+    else if (part.skill_type === "HealSp") want.effect_size = min;
+    else if (part.skill_type === "OverDrivePointUp") want.effect_size = percent(max || min);
+    else if (part.skill_type === "OverDrivePointDown") want.effect_size = -percent(min);
+    else if (["16", "23", "24", "30", "52", "57"].includes(key)) want.effect_size = Math.max(min, max);
+
+    const hitTypes = (part.hits ?? []).map((hit) => hit.type);
+    if (hasAttack && ATTACK_BUFFS.includes(key) && hitTypes.length > 0) want.attack_timing = hitTypes.includes("After") ? 2 : 1;
+    return want;
+}
+
+function checkEffects(dbEffects, dbAttacks, dbSkills, skills) {
+    const report = createReport(KNOWN_EFFECT);
+    const byId = new Map(skills.map((skill) => [skill.id, skill]));
+    const bySkill = groupBySkill(dbEffects);
+    const attackSkills = new Set(dbAttacks.map((db) => db.skill_id));
+    dbSkills.filter((db) => db.skill_active === 0).forEach((dbSkill) => {
+        const { skill_id: skillId, skill_name: name } = dbSkill;
+        const source = byId.get(dbSkill.source_id);
+        if (!source) return;
+        const parts = collectParts(source).filter(({ part }) => EFFECT_KIND[part.skill_type])
+            // 味方・自分の防御力ダウンと、敵の攻撃力アップは登録していない
+            .filter(({ part }) => !(part.skill_type === "DefenseDown" && /^Ally|^Self/.test(part.target_type)))
+            .filter(({ part }) => !(part.skill_type === "AttackUp" && ["Single", "All"].includes(part.target_type)))
+            .map((found) => ({ ...found, key: EFFECT_KIND[found.part.skill_type](found.part) }));
+        const rows = bySkill.get(skillId) ?? [];
+        rows.forEach((db) => {
+            const label = `${name}${db.name_add ? `(${db.name_add})` : ""} 効果 ${toEffectKey(db)}`;
+            const same = parts.filter(({ key }) => key === toEffectKey(db));
+            if (same.length === 0) {
+                report.compare(db.effect_id, label, "効果", "あり", "なし");
+                return;
+            }
+            // 「自分と味方単体」（range_area 9）は、元データでは 2 つに分かれている
+            const isSelfAndUnit = ["Self", "AllySingleWithoutSelf"].every((target) => same.some(({ part }) => part.target_type === target));
+            const row = db.range_area === 9 && isSelfAndUnit ? { ...db, range_area: RANGE.AllySingleWithoutSelf } : db;
+            closest(row, same.map((found) => toEffect(found, row, dbSkill, attackSkills.has(skillId))))
+                .forEach(([column, value]) => report.compare(db.effect_id, label, column, db[column], value));
+        });
+        const dbKeys = new Set(rows.map(toEffectKey));
+        new Set(parts.map(({ key }) => key).filter((key) => !dbKeys.has(key))).forEach((key) =>
+            report.compare(`skill ${skillId}`, name, `効果 ${key}`, "なし", "あり"));
+    });
+    return report;
+}
+
 async function main() {
     const args = process.argv.slice(2);
     const unknown = args.filter((arg) => !["--refresh", "--offline"].includes(arg));
@@ -285,9 +565,13 @@ async function main() {
     const { styles, skills } = await loadSource({ refresh: args.includes("--refresh"), offline: args.includes("--offline") });
     const dbStyles = selectAll("character_style", "style_id");
     const dbSkills = selectAll("skill_list", "skill_id");
+    const dbAttacks = selectAll("skill_attack", "attack_id");
+    const dbEffects = selectAll("skill_effect", "effect_id");
     const reports = [
         ["character_style", dbStyles.length, checkStyles(dbStyles, styles)],
         ["skill_list", dbSkills.length, checkSkills(dbSkills, skills, dbStyles, styles)],
+        ["skill_attack", dbAttacks.length, checkAttacks(dbAttacks, dbSkills, skills)],
+        ["skill_effect", dbEffects.length, checkEffects(dbEffects, dbAttacks, dbSkills, skills)],
     ];
     reports.forEach(([table, count, report]) => {
         console.log(`■ ${table}: ${count} 行、違い ${report.lines.length} 件（DB → 元データ）、確認済みの違い ${report.knownCount()} 件`);

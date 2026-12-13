@@ -2,7 +2,7 @@ import {
     ABILITY_TIMING,
 } from "components/spodSim/const";
 import {
-    SKILL_ID, ABILITY_ID, BUFF, RANGE, EFFECT, ELEMENT, ELEMENT_NAME
+    SKILL_ID, ABILITY_ID, BUFF, RANGE, EFFECT, ELEMENT, ELEMENT_NAME, HEAL_DP
 } from "utils/const";
 import * as constants from "utils/const";
 import * as common from "utils/common";
@@ -17,6 +17,20 @@ const checkBuffIdExist = (buffList, SKILL_EFFECT_ID) => {
         return buffInfo.SKILL_EFFECT_ID === SKILL_EFFECT_ID;
     });
     return existList.length > 0;
+}
+
+// DP回復の名称
+const getHealDpName = (effectInfo) => {
+    switch (effectInfo.effect_no) {
+        case HEAL_DP.REGENERATION:
+            return effectInfo.effect_turn ? `継続DP回復(${effectInfo.effect_turn}ターン)` : "継続DP回復";
+        case HEAL_DP.REVIVE:
+            return "DP回復(復活)";
+        case HEAL_DP.BY_DAMAGE:
+            return "ダメージに応じたDP回復";
+        default:
+            return "DP回復";
+    }
 }
 
 // 効果処理
@@ -95,6 +109,9 @@ export const procEffectUnit = (turnData, effectInfo, useUnitData, overDriveRateU
                 }, turnData, targetList)
             }
             effectDesc = `SP${common.formatStr(effectSize)}`;
+            break;
+        case EFFECT.HEALDP: // DP回復（DPは持っていないので、ログに出すだけ）
+            effectDesc = getHealDpName(effectInfo);
             break;
         case EFFECT.HEALEP: // EP追加
             executeEffect = () => {

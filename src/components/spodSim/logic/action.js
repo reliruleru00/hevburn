@@ -1,6 +1,6 @@
 // 行動処理（行動開始、スキルの発動、追撃、行動順）
 import { ABILITY_TIMING } from "components/spodSim/const";
-import { SKILL_ID, BUFF, ATTRIBUTE, KIND } from "utils/const";
+import { SKILL_ID, BUFF, ATTRIBUTE, KIND, ATTACK_TIMING } from "utils/const";
 import { getCharaData, getSkillData, getEffectList } from "utils/common";
 import * as constants from "utils/const";
 import * as common from "utils/common";
@@ -160,9 +160,6 @@ const getAutoPursuitUnit = (turnData) => {
 
 // スキル処理
 const skillActivation = (skillInfo, unitData, turnData, autoPursuitUnit, spCost) => {
-    // 攻撃後に付与されるバフ種
-    const ATTACK_AFTER_LIST = [BUFF.ATTACKUP, BUFF.ELEMENT_ATTACKUP, BUFF.CRITICALRATEUP, BUFF.CRITICALDAMAGEUP, BUFF.ELEMENT_CRITICALRATEUP,
-    BUFF.ELEMENT_CRITICALDAMAGEUP, BUFF.CHARGE, BUFF.DAMAGERATEUP];
     const charaName = getCharaData(unitData.style.styleInfo.chara_id).chara_short_name;
     turnData.setLog(`${charaName}の${skillInfo.skill_name}`);
 
@@ -198,7 +195,7 @@ const skillActivation = (skillInfo, unitData, turnData, autoPursuitUnit, spCost)
     const overDriveRateUp = getOverDriveRateUp(unitData, attackInfo)
     // 攻撃前効果
     effectList.forEach(function (effectInfo) {
-        if (!(effectInfo.skill_attack1 === 999 && ATTACK_AFTER_LIST.includes(effectInfo.effect_no))) {
+        if (effectInfo.attack_timing !== ATTACK_TIMING.AFTER) {
             logicBuff.procEffectUnit(turnData, effectInfo, unitData, overDriveRateUp);
         }
     })
@@ -248,7 +245,7 @@ const skillActivation = (skillInfo, unitData, turnData, autoPursuitUnit, spCost)
 
     // 攻撃後効果
     effectList.forEach(function (effectInfo) {
-        if (effectInfo.skill_attack1 === 999 && ATTACK_AFTER_LIST.includes(effectInfo.effect_no)) {
+        if (effectInfo.attack_timing === ATTACK_TIMING.AFTER) {
             logicBuff.procEffectUnit(turnData, effectInfo, unitData, overDriveRateUp);
         }
     })
@@ -332,13 +329,13 @@ function origin(turnData, skillInfo, unitData) {
     // 初回判定
     unitData.useSkillList.push(skillInfo.skill_id);
     switch (skillInfo.skill_id) {
-        case 177: // エリミネイト・ポッシブル
+        case SKILL_ID.ELIMINATE_POSSIBLE:
             let targetUnitData = turnData.unitList.filter(unit => unit?.style?.styleInfo?.chara_id === unitData.buffTargetCharaId);
             if (targetUnitData.length > 0) {
                 targetUnitData[0].nextTurnMinSp = 3;
             }
             break;
-        case 617: // ドリーミー・ガーデン
+        case SKILL_ID.DREAMY_GARDEN:
             let targetUnitList = turnData.unitList.filter(unit => unit?.style?.styleInfo?.chara_id !== unitData.style.styleInfo.chara_id);
             targetUnitList.forEach(unit => unit.nextTurnMinSp = 10);
             break;

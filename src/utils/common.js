@@ -308,15 +308,15 @@ export const checkElement = (element1, element2, targetElement) => {
 // スタイルIDからタクティクスを選択
 export const styleIdToTactics = (style_id) => {
     switch (style_id) {
-        case 194: // ユイナ
+        case constants.TACTICS_STYLE_ID.FIRE: // ユイナ
             return 1;
-        case 193: // 月歌
+        case constants.TACTICS_STYLE_ID.ICE: // 月歌
             return 2;
-        case 196: // 七瀬
+        case constants.TACTICS_STYLE_ID.THUNDER: // 七瀬
             return 3;
-        case 216: // 一千子
+        case constants.TACTICS_STYLE_ID.LIGHT: // 一千子
             return 4;
-        case 203: // 三郷
+        case constants.TACTICS_STYLE_ID.DARK: // 三郷
             return 5;
         default:
             return 0;

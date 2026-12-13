@@ -76,6 +76,7 @@ const conditionKind = [
     {"conditions":78,"condition_name":"指揮"},
     {"conditions":79,"condition_name":"DP回復効果を受けた時"},
     {"conditions":80,"condition_name":"バイクレベル{0}以上"},
+    {"conditions":81,"condition_name":"リベンジLv{0}以上"},
 ];
 
 export default conditionKind;

@@ -110,11 +110,12 @@ export function getUnitData(turnData, index) {
     return filteredUnit.length > 0 ? filteredUnit[0] : undefined;
 }
 
-// スキルIDから攻撃情報を取得
+// スキルIDから攻撃情報を取得。チャージ時など、条件で攻撃が変わるスキルは行が分かれている。
+// 条件を満たす行があればそれを使い（複数あれば最後の行。使用回数など、あとの行ほど条件が厳しい）、なければ条件のない行を使う
 export function getSkillIdToAttackInfo(turnData, unitData, skillId) {
-    let filteredAttack = common.getSkillAttackList(skillId)
-        .filter((obj) => judgmentCondition(obj, turnData, unitData, skillId));
-    return filteredAttack.length > 0 ? filteredAttack[0] : undefined;
+    const attackList = common.getSkillAttackList(skillId);
+    const matched = attackList.filter((obj) => obj.conditions && judgmentCondition(obj, turnData, unitData, skillId));
+    return matched.length > 0 ? matched[matched.length - 1] : attackList.find((obj) => !obj.conditions);
 }
 
 // 耐性判定
@@ -273,7 +274,8 @@ export const judgmentCondition = (info, turnData, unitData, skillId) => {
             return checkPassiveExist(unitData.passiveSkillList, conditionsValue);
         case CONDITIONS.IS_WEAK: // 弱点を突いている
             // 弱点のみ消費
-            let attackInfo = getSkillIdToAttackInfo(turnData, unitData, unitData.selectSkillId);
+            // 攻撃の行そのものの条件のときは、その行で調べる
+            let attackInfo = info.attack_id !== undefined ? info : getSkillIdToAttackInfo(turnData, unitData, unitData.selectSkillId);
             if (attackInfo) {
                 let physical = getCharaData(unitData.style.styleInfo.chara_id).physical;
                 return isWeak(turnData.enemyInfo, physical, attackInfo.attack_element, attackInfo.attack_id)
@@ -295,6 +297,7 @@ export const judgmentCondition = (info, turnData, unitData, skillId) => {
                 .some(skill => skill.effect_type === EFFECT.OVERDRIVEPOINTUP && skill.effect_size < 0);
         case CONDITIONS.ENEMY_BREAK: // ブレイク中の敵がいる（判定できないので発動しない）
         case CONDITIONS.TRIGGER: // ボタンで発動（鬼神化は専用の処理で発動する）
+        case CONDITIONS.REVENGE_OVER_LV: // リベンジLv以上（リベンジの数を持っていないので発動しない）
             return false;
         default:
             break;

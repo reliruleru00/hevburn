@@ -1,6 +1,6 @@
 import React, { useState, useRef } from "react";
 import ReactModal from "react-modal";
-import { RANGE, CONDITIONS } from "utils/const";
+import { RANGE, CONDITIONS, EFFECT } from "utils/const";
 import { KB_NEXT, FIELD_LIST } from "components/spodSim/const";
 import { getEffectList, getSkillData } from "utils/common";
 import { getInitOverDriveGauge } from "components/spodSim/logic/overDrive";
@@ -32,7 +32,8 @@ const applySkillChange = (operation, skillId, placeNo) => {
 
     let modal = null;
     const buffList = getEffectList(skillId);
-    if (buffList.some(buff => SELECT_RANGE.includes(buff.range_area))) {
+    // DP回復だけのスキルは、対象を選んでも結果が変わらないので聞かない
+    if (buffList.some(buff => SELECT_RANGE.includes(buff.range_area) && buff.effect_type !== EFFECT.HEALDP)) {
         modal = { type: "target" };
         selectSkill.buffTargetCharaId = current.buffTargetCharaId;
     }

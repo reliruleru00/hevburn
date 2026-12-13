@@ -38,7 +38,7 @@ const QUERIES = {
              , b.chara_id, b.style_id, c.ref_status_1, c.ref_status_2, c.ref_status_3
              , a.attack_element, a.min_power, a.max_power, a.hit_count, a.destruction, a.param_limit
              , a.hp_damege, a.dp_damege, b.max_lv, a.range_area, a.damege_distribution
-             , a.change_trigger, a.change_attack_id, a.token_power_up, a.penetration
+             , a.token_power_up, a.penetration
              , a.rest_dp, a.rest_sp, a.conditions, a.conditions_value
           from skill_attack a
          inner join skill_list b on a.skill_id = b.skill_id
@@ -50,7 +50,7 @@ const QUERIES = {
              , a.effect_limit, a.effect_count, a.effect_turn, a.element, b.chara_id, b.style_id
              , b.skill_name || case when a.name_add = '' then '' else '(' || a.name_add || ')' end as buff_name
              , a.min_power, a.max_power, a.param_limit, a.max_lv
-             , a.attack_id1 as skill_attack1, a.attack_id2 as skill_attack2
+             , a.attack_timing
              , a.range_area, a.target_element, a.conditions, a.conditions_value, a.first_only
           from skill_effect a
          inner join skill_list b on a.skill_id = b.skill_id
@@ -167,6 +167,9 @@ const KIND_WITHOUT_STYLE = [5, 7, 9];
 const KIND_WITHOUT_CHARA = [7, 9];
 // skill_attribute の「没入」
 const ATTRIBUTE_IMMERSION = 6;
+// 攻撃スキルの効果のうち、発動の順番（attack_timing）を入れるバフ（effect_type 8 の effect_no）。
+// 攻撃アップ、属性攻撃アップ、心眼、破壊率アップ、クリティカル（率・ダメージ、属性も）、チャージ、連撃
+const ATTACK_TIMING_BUFF = [0, 1, 2, 5, 6, 7, 8, 9, 10, 12, 16];
 
 // 参照先（parent の同名の列）がない行を探す
 const missingParent = (table, id, column, parent) => `
@@ -193,6 +196,43 @@ function readConstConditions() {
     if (!body) throw new Error("const.js の CONDITIONS を読めません");
     return [...body[1].matchAll(/^\s*(\w+):\s*(\d+)/gm)].map(([, name, no]) => `${no} ${name}`);
 }
+
+// skill_list で同じ source_id を共有してよいもの（属性の切り替えなどで行を分けたスキル）
+const SHARED_SKILL_SOURCE = [
+    46001113, // 黒曜のオーバーロード(火)・(闇)
+    46001215, // コードダクネス(火)・(闇)
+    46001315, // 最高潮！アオハルオンステージ(氷)・(雷)
+    46001513, // レッドスピネル、アイオライト
+    46001516, // ブラッディ・バーン、フィンブル・ダンス
+    46002211, // コズミックレイ(氷)・(闇)
+    46002215, // ラグナロク・ノヴァ(氷)・(闇)
+    46004113, // 蒼焔ノ迷宮、蒼焔ノ螺旋
+    46004222, // 獅子の双爪・焔、獅子の双爪・爍
+    46004225, // 月影双閃・焔、月影双閃・爍
+    46009206, // 没入(雷)・(光)・(闇)
+];
+// 共通行動の skill_kind（元データにないので source_id は空欄）
+const KIND_COMMON_ACTION = 9;
+// source_id が空欄でよいスタイル（ユニソンのカレンちゃん側。元データでは 176 に含まれる）
+const STYLE_WITHOUT_SOURCE = [177];
+
+// src/utils/const.js の ID の定数を、DB の名前と照合する。
+// 各行は「名前: ID, // DB の名前」の形で書く
+const constNameMismatch = (constName, table, id, column) => (title) => {
+    const text = fs.readFileSync(path.join(DATA_DIR, "..", "utils", "const.js"), "utf8");
+    const body = text.match(new RegExp(`export const ${constName} = \\{([\\s\\S]*?)\\n\\}`));
+    if (!body) throw new Error(`const.js の ${constName} を読めません`);
+    const names = new Map(execSql(title, `select json_build_array(${id}, ${column}) from ${table}`)
+        .map((line) => JSON.parse(line)));
+    return body[1].split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line !== "" && !line.startsWith("//"))
+        .filter((line) => {
+            const entry = line.match(/^\w+:\s*(\d+),\s*\/\/\s*(.+)$/);
+            return !entry || names.get(Number(entry[1])) !== entry[2];
+        })
+        .map((line) => `${line}（DB: ${names.get(Number(line.match(/\d+/)?.[0])) ?? "なし"}）`);
+};
 
 // 出力前の整合性チェック。sql は問題のある行だけを文字列で返す
 // （sql の代わりに find で調べることもできる）。
@@ -286,6 +326,45 @@ const CHECKS = [
              order by k.skill_id`,
     },
     {
+        title: "character_style: source_id が空欄",
+        targets: ["styleList"],
+        sql: `
+            select 'style_id ' || style_id || ': ' || style_name
+              from character_style
+             where source_id is null and style_id not in (${STYLE_WITHOUT_SOURCE.join(", ")})
+             order by style_id`,
+    },
+    {
+        title: "skill_list: source_id が空欄（共通行動だけは空欄にする）",
+        targets: ["skillList"],
+        sql: `
+            select 'skill_id ' || skill_id || ': ' || skill_name || ' source_id ' || coalesce(source_id::text, '(空欄)')
+              from skill_list
+             where (source_id is null) <> (skill_kind = ${KIND_COMMON_ACTION})
+             order by skill_id`,
+    },
+    {
+        title: "skill_list: source_id が重複している（行を分けたスキルなら SHARED_SKILL_SOURCE に足す）",
+        targets: ["skillList"],
+        sql: `
+            select 'source_id ' || source_id || ': ' || string_agg(skill_id || ' ' || skill_name, ', ' order by skill_id)
+              from skill_list
+             where source_id not in (${SHARED_SKILL_SOURCE.join(", ")})
+             group by source_id
+            having count(*) > 1
+             order by source_id`,
+    },
+    {
+        title: "const.js の SKILL_ID のコメントが、DB のスキル名と合わない",
+        targets: ["skillList"],
+        find: constNameMismatch("SKILL_ID", "skill_list", "skill_id", "skill_name"),
+    },
+    {
+        title: "const.js の TACTICS_STYLE_ID のコメントが、DB のスタイル名と合わない",
+        targets: ["styleList"],
+        find: constNameMismatch("TACTICS_STYLE_ID", "character_style", "style_id", "style_name"),
+    },
+    {
         title: "skill_attack: 参照先のスキルがない",
         targets: ["skillAttack", "skillList"],
         sql: missingParent("skill_attack", "attack_id", "skill_id", "skill_list"),
@@ -306,25 +385,26 @@ const CHECKS = [
         sql: missingParent("skill_passive", "skill_id", "skill_id", "skill_list"),
     },
     {
-        title: "skill_attack・skill_effect: 参照先の攻撃がない",
+        title: "skill_effect: attack_timing は、攻撃スキルの攻撃を強くするバフだけに 1（攻撃前）か 2（攻撃後）を入れる",
         targets: ["skillAttack", "skillEffect"],
-        // attack_id1・attack_id2 の 999 は「どの攻撃でも」
         sql: `
-            select message
-              from (
-                select 'attack_id ' || attack_id || ': change_attack_id ' || change_attack_id as message
-                     , change_attack_id as ref_id
-                  from skill_attack
-                union all
-                select 'effect_id ' || effect_id || ': attack_id1 ' || attack_id1, nullif(attack_id1, 999)
-                  from skill_effect
-                union all
-                select 'effect_id ' || effect_id || ': attack_id2 ' || attack_id2, nullif(attack_id2, 999)
-                  from skill_effect
-              ) r
-             where ref_id is not null
-               and not exists (select 1 from skill_attack a where a.attack_id = r.ref_id)
-             order by message`,
+            select 'effect_id ' || e.effect_id || ': attack_timing ' || coalesce(e.attack_timing::text, '(空欄)')
+              from skill_effect e
+             where case when e.effect_type = 8 and e.effect_no in (${ATTACK_TIMING_BUFF.join(", ")})
+                             and exists (select 1 from skill_attack a where a.skill_id = e.skill_id)
+                        then coalesce(e.attack_timing, 0) not in (1, 2)
+                        else e.attack_timing is not null end
+             order by e.effect_id`,
+    },
+    {
+        title: "skill_attack: 同じスキルで条件（conditions）が同じ行がある、または条件のない行が複数ある",
+        targets: ["skillAttack"],
+        sql: `
+            select 'skill_id ' || skill_id || ': attack_id ' || string_agg(attack_id::text, ', ' order by attack_id)
+              from skill_attack
+             group by skill_id, conditions, conditions_value
+            having count(*) > 1
+             order by skill_id`,
     },
     ...CONDITION_TABLES.map(([table, id, targets]) => ({
         title: `${table}: conditions が condition_kind にない、または conditions_value が入っていない`,

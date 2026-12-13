@@ -36,20 +36,33 @@ export const STYLE_ID = {
     STRENGTH_STYLE_DEBUFF: 211, // ペルソナ月歌,
 }
 
+// タクティクス（TACTICS_LIST の超越ゲージ）を持つスタイル
+// コメントは DB の style_name と同じにする（出力時に照合する）
+export const TACTICS_STYLE_ID = {
+    FIRE: 194, // 勝利を告げる神託の旗
+    ICE: 193, // Glorious Blades
+    THUNDER: 196, // 約束は暁の彼方で
+    LIGHT: 216, // 浜辺のマドモアゼル
+    DARK: 203, // アオゾラ全力応援歌
+}
+
+// コメントは DB の skill_name と同じにする（出力時に照合する）
 export const SKILL_ID = {
     NORMAL_ATTACK: 1, // 通常攻撃
-    NONE: 2, // 無し
+    NONE: 2, // なし
     PURSUIT: 3, // 追撃
     COMMAND_ACTION: 4, // 指揮行動
     AUTO_PURSUIT: 5, // 自動追撃
     // TRICK_CANNON: 50, // トリック・カノン
+    ELIMINATE_POSSIBLE: 184, // エリミネイト・ポッシブル
     MEDITATION: 501, // メディテーション
     GOOD_PAIN: 524, // 痛気持ちいぃ～！
     RICE_FIELD: 525, // いつの日かここで
     SOUND_OF_CROWS: 578, // カラスの鳴き声で
     DAWN: 606, // 曙
-    MEGA_DESTROYER: 623, // メガデストロイヤー
-    CAT_JET_SHOOTING: 633, // ネコジェットシャテキ
+    DREAMY_GARDEN: 617, // ドリーミー・ガーデン
+    MEGA_DESTROYER: 623, // メガデストロイヤー
+    CAT_JET_SHOOTING: 633, // ネコジェット・シャテキ
     // BOUQUET_SHOOT: 640, // ファーマメントブーケショット
     SUMMER_FINE_WEATHER: 658, // 夏のひより
     DOMINATION_GRAVITY: 670, //	ドミネーション・グラビティ
@@ -274,6 +287,19 @@ export const EFFECT_VALUE = {
     MEMBER_31C: 33, // 31Cメンバー 
 }
 
+/** DP回復（EFFECT.HEALDP）の種類。スキルの効果の effect_no。普通の回復は空欄 */
+export const HEAL_DP = {
+    REGENERATION: 1, // 継続回復
+    REVIVE: 2, // 復活（DPが0でも回復）
+    BY_DAMAGE: 3, // 与えたダメージに対する割合（effect_size は %）
+}
+
+/** 攻撃スキルに付いているバフの発動の順番（skillEffect の attack_timing）。空欄は、攻撃に関わらない効果 */
+export const ATTACK_TIMING = {
+    BEFORE: 1, // 攻撃前（このスキルの攻撃に効く）
+    AFTER: 2, // 攻撃後（次の攻撃から効く）
+}
+
 /** フィールド */
 export const FIELD = {
     NORMAL: 0, // 通常
@@ -404,6 +430,7 @@ export const CONDITIONS = {
     COMMAND: 78, // 指揮
     RECEIVE_HEAL_DP: 79, // DP回復効果を受けた
     BIKE_LV_OVER: 80, // バイクレベル指定値以上
+    REVENGE_OVER_LV: 81, // リベンジLv指定値以上
 }
 
 /** 敵リスト*/

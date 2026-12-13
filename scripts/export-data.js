@@ -27,7 +27,7 @@ const QUERIES = {
     styleList: rows(`select * from character_style order by style_id`),
 
     skillList: rows(`
-        select distinct skill_id, skill_name, chara_id, style_id, cost_type, use_cost
+        select distinct skill_id, skill_name, chara_id, style_id, cost_type, use_cost, reduced_cost
              , skill_element, skill_active, skill_kind, skill_attribute, conditions, conditions_value
           from skill_list
          order by skill_id`),
@@ -162,6 +162,9 @@ const headerMismatch = (table, id, columns) => `
      group by ${id}
      order by ${id}`;
 
+// skill_kind のうち、習得元のスタイルがないもの（マスター・オーブ・共通行動）と、キャラもないもの
+const KIND_WITHOUT_STYLE = [5, 7, 9];
+const KIND_WITHOUT_CHARA = [7, 9];
 // skill_attribute の「没入」
 const ATTRIBUTE_IMMERSION = 6;
 
@@ -242,12 +245,12 @@ const CHECKS = [
     {
         title: "skill_list: 参照先のキャラがない",
         targets: ["charaData", "skillList"],
-        // chara_id 0 は共通スキル
+        // オーブ・共通行動だけは chara_id を 0 にする
         sql: `
             select 'skill_id ' || k.skill_id || ': chara_id ' || k.chara_id
               from skill_list k
-             where k.chara_id <> 0
-               and not exists (select 1 from character_name c where c.chara_id = k.chara_id)
+             where case when k.skill_kind in (${KIND_WITHOUT_CHARA.join(", ")}) then k.chara_id <> 0
+                        else not exists (select 1 from character_name c where c.chara_id = k.chara_id) end
              order by k.skill_id`,
     },
     {
@@ -260,14 +263,26 @@ const CHECKS = [
              order by skill_id`,
     },
     {
-        title: "skill_list: 参照先のスタイルがない",
+        title: "skill_list: reduced_cost は条件（conditions）とセットで入れ、use_cost より小さくする",
+        targets: ["skillList"],
+        sql: `
+            select 'skill_id ' || skill_id || ': use_cost ' || use_cost || ', reduced_cost '
+                || coalesce(reduced_cost::text, '(空欄)') || ', conditions ' || coalesce(conditions::text, '(空欄)')
+              from skill_list
+             where (reduced_cost is not null) <> (coalesce(conditions, 0) <> 0)
+                or reduced_cost >= use_cost
+             order by skill_id`,
+    },
+    {
+        title: "skill_list: 習得元のスタイルがない、またはキャラが違う",
         targets: ["skillList", "styleList"],
-        // style_id 0 は共通スキル
+        // マスター・オーブ・共通行動だけは style_id を 0 にする
         sql: `
             select 'skill_id ' || k.skill_id || ': style_id ' || k.style_id
               from skill_list k
-             where k.style_id <> 0
-               and not exists (select 1 from character_style s where s.style_id = k.style_id)
+             where case when k.skill_kind in (${KIND_WITHOUT_STYLE.join(", ")}) then k.style_id <> 0
+                        else not exists (select 1 from character_style s
+                                          where s.style_id = k.style_id and s.chara_id = k.chara_id) end
              order by k.skill_id`,
     },
     {

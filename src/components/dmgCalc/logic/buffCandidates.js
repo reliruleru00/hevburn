@@ -308,8 +308,7 @@ export function addBuffAbilityPassiveLists(styleList, targetStyleList, attackInf
             const filterBuff = [EFFECT.FIELD_DEPLOYMENT,
             EFFECT.GRANT_BUFF, EFFECT.GRANT_DEBUFF]
             const styleBuffList = skillEffect.filter(buff =>
-                (buff.chara_id === charaId || buff.chara_id === 0) &&
-                (buff.style_id === styleId || buff.style_id === 0) &&
+                common.canUseSkill(common.getSkillData(buff.skill_id), memberInfo.styleInfo) &&
                 filterBuff.includes(buff.effect_type)
             ).filter(buff => {
                 // 除外スキル
@@ -461,8 +460,8 @@ export function addBuffAbilityPassiveLists(styleList, targetStyleList, attackInf
             });
 
             const stylePassiveList = skillList.filter(obj =>
-                obj.chara_id === charaId &&
-                (obj.style_id === styleId || obj.style_id === 0) &&
+                obj.skill_kind !== constants.KIND.ORB &&
+                common.canUseSkill(obj, memberInfo.styleInfo) &&
                 obj.skill_active === 1
             );
 

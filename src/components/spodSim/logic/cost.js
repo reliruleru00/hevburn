@@ -1,6 +1,6 @@
 // スキルの消費（SP・EP・トークン）
 import { ABILITY_TIMING } from "components/spodSim/const";
-import { SKILL_ID, ABILITY_ID, BUFF, ATTRIBUTE, KIND, COST_TYPE, SP_MITIGATION } from "utils/const";
+import { SKILL_ID, ABILITY_ID, BUFF, KIND, COST_TYPE } from "utils/const";
 import { checkAbilityExist, checkBuffExist, judgmentCondition } from "./check";
 
 // 消費SP取得
@@ -31,6 +31,19 @@ export const getSpCost = (turnData, skillInfo, unit) => {
         return 0;
     }
 
+    // 鬼神状態
+    if (isKishinZeroSp(skillInfo, unit)) {
+        return 0;
+    }
+
+    // 条件を満たしたときの消費SP（軽快などは、この値に対して効く）
+    if (skillInfo.reduced_cost !== undefined && judgmentCondition(skillInfo, turnData, unit, skillInfo.skill_id)) {
+        spCost = skillInfo.reduced_cost;
+        if (spCost === 0) {
+            return 0;
+        }
+    }
+
     // SP軽減スキル/消費0のスキル/SP全消費に軽減は適用されない
     if (skillInfo.skill_id !== SKILL_ID.CAFE_TIME) {
         if (checkBuffExist(unit.buffList, BUFF.SPRIGHTLY)) {
@@ -44,12 +57,6 @@ export const getSpCost = (turnData, skillInfo, unit) => {
 
     let spCostDown = unit.spCostDown;
     let spCostUp = unit.spCostUp;
-    if (zeroSpSkill(turnData, skillInfo, unit)) {
-        return 0;
-    }
-    if (halfSpSkill(turnData, skillInfo, unit)) {
-        spCost = Math.ceil(spCost / 2);
-    }
 
     // オーバードライブ中
     if (turnData.overDriveMaxTurn > 0) {
@@ -63,9 +70,6 @@ export const getSpCost = (turnData, skillInfo, unit) => {
         }
     }
 
-    // スキル自身の軽減。上のアビリティは spCostDown を置き換えるので、そのあとで足す
-    spCostDown += minusSpSkill(turnData, skillInfo, unit);
-
     // カラスの鳴き声で
     if (skillInfo.skill_id === SKILL_ID.SOUND_OF_CROWS) {
         const count = unit.useSkillList.filter(value => value === SKILL_ID.SOUND_OF_CROWS).length;
@@ -77,45 +81,10 @@ export const getSpCost = (turnData, skillInfo, unit) => {
     return spCost < 0 ? 0 : spCost;
 }
 
-// 消費SP半減
-function halfSpSkill(turnData, skillInfo, unitData) {
-    // SP消費半減
-    if (skillInfo.skill_attribute === ATTRIBUTE.SP_HALF) {
-        if (judgmentCondition(skillInfo, turnData, unitData, skillInfo.skill_id)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-// 消費SP0
-function zeroSpSkill(turnData, skillInfo, unitData) {
-    // SP消費0
-    if (skillInfo.skill_attribute === ATTRIBUTE.SP_ZERO) {
-        if (judgmentCondition(skillInfo, turnData, unitData, skillInfo.skill_id)) {
-            return true;
-        }
-    }
-    // 鬼神状態
-    if (unitData.kishinTurn > 0) {
-        // EXスキル以外
-        if (skillInfo.skill_kind !== KIND.EX_EXCLUSIVE && skillInfo.skill_kind !== KIND.EX_GENERATE) {
-            return true;
-        }
-    }
-    return false;
-}
-
-// 消費SP軽減
-function minusSpSkill(turnData, skillInfo, unitData) {
-    const minusSp = SP_MITIGATION[skillInfo.skill_attribute];
-    if (!minusSp) {
-        return 0;
-    }
-    if (judgmentCondition(skillInfo, turnData, unitData, skillInfo.skill_id)) {
-        return minusSp;
-    }
-    return 0;
+// 鬼神状態で消費SPが 0 になるか（EXスキル以外）
+function isKishinZeroSp(skillInfo, unitData) {
+    return unitData.kishinTurn > 0
+        && skillInfo.skill_kind !== KIND.EX_EXCLUSIVE && skillInfo.skill_kind !== KIND.EX_GENERATE;
 }
 
 export const payCost = (unit, skill) => {

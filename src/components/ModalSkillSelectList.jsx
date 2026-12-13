@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import skillList from "../data/skillList";
 import { ATTRIBUTE, KIND } from '../utils/const';
+import { canUseSkill } from '../utils/common';
 import { useStyleList } from "./StyleListProvider";
 
 const SkillCheckComponent = ({ skill, exclusionSkillList, changeSkillList }) => {
@@ -24,8 +25,7 @@ const ModalSkillSelectList = ({ index, closeModal }) => {
     if (styleList.selectStyleList[index]) {
         const styleInfo = styleList.selectStyleList[index].styleInfo;
         hasSkillList = skillList.filter(obj =>
-            (obj.chara_id === styleInfo.chara_id || obj.chara_id === 0) &&
-            (obj.style_id === styleInfo.style_id || obj.style_id === 0) &&
+            canUseSkill(obj, styleInfo) &&
             obj.skill_attribute !== ATTRIBUTE.NORMAL_ATTACK &&
             obj.skill_attribute !== ATTRIBUTE.PURSUIT &&
             obj.skill_attribute !== ATTRIBUTE.COMMAND_ACTION &&

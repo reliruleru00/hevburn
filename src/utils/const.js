@@ -314,7 +314,7 @@ export const RANGE = {
     OTHER: 99, // その他
 }
 
-/** スキル属性 */
+/** 行動の種類（skill_attribute）。普通のスキルは値なし */
 export const ATTRIBUTE = {
     NORMAL_ATTACK: 1, // 通常攻撃
     PURSUIT: 2, // 追撃
@@ -322,23 +322,7 @@ export const ATTRIBUTE = {
     PURSUIT_ONLY: 5, // 追撃のみ発動可能
     IMMERSION: 6, // 没入
     INCLUDE_HIT: 7, // HITありスキル
-    SP_HALF: 11, // SP消費半減
-    SP_ZERO: 12, // SP消費0
-    SP_MITIGATION_3: 13, // SP消費軽減3
-    SP_MITIGATION_4: 14, // SP消費軽減4
-    SP_MITIGATION_5: 15, // SP消費軽減5
-    SP_MITIGATION_6: 16, // SP消費軽減6
-    SP_MITIGATION_7: 17, // SP消費軽減7
     NOT_ACTION: 99, // 行動無し
-}
-
-/** 条件を満たすと消費SPが固定値だけ減るスキルの、スキル属性 → 減る量 */
-export const SP_MITIGATION = {
-    [ATTRIBUTE.SP_MITIGATION_3]: 3,
-    [ATTRIBUTE.SP_MITIGATION_4]: 4,
-    [ATTRIBUTE.SP_MITIGATION_5]: 5,
-    [ATTRIBUTE.SP_MITIGATION_6]: 6,
-    [ATTRIBUTE.SP_MITIGATION_7]: 7,
 }
 
 /** 条件。番号と名前は DB の condition_kind で管理し、ここの名前は const_name と合わせる（出力時に照合する） */
@@ -445,13 +429,17 @@ export const ENEMY_CLASS = {
 
 /** スキル種類 */
 export const KIND = {
-    PURPOSE: 0, // 汎用
+    NORMAL: 0, // 通常
     EX_EXCLUSIVE: 1, // EX(専用)
     EX_GENERATE: 2, // EX(ジェネライズ)
+    NORMAL_EXCLUSIVE: 3, // 通常(専用)
     MASTER: 5, // マスター
     ORB: 7, // オーブ
-    OTHER: 9, // その他
+    COMMON: 9, // 共通行動（通常攻撃、追撃、指揮行動など）
 }
+
+/** 習得元のスタイルでしか使えないスキル */
+export const EXCLUSIVE_KIND = [KIND.EX_EXCLUSIVE, KIND.NORMAL_EXCLUSIVE];
 
 /** 汎用スキル */
 // export const SKILL = {

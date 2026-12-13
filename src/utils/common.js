@@ -130,6 +130,20 @@ export function isOrbSkill(skillId) {
     return getSkillData(skillId)?.skill_kind === constants.KIND.ORB;
 }
 
+// スタイルがそのスキルを使えるか。skill は skillList の行（style_id は習得元のスタイルで、使える範囲は skill_kind で決まる）
+export function canUseSkill(skill, styleInfo) {
+    switch (skill.skill_kind) {
+        case constants.KIND.ORB:
+        case constants.KIND.COMMON:
+            return true;
+        case constants.KIND.EX_EXCLUSIVE:
+        case constants.KIND.NORMAL_EXCLUSIVE:
+            return skill.style_id === styleInfo.style_id;
+        default:
+            return skill.chara_id === styleInfo.chara_id;
+    }
+}
+
 // スキル攻撃情報取得
 export function getAttackInfo(attackId) {
     return attackIndex().get(Number(attackId));

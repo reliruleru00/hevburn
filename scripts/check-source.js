@@ -53,17 +53,7 @@ const JEWEL = {
     "挑発・注目状態：ダメージ軽減": 6,
     "ダメージ軽減": 7,
 };
-const KIND = { EX_EXCLUSIVE: 1, EX_GENERATE: 2, MASTER: 5, ORB: 7 };
-// skill_attribute → 条件を満たしたときの消費 SP
-const REDUCED_COST = {
-    11: (cost) => Math.ceil(cost / 2),
-    12: () => 0,
-    13: (cost) => cost - 3,
-    14: (cost) => cost - 4,
-    15: (cost) => cost - 5,
-    16: (cost) => cost - 6,
-    17: (cost) => cost - 7,
-};
+const KIND = { NORMAL: 0, EX_EXCLUSIVE: 1, EX_GENERATE: 2, NORMAL_EXCLUSIVE: 3, MASTER: 5, ORB: 7 };
 
 async function fetchText(name) {
     const response = await fetch(`${SOURCE_URL}${name}.json`, { signal: AbortSignal.timeout(120000) });
@@ -250,12 +240,7 @@ function checkSkills(dbSkills, skills, dbStyles, styles) {
                 compare("use_cost", cost);
             }
             // 条件で消費が変わるもの
-            if (source.overwrite_cond) {
-                const reduced = REDUCED_COST[db.skill_attribute]?.(db.use_cost);
-                if (reduced !== source.overwrite) {
-                    report.compare(id, name, "skill_attribute", `条件を満たすと消費 ${reduced ?? "変化なし"}`, `消費 ${source.overwrite}`);
-                }
-            }
+            if (source.overwrite_cond) compare("reduced_cost", source.overwrite);
         }
 
         const style = owner.get(source.id);
@@ -267,17 +252,20 @@ function checkSkills(dbSkills, skills, dbStyles, styles) {
             compare("max_lv", source.max_level + (isGenerate ? (source.label.includes("Ev") ? 7 : 3) : 0));
         }
 
-        // スタイルが 1 つだけのキャラは、専用でもそうでなくても結果が同じなので見ない
-        const isOnlyStyle = dbStyle && styleCount.get(dbStyle.chara_id) === 1;
+        // マスター・オーブには習得元のスタイルがない
         if (dbStyle) {
             compare("chara_id", dbStyle.chara_id);
-            if (!isOnlyStyle) compare("style_id", source.is_restricted && !isGenerate ? dbStyle.style_id : 0);
+            compare("style_id", dbStyle.style_id);
         }
         if (isMaster) compare("skill_kind", KIND.MASTER);
         else if (isOrb) compare("skill_kind", KIND.ORB);
-        else if (isOnlyStyle) {
-            if ([KIND.EX_EXCLUSIVE, KIND.EX_GENERATE].includes(db.skill_kind) !== isEx) compare("skill_kind", isEx ? KIND.EX_EXCLUSIVE : 0);
-        } else compare("skill_kind", isGenerate ? KIND.EX_GENERATE : isEx ? KIND.EX_EXCLUSIVE : 0);
+        else if (isEx) {
+            // スタイルが 1 つだけのキャラは、専用でもジェネライズでも結果が同じなので見ない
+            const isOnlyStyle = dbStyle && styleCount.get(dbStyle.chara_id) === 1;
+            if (!(isOnlyStyle && [KIND.EX_EXCLUSIVE, KIND.EX_GENERATE].includes(db.skill_kind))) {
+                compare("skill_kind", isGenerate ? KIND.EX_GENERATE : KIND.EX_EXCLUSIVE);
+            }
+        } else compare("skill_kind", source.is_restricted ? KIND.NORMAL_EXCLUSIVE : KIND.NORMAL);
     });
 
     const ids = new Set(dbSkills.map((db) => db.source_id));

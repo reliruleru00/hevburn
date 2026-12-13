@@ -22,6 +22,8 @@ const rows = (inner) => `select json_strip_nulls(to_json(t)) || ',' from (${inne
 const rowsWithNull = (inner) => `select to_json(t) || ',' from (${inner}) t`;
 
 const QUERIES = {
+    charaData: rows(`select * from character_name order by chara_id`),
+
     styleList: rows(`select * from character_style order by style_id`),
 
     skillList: rows(`
@@ -160,6 +162,9 @@ const headerMismatch = (table, id, columns) => `
      group by ${id}
      order by ${id}`;
 
+// skill_attribute の「没入」
+const ATTRIBUTE_IMMERSION = 6;
+
 // 参照先（parent の同名の列）がない行を探す
 const missingParent = (table, id, column, parent) => `
     select '${id} ' || t.${id} || ': ${column} ' || coalesce(t.${column}::text, '(null)')
@@ -223,6 +228,36 @@ const CHECKS = [
                         then not exists (select 1 from resonance r where r.resonance_id = e.value::numeric)
                         else not exists (select 1 from ability a where a.ability_id = e.value::numeric) end
              order by s.style_id, e.key`,
+    },
+    {
+        title: "character_style: 参照先のキャラがない",
+        targets: ["charaData", "styleList"],
+        sql: missingParent("character_style", "style_id", "chara_id", "character_name"),
+    },
+    {
+        title: "arts_list: 参照先のキャラがない",
+        targets: ["charaData", "artsList"],
+        sql: missingParent("arts_list", "image_url", "chara_id", "character_name"),
+    },
+    {
+        title: "skill_list: 参照先のキャラがない",
+        targets: ["charaData", "skillList"],
+        // chara_id 0 は共通スキル
+        sql: `
+            select 'skill_id ' || k.skill_id || ': chara_id ' || k.chara_id
+              from skill_list k
+             where k.chara_id <> 0
+               and not exists (select 1 from character_name c where c.chara_id = k.chara_id)
+             order by k.skill_id`,
+    },
+    {
+        title: "skill_list: skill_element は没入だけに入れる（没入以外は 0）",
+        targets: ["skillList"],
+        sql: `
+            select 'skill_id ' || skill_id || ': skill_element ' || skill_element
+              from skill_list
+             where (skill_element <> 0) <> (coalesce(skill_attribute, 0) = ${ATTRIBUTE_IMMERSION})
+             order by skill_id`,
     },
     {
         title: "skill_list: 参照先のスタイルがない",

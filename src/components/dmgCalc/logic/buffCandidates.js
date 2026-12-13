@@ -56,7 +56,7 @@ export const filteredBuffList = (effectList, attackInfo) => {
 // オーブ絞り込み
 export const filteredOrb = (buffList, isOrb) => {
     return buffList.filter(buff => {
-        if (!isOrb && buff.skill_id > 9000) {
+        if (!isOrb && common.isOrbSkill(buff.skill_id)) {
             // オーブスキル
             return false;
         }

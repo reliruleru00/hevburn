@@ -65,5 +65,4 @@ let chara_data = [
     { "chara_id": 111, "chara_name": "モナ", "chara_short_name": "モナ", "troops": "P5R", "physical": 1, "pursuit": 2 },
     { "chara_id": 112, "chara_name": "クイーン", "chara_short_name": "クイーン", "troops": "P5R", "physical": 3, "pursuit": 2 },
     { "chara_id": 113, "chara_name": "ヴァイオレット", "chara_short_name": "ヴァイオレット", "troops": "P5R", "physical": 1, "pursuit": 2 },
-    { "chara_id": 501, "chara_name": "七瀬七海", "chara_short_name": "七海", "troops": "HEA", "physical": 0, "pursuit": 0 },
 ];

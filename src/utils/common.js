@@ -125,6 +125,11 @@ export function isSkillEx(skillInfo, skillId) {
     return skillInfo && (skillInfo.skill_kind === constants.KIND.EX_GENERATE || skillInfo.skill_kind === constants.KIND.EX_EXCLUSIVE);
 }
 
+// オーブスキル判定
+export function isOrbSkill(skillId) {
+    return getSkillData(skillId)?.skill_kind === constants.KIND.ORB;
+}
+
 // スキル攻撃情報取得
 export function getAttackInfo(attackId) {
     return attackIndex().get(Number(attackId));

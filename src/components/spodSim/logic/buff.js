@@ -11,14 +11,6 @@ import { getFunnelList } from "./action";
 import { checkAbilityExist, checkBuffExist, checkEffectTypeExist, getConditionName, getUnitData, isAloneActivation, isWeak, targetCountInclude } from "./check";
 import { getTargetList } from "./target";
 
-// バフ存在チェック
-const checkBuffIdExist = (buffList, SKILL_EFFECT_ID) => {
-    let existList = buffList.filter(function (buffInfo) {
-        return buffInfo.SKILL_EFFECT_ID === SKILL_EFFECT_ID;
-    });
-    return existList.length > 0;
-}
-
 // DP回復の名称
 const getHealDpName = (effectInfo) => {
     switch (effectInfo.effect_no) {
@@ -260,19 +252,6 @@ export const grantBuff = (unitData, skillEffectInfo, useUnitData) => {
             return;
         }
     }
-    // 単独発動バフ
-    if (isAloneActivation(skillEffectInfo)) {
-        if (checkBuffIdExist(unitData.buffList, skillEffectInfo.SKILL_EFFECT_ID)) {
-            if (skillEffectInfo.effect_turn > 0) {
-                // 残ターン更新
-                let filterList = unitData.buffList.filter(function (buff) {
-                    return buff.SKILL_EFFECT_ID === skillEffectInfo.SKILL_EFFECT_ID;
-                })
-                filterList[0].rest_turn = skillEffectInfo.effect_turn;
-            }
-            return;
-        }
-    }
     let buff = createBuffData(skillEffectInfo, useUnitData);
     unitData.buffList.push(buff);
 }
@@ -422,6 +401,9 @@ export const createBuffData = (skillEffectInfo, useUnitData) => {
     return buff;
 }
 
+// 属性が一致する攻撃だけに効くバフ
+const ELEMENT_BUFF_LIST = [BUFF.ELEMENT_ATTACKUP, BUFF.ELEMENT_CRITICALRATEUP, BUFF.ELEMENT_CRITICALDAMAGEUP];
+
 // 攻撃時にバフ消費
 export const consumeBuffUnit = (turnData, unitData, attackInfo) => {
     let consumeBuffKBn = [];
@@ -432,14 +414,20 @@ export const consumeBuffUnit = (turnData, unitData, attackInfo) => {
     }
     // バフ消費
     let buffList = unitData.buffList;
+    // この攻撃に効く単独発動があるバフ種（付いた順番に関係なく、先に調べておく）
+    const aloneBuffKbn = new Set(buffList
+        .filter(buff => isAloneActivation(buff) &&
+            (!ELEMENT_BUFF_LIST.includes(buff.buff_no) || buff.element === attackInfo.attack_element))
+        .map(buff => buff.buff_no));
     for (let i = buffList.length - 1; i >= 0; i--) {
         let buffInfo = buffList[i];
         const countWithFilter = consumeBuffKBn.filter(buffKbn => buffKbn === buffInfo.buff_no).length;
+        // 残ターンのあるバフ（単独発動）は攻撃では消えない
         if (buffInfo.rest_turn > 0) {
-            // 残ターンバフは現状単独発動のみ
-            for (let j = 0; j < consumeCount; j++) {
-                consumeBuffKBn.push(buffInfo.buff_no);
-            }
+            continue;
+        }
+        // 単独発動が使われるので、同じ種類の通常のバフは消費しない
+        if (aloneBuffKbn.has(buffInfo.buff_no)) {
             continue;
         }
         // 同一バフは制限

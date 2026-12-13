@@ -90,7 +90,7 @@ dmgCalc 内の定数（`TROOP_KBN` など）は `dmgCalc/const.js`、表示用�
 - `cost.js`: スキルの消費（`getSpCost` など）
 - `target.js`: 効果の対象（`getTargetList`）
 - `check.js`: 判定・検索（バフ・アビリティの有無、発動条件 `judgmentCondition`、弱点・耐性、`getUnitData`）
-- `buff.js`: バフ・デバフの付与と消費
+- `buff.js`: バフ・デバフの付与と消費。単独発動（ターン制限のあるバフ）は同じものが重なって付いてよい。攻撃に効く単独発動（属性のバフは属性が一致するもの）があれば、付いた順番に関係なく、同じ種類の通常のバフは消費しない（効果量は比べない。連撃だけは `getFunnelList` で合計を比べる）
 - `ability.js`: タイミングに応じたアビリティの発動（`spodSim/const.js` の `ABILITY_TIMING`）。行動開始時（`ACTION_START`）は `action.js` の `actionProc` の先頭で、OD 中・追加ターンも含めて行動のたびに 1 回発動する。`startTurn` は行動のあとに次のターンを始める処理なので、行動開始時のものを `startTurn` で発動しないこと。行動が終わると消えるバフ（ラッシュ）は `ACTION_END_BUFF_LIST` に入れ、`actionProc` の最後で消す
 
 `logic/` のファイルはお互いを import し合っている（循環参照）。どれも関数の中でだけ使っているので動くが、モジュールの最上位で他のファイルの関数や値を使う（定数を計算するなど）と、読み込み順によって undefined になるので避けること。

@@ -10,6 +10,9 @@ import { checkPassiveExist, checkBuffExist, isAloneActivation, checkTargetElemen
 import { getSpCost, payCost } from "./cost";
 import { getInitOverDriveGauge, getOverDriveRateUp, getUnitOverDrive, calcODGain } from "./overDrive";
 
+// 行動が終わると消えるバフ（行動開始時のアビリティで、行動のたびに付け直すもの）
+const ACTION_END_BUFF_LIST = [BUFF.RUSH];
+
 // 行動開始
 export function startAction(turnData) {
     // フィールド判定
@@ -56,6 +59,9 @@ export const actionProc = (turnData) => {
             }
         }, turnData.unitList);
     }
+
+    // 行動開始時のアビリティ（通常のターン・OD 中・追加ターンのどれでも、行動のたびに 1 回）
+    logicAbility.abilityAction(ABILITY_TIMING.ACTION_START, turnData);
 
     // 固有行動
     styleUniqueAction(turnData);
@@ -107,6 +113,10 @@ export const actionProc = (turnData) => {
         }
     });
 
+    // 行動終了で消えるバフ
+    unitLoop(function (unit) {
+        unit.buffList = unit.buffList.filter(buff => !ACTION_END_BUFF_LIST.includes(buff.buff_no));
+    }, turnData.unitList);
 }
 
 // 固有行動

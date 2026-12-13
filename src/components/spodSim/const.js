@@ -1,5 +1,7 @@
 import { FIELD } from "utils/const";
 
+// アビリティの発動タイミング。ACTION_START（行動開始時）は行動処理（action.js の actionProc）の先頭で、
+// SELF_START などのターン開始側のものは startTurn（turn.js）で発動する
 export const ABILITY_TIMING = {
     BATTLE_START: 0,
     SELF_START: 1,

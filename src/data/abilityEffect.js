@@ -311,7 +311,7 @@ const abilityEffect = [
     {"ability_id":57001335,"range_area":3,"activation_timing":8,"effect_type":14,"effect_size":25,"element":0},
     {"ability_id":57001336,"range_area":2,"activation_timing":99,"effect_type":0,"effect_size":2,"element":0},
     {"ability_id":57001338,"range_area":8,"activation_timing":8,"effect_type":12,"effect_size":2,"effect_limit":30,"element":0},
-    {"ability_id":57001339,"range_area":7,"activation_timing":0,"effect_type":8,"effect_no":56,"effect_size":1,"effect_count":1,"element":0,"conditions":25,"conditions_value":100},
+    {"ability_id":57001339,"range_area":7,"activation_timing":2,"effect_type":8,"effect_no":56,"effect_size":1,"effect_count":1,"element":0,"conditions":25,"conditions_value":100},
     {"ability_id":57001340,"range_area":7,"activation_timing":1,"effect_type":12,"effect_size":1,"element":0},
     {"ability_id":57001341,"range_area":7,"activation_timing":0,"effect_type":8,"effect_no":116,"effect_size":12,"effect_count":2,"element":0},
     {"ability_id":57001342,"range_area":7,"activation_timing":0,"effect_type":8,"effect_no":116,"effect_size":12,"effect_count":5,"element":0},

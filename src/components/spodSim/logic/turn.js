@@ -19,11 +19,7 @@ export const startTurn = (turnData) => {
         logicAbility.abilityAction(ABILITY_TIMING.ADDITIONAL_TURN, turnData);
     } else {
         // 前のターンで実際に行った行動の選択（最初のターンは未設定）
-        let kbAction = turnData.kbAction;
-        if (kbAction === KB_NEXT.ACTION) {
-            // 行動開始時
-            logicAbility.abilityAction(ABILITY_TIMING.ACTION_START, turnData);
-        }
+        const kbAction = turnData.kbAction;
         // 最初のターンはターン移行無し
         let turnProgress = true;
         if (turnData.seqTurn >= 0) {

@@ -24,6 +24,10 @@ export const abilityAction = (actionKbn, turnData) => {
         if (actionKbn === ABILITY_TIMING.ADDITIONAL_TURN && !unitData.additionalTurn) {
             return;
         }
+        // 追加ターンで行動しないユニットは、行動開始時のアビリティを発動しない
+        if (actionKbn === ABILITY_TIMING.ACTION_START && unitData.noAction) {
+            return;
+        }
         abilityActionUnit(turnData, actionKbn, unitData);
     }, turnData.unitList);
 }

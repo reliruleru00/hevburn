@@ -10,7 +10,7 @@
 
 - このリポジトリ（`react-app`、remote は `reliruleru00/hevburn`）が開発用で、`src` の正本。
 - 本番用は隣のフォルダ `../damage-calculator`（remote は `hbr-tool/damage-calculator`）。**本番用のフォルダでは作業しない。**
-- `sync-src.ps1` は、このリポジトリの `src` を本番用の `src` へ `robocopy /MIR` でミラーする。本番側にしかないファイルは削除される。同期されるのは `src` だけで、`package.json`、`public`、CLAUDE.md などは同期されない。
+- `sync-src.ps1` は、このリポジトリの `src` を本番用の `src` へ `robocopy /MIR` でミラーする。本番側にしかないファイルは削除される。コピーの前に `scripts/date-change-log.js` で、未公開の更新履歴の日付を今日にする。同期されるのは `src` だけで、`package.json`、`public`、CLAUDE.md などは同期されない。
 
 ## コマンド
 
@@ -97,6 +97,6 @@ dmgCalc 内の定数（`TROOP_KBN` など）は `dmgCalc/const.js`、表示用�
 
 ユーザーの操作はターンごとの `userOperation` として記録され、それを再生することでターンリストを再構築する（`recreateTurnData`）。ターンは必ず「前のターン（最初のターンは戦闘の初期データ `baseTurn`）から次のターンを始め、操作を反映する（`reflectUserOperation`）」という同じ処理で作る。画面の操作（`battle/TurnData.jsx`）も、ターンを直接書き換えずに、今見えている状態（`getCurrentOperation`）に変更を加えた操作を作り、`rebuildTurn` でそのターンを作り直す（`SettingArea` の `changeOperation`）。こうすることで、操作した直後と保存して読み込んだあとの表示が同じになるので、ターンの中身を直接変える処理を足さないこと。`reflectUserOperation` は操作を書き換えず、実際に反映した結果（行動の選択 `kbAction`、OD・鬼神化の発動、配置、スキル）はターンの側に持つ。画面はターンの側の値を表示する。「調整」の値（`unitAdjust`）だけは操作に入れず、そのターンにだけ持つ（前のターンを変えたときや読込では元に戻る仕様）。保存と読み込みの画面は `modal/ModalSaveLoad.jsx`、保存データの作成・読み込み（スロット、ファイル、共有URL で共通）は `spodSim/saveData.js` にある。共有URL は `/#/simulator?d=<保存データ>` の形で、`SettingArea` が開いたときに読み込むか確認し、URL からパラメータを消す。`pako` による圧縮ヘルパーは `utils/common.js` にある。
 
-**更新履歴**: 利用者の操作や使い方が変わる変更（機能の追加、操作の変更、保存データの扱いの変更など。見た目だけの変更や内部の整理は載せず、関連する変更は 1 件にまとめる）は、`src/data/changeLog.js`（DB から出力するマスタと違い、手で書く）の末尾に 1 行追加する（id は連番で、付け直さない。`pages` に対象の画面）。トップ（`components/Index.jsx`）に全画面分、各画面にはヘッダー（`components/HeaderNav.jsx`）から開く一覧にその画面の分が出る。まだ見ていない 30 日以内の履歴には NEW の印が付き、既読の位置は `localStorage` の `changelog_seen_<画面>` に記録する。表示は `components/ChangeLog.jsx`。
+**更新履歴**: 利用者の操作や使い方が変わる変更（機能の追加、操作の変更、保存データの扱いの変更など。見た目だけの変更や内部の整理は載せず、関連する変更は 1 件にまとめる）は、`src/data/changeLog.js`（DB から出力するマスタと違い、手で書く）の末尾に 1 行追加する（id は連番で、付け直さない。`pages` に対象の画面）。`date` には作業日を仮に入れておく。`sync-src.ps1` の実行時に、本番用の最新コミットにまだない id の日付が、すべてその日に書き換わる（書き換わったら開発用でもコミットする）。トップ（`components/Index.jsx`）に全画面分、各画面にはヘッダー（`components/HeaderNav.jsx`）から開く一覧にその画面の分が出る。まだ見ていない 30 日以内の履歴には NEW の印が付き、既読の位置は `localStorage` の `changelog_seen_<画面>` に記録する。表示は `components/ChangeLog.jsx`。
 
 **アセット**: 画像は `src/assets/<カテゴリ>/` 以下の `.webp` ファイル。各フォルダの `index.js` が `require.context` でフォルダ内の `.webp` をすべて自動で読み込み、拡張子を除いたファイル名をキーにする。画像を追加するにはファイルを置くだけでよい。データの各行はこのキーで画像を参照する（例: `styleList` の `image_url`）。

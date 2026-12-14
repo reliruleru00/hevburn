@@ -73,6 +73,8 @@
 - `buffSettings.js`: バフ設定マップの構築（`buildBuffSettingMap` など）
 - `buffSelection.js`: バフキーと最適バフの選択（`getBuffKey`、`getBestBuffKeys` など）
 
+破壊率の上限: `state.maxDamageRate` は敵の上限（グレードの補正込み）で、強ブレイク・超ダウン・タクティクスの上乗せ（`getMaxDamageRate`）を含まない。攻撃で増やせる上限は `logic/damage.js` の `getDamageRateLimit` を使う（タクティクスの上乗せは、攻撃がバーストの対象のときだけ。超越ゲージはスタイルとスキルの両方の属性、部隊シンクロは部隊が一致）。すでに上限を超えている破壊率は、増やしも減らしもしない。
+
 スタイルは `assets/styles/damage.css`。App.js が全ページをまとめて読み込むので、このファイルは全ページに効く。ダメージ計算機専用の指定には `:where(.dmg-calc-page)` を付ける（`DmgCalcPage` が表示中だけ body に付ける。詳細度 0 なので優先順位は変わらない）。付いていない指定はシミュレーターや共有部品でも使われているため、変えるとほかの画面も変わる。
 
 dmgCalc 内の定数（`TROOP_KBN` など）は `dmgCalc/const.js`、表示用ヘルパー（グラデーション、カンマ除去）は `utils/display.js`、敵マスタの更新（`updateEnemyStatus`、`loadSavedFreeEnemies`）は `utils/enemy.js` にある。

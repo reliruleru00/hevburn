@@ -92,12 +92,12 @@ dmgCalc 内の定数（`TROOP_KBN` など）は `dmgCalc/const.js`、表示用�
 - `cost.js`: スキルの消費（`getSpCost` など）
 - `target.js`: 効果の対象（`getTargetList`）
 - `check.js`: 判定・検索（バフ・アビリティの有無、発動条件 `judgmentCondition`、弱点・耐性、`getUnitData`）
-- `buff.js`: バフ・デバフの付与と消費。単独発動（ターン制限のあるバフ）は同じものが重なって付いてよい。攻撃に効く単独発動（属性のバフは属性が一致するもの）があれば、付いた順番に関係なく、同じ種類の通常のバフは消費しない（効果量は比べない。連撃だけは `getFunnelList` で合計を比べる）
+- `buff.js`: バフ・デバフの付与と消費。単独発動（ターン制限のあるバフ）は同じものが重なって付いてよい。攻撃に効く単独発動（属性のバフは属性が一致するもの）があれば、付いた順番に関係なく、同じ種類の通常のバフは消費しない（効果量は比べない。連撃だけは `action.js` の `getUseFunnelBuffs` で合計を比べる。OD の計算は `getFunnelHitCount` で数えるだけにし、消費は `consumeFunnel` で 1 回の攻撃につき 1 度だけ行う）
 - `ability.js`: タイミングに応じたアビリティの発動（`spodSim/const.js` の `ABILITY_TIMING`）。行動開始時（`ACTION_START`）は `action.js` の `actionProc` の先頭で、OD 中・追加ターンも含めて行動のたびに 1 回発動する。`startTurn` は行動のあとに次のターンを始める処理なので、行動開始時のものを `startTurn` で発動しないこと。行動が終わると消えるバフ（ラッシュ）は `ACTION_END_BUFF_LIST` に入れ、`actionProc` の最後で消す
 
 `logic/` のファイルはお互いを import し合っている（循環参照）。どれも関数の中でだけ使っているので動くが、モジュールの最上位で他のファイルの関数や値を使う（定数を計算するなど）と、読み込み順によって undefined になるので避けること。
 
-**神威化**（`ABILITY_ID.SHINI` を持つスタイル）: 発動は操作の `triggerShini` に記録し、状態はユニットの `isShini` に持つ（戦闘が終わるまで続く。トークン 10 以上で発動でき、消費しない）。前衛で使えるスキルは `check.js` の `isUsableInShini` で決まり（攻撃スキルだけ。通常攻撃は裂斬に変わり、裂斬は神威状態のときだけ使える）、画面の選択欄と `reflectUserOperation` の両方で使う。消費SP は `getSpCost` で 0、裂斬の 2 回行動は `actionProc`、消費しないバフは `buff.js` の `SHINI_KEEP_BUFF_LIST` と `getFunnelList`（属性付きの攻撃力・CRT のバフは通常どおり消費する）。連撃（25%×3）は、鬼神化と同じく行動のたびに単独発動の連撃として付け（`styleUniqueAction`）、スキルの連撃とは重ならず効果の高いほうが使われる。
+**神威化**（`ABILITY_ID.SHINI` を持つスタイル）: 発動は操作の `triggerShini` に記録し、状態はユニットの `isShini` に持つ（戦闘が終わるまで続く。トークン 10 以上で発動でき、消費しない）。前衛で使えるスキルは `check.js` の `isUsableInShini` で決まり（攻撃スキルだけ。通常攻撃は裂斬に変わり、裂斬は神威状態のときだけ使える）、画面の選択欄と `reflectUserOperation` の両方で使う。消費SP は `getSpCost` で 0、裂斬の 2 回行動は `actionProc`、消費しないバフは `buff.js` の `SHINI_KEEP_BUFF_LIST` と `consumeFunnel`（属性付きの攻撃力・CRT のバフは通常どおり消費する）。連撃（25%×3）は、鬼神化と同じく行動のたびに単独発動の連撃として付け（`styleUniqueAction`）、スキルの連撃とは重ならず効果の高いほうが使われる。
 
 ユーザーの操作はターンごとの `userOperation` として記録され、それを再生することでターンリストを再構築する（`recreateTurnData`）。ターンは必ず「前のターン（最初のターンは戦闘の初期データ `baseTurn`）から次のターンを始め、操作を反映する（`reflectUserOperation`）」という同じ処理で作る。画面の操作（`battle/TurnData.jsx`）も、ターンを直接書き換えずに、今見えている状態（`getCurrentOperation`）に変更を加えた操作を作り、`rebuildTurn` でそのターンを作り直す（`SettingArea` の `changeOperation`）。こうすることで、操作した直後と保存して読み込んだあとの表示が同じになるので、ターンの中身を直接変える処理を足さないこと。`reflectUserOperation` は操作を書き換えず、実際に反映した結果（行動の選択 `kbAction`、OD・鬼神化の発動、配置、スキル）はターンの側に持つ。画面はターンの側の値を表示する。「調整」の値（`unitAdjust`）だけは操作に入れず、そのターンにだけ持つ（前のターンを変えたときや読込では元に戻る仕様）。保存と読み込みの画面は `modal/ModalSaveLoad.jsx`、保存データの作成・読み込み（スロット、ファイル、共有URL で共通）は `spodSim/saveData.js` にある。共有URL は `/#/simulator?d=<保存データ>` の形で、`SettingArea` が開いたときに読み込むか確認し、URL からパラメータを消す。`pako` による圧縮ヘルパーは `utils/common.js` にある。
 

@@ -7,7 +7,7 @@ import {
 import * as constants from "utils/const";
 import * as common from "utils/common";
 import * as logicAbility from "./ability";
-import { getFunnelList } from "./action";
+import { consumeFunnel } from "./action";
 import { checkAbilityExist, checkBuffExist, checkEffectTypeExist, getConditionName, getUnitData, isAloneActivation, isWeak, targetCountInclude } from "./check";
 import { getTargetList } from "./target";
 
@@ -404,7 +404,7 @@ export const createBuffData = (skillEffectInfo, useUnitData) => {
 // 属性が一致する攻撃だけに効くバフ
 const ELEMENT_BUFF_LIST = [BUFF.ELEMENT_ATTACKUP, BUFF.ELEMENT_CRITICALRATEUP, BUFF.ELEMENT_CRITICALDAMAGEUP];
 
-// 神威状態の攻撃では消費しないバフ（連撃は getFunnelList で残す）
+// 神威状態の攻撃では消費しないバフ（連撃は consumeFunnel で残す）
 const SHINI_KEEP_BUFF_LIST = [BUFF.ATTACKUP, BUFF.CRITICALRATEUP, BUFF.CRITICALDAMAGEUP, BUFF.MINDEYE];
 
 // 攻撃時にバフ消費
@@ -413,7 +413,7 @@ export const consumeBuffUnit = (turnData, unitData, attackInfo) => {
     let consumeCount = 2
     if (attackInfo.attack_id !== 0) {
         // 連撃消費
-        getFunnelList(unitData);
+        consumeFunnel(unitData);
     }
     // バフ消費
     let buffList = unitData.buffList;

@@ -398,8 +398,8 @@ const sortActionSeq = (turnData) => {
     return buff_seq.concat(attack_seq);
 }
 
-// 連撃消費
-export const getFunnelList = (unit) => {
+// 攻撃に効く連撃のバフ（単独発動 1 つか、通常のバフ 2 つまでの、合計の大きいほう。アビリティの連撃は別に 1 つ）
+const getUseFunnelBuffs = (unit) => {
     let ret = [];
     let buffFunnelList = unit.buffList.filter(function (buffInfo) {
         return BUFF.FUNNEL === buffInfo.buff_no && !isAloneActivation(buffInfo);
@@ -434,30 +434,26 @@ export const getFunnelList = (unit) => {
         ret = buffUnitFunnelList.slice(0, 1)
     } else {
         ret = buffFunnelList.slice(0, 2)
-        buffFunnelList = buffFunnelList.slice(2);
     }
     // アビリティを追加
     if (abilityList.length > 0) {
         ret.push(abilityList[0]);
     }
 
-    // 新しいリストを作成
-    let resultList = [];
+    return ret;
+}
 
-    // 各要素のeffect_count分effect_unitを追加
-    ret.forEach(function (item) {
-        for (let i = 0; i < item.effect_count; i++) {
-            resultList.push(item.effect_size);
-        }
-        item.useFunnel = true;
-    });
+// 攻撃に効く連撃の Hit 数の合計（バフは消費しない）
+export const getFunnelHitCount = (unit) =>
+    getUseFunnelBuffs(unit).reduce((sum, buff) => sum + buff.effect_count, 0);
+
+// 攻撃に使った連撃を消費する（1 回の攻撃で 1 度だけ呼ぶ）
+export const consumeFunnel = (unit) => {
     // 神威状態では消費しない
     if (unit.isShini) {
-        return resultList;
+        return;
     }
-    // 使用後にリストから削除
-    unit.buffList = unit.buffList.filter(function (item) {
-        return !item.useFunnel || isAloneActivation(item) || (item.activation_place && !item.first_only);
-    })
-    return resultList;
+    const useBuffs = getUseFunnelBuffs(unit);
+    unit.buffList = unit.buffList.filter((buff) =>
+        !useBuffs.includes(buff) || isAloneActivation(buff) || (buff.activation_place && !buff.first_only));
 }

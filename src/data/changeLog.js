@@ -31,6 +31,7 @@ const changeLog = [
     { id: 23, date: "2026-12-15", pages: ["damage"], text: "スコアアタックのレベルを選べない不具合を直しました。" },
     { id: 24, date: "2026-12-15", pages: ["simulator"], text: "神獣異聞譚・剛武の獅子を使えるようにし、神威化に対応しました。" },
     { id: 25, date: "2026-12-15", pages: ["simulator"], text: "連撃のバフを 3 つ以上持つと、1 回の攻撃で多く消費される不具合を直しました。" },
+    { id: 26, date: "2026-12-15", pages: ["damage"], text: "DP を複数持つ敵（スカルフェザー第一形態など）の DP が正しく表示されない不具合を直しました。" },
 ];
 
 export default changeLog;

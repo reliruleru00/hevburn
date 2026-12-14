@@ -239,6 +239,16 @@ const constNameMismatch = (constName, table, id, column) => (title) => {
 // targets のどれかを出力するときに実行する
 const CHECKS = [
     {
+        title: "enemy: max_dp が、数字（DP が複数のときはカンマ区切り）になっていない。Excel で 1 つの数値に変わった可能性がある",
+        targets: ["enemyList"],
+        sql: `
+            select 'enemy_class ' || enemy_class || ' enemy_class_no ' || enemy_class_no || ': ' || enemy_name
+                || ' max_dp ' || coalesce(max_dp, '(空欄)')
+              from enemy
+             where max_dp is null or max_dp !~ '^[0-9]{1,10}(,[0-9]{1,10})*$'
+             order by enemy_class, enemy_class_no`,
+    },
+    {
         title: "ability: 同じ ability_id の行で共通の項目が違う",
         targets: ["abilityList", "abilityEffect"],
         sql: headerMismatch("ability", "ability_id", ["ability_name", "ability_explan", "ability_short_explan",

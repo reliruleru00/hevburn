@@ -404,6 +404,9 @@ export const createBuffData = (skillEffectInfo, useUnitData) => {
 // 属性が一致する攻撃だけに効くバフ
 const ELEMENT_BUFF_LIST = [BUFF.ELEMENT_ATTACKUP, BUFF.ELEMENT_CRITICALRATEUP, BUFF.ELEMENT_CRITICALDAMAGEUP];
 
+// 神威状態の攻撃では消費しないバフ（連撃は getFunnelList で残す）
+const SHINI_KEEP_BUFF_LIST = [BUFF.ATTACKUP, BUFF.CRITICALRATEUP, BUFF.CRITICALDAMAGEUP, BUFF.MINDEYE];
+
 // 攻撃時にバフ消費
 export const consumeBuffUnit = (turnData, unitData, attackInfo) => {
     let consumeBuffKBn = [];
@@ -424,6 +427,9 @@ export const consumeBuffUnit = (turnData, unitData, attackInfo) => {
         const countWithFilter = consumeBuffKBn.filter(buffKbn => buffKbn === buffInfo.buff_no).length;
         // 残ターンのあるバフ（単独発動）は攻撃では消えない
         if (buffInfo.rest_turn > 0) {
+            continue;
+        }
+        if (unitData.isShini && SHINI_KEEP_BUFF_LIST.includes(buffInfo.buff_no)) {
             continue;
         }
         // 単独発動が使われるので、同じ種類の通常のバフは消費しない

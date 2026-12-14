@@ -87,6 +87,10 @@ export const actionProc = (turnData) => {
             if (checkBuffExist(unitData.buffList, BUFF.RUSH) && skillInfo.skill_attribute !== ATTRIBUTE.NORMAL_ATTACK) {
                 doubleAttack = true;
             }
+            // 神威状態の通常攻撃（裂斬）は 2 回連続で行動する
+            if (skillInfo.skill_id === SKILL_ID.RETSUZAN) {
+                doubleAttack = true;
+            }
             if (doubleAttack) {
                 skillActivation(skillInfo, unitData, turnData, autoPursuitUnit, spCost);
             }
@@ -124,17 +128,27 @@ const styleUniqueAction = (turnData) => {
     const unitTezuka = turnData.unitList.filter((obj) => obj.style?.styleInfo.style_id === constants.STYLE_ID.TEDUKA)[0];
     // 鬼神の時
     if (unitTezuka && unitTezuka.kishinTurn) {
-        // バフ付与
-        const effectInfo = {
-            "buff_name": "鬼神化",
-            "effect_no": constants.BUFF.FUNNEL,
-            "effect_size": 25,
-            "effect_turn": 1,
-            "effect_count": 3,
-            "effect_type": 8
-        }
-        logicBuff.grantBuff(unitTezuka, effectInfo, unitTezuka);
+        grantUniqueFunnel(unitTezuka, "鬼神化");
     }
+    // 神威の時
+    unitLoop(function (unit) {
+        if (unit.isShini) {
+            grantUniqueFunnel(unit, "神威化");
+        }
+    }, turnData.unitList);
+}
+
+// 鬼神・神威状態の連撃。単独発動なので、スキルの連撃とは重ならず、効果の高いほうが使われる
+const grantUniqueFunnel = (unit, buffName) => {
+    const effectInfo = {
+        "buff_name": buffName,
+        "effect_no": constants.BUFF.FUNNEL,
+        "effect_size": 25,
+        "effect_turn": 1,
+        "effect_count": 3,
+        "effect_type": 8
+    }
+    logicBuff.grantBuff(unit, effectInfo, unit);
 }
 
 // 自動追撃取得
@@ -437,9 +451,13 @@ export const getFunnelList = (unit) => {
         }
         item.useFunnel = true;
     });
+    // 神威状態では消費しない
+    if (unit.isShini) {
+        return resultList;
+    }
     // 使用後にリストから削除
     unit.buffList = unit.buffList.filter(function (item) {
-        return !item.useFunnel || isAloneActivation(item) || (item.activation_place && item.first_only !== 1);
+        return !item.useFunnel || isAloneActivation(item) || (item.activation_place && !item.first_only);
     })
     return resultList;
 }

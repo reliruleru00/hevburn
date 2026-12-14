@@ -29,6 +29,7 @@ const changeLog = [
     { id: 21, date: "2026-12-14", pages: ["damage"], text: "バフの一括設定で、回数のボタンを押しても選択できない不具合を直しました。" },
     { id: 22, date: "2026-12-15", pages: ["damage"], text: "神獣異聞譚・剛武の獅子の攻撃スキルに「裂斬」を追加しました。" },
     { id: 23, date: "2026-12-15", pages: ["damage"], text: "スコアアタックのレベルを選べない不具合を直しました。" },
+    { id: 24, date: "2026-12-15", pages: ["simulator"], text: "神獣異聞譚・剛武の獅子を使えるようにし、神威化に対応しました。" },
 ];
 
 export default changeLog;

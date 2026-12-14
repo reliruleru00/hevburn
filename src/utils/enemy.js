@@ -20,7 +20,7 @@ const restoreMaxDp = (savedMaxDp, masterMaxDp) => {
 
 // 保存済みの自由入力敵をマスタに反映する（初期データを作る前に呼ぶ）
 export function loadSavedFreeEnemies() {
-    for (let i = 0; i < 10; i++) {
+    for (let i = 1; i <= 10; i++) { // 自由入力の敵の番号（enemy_class_no）は 1～10
         const freeEnemy = localStorage.getItem("free_enemy_" + i);
         if (freeEnemy !== null) {
             try {

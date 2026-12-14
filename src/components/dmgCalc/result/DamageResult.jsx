@@ -1,6 +1,6 @@
 import ReactModal from "react-modal";
 import React, { useState } from "react";
-import { generateGradientFromRange } from "utils/display";
+import { generateGradientFromRange, getDamageRateClass } from "utils/display";
 import DisplayValue from "components/dmgCalc/parts/DisplayValue";
 
 const DamageDetail = ({ mode, state, detail, result, dispatch, tactics, burst, closeModal }) => {
@@ -51,7 +51,7 @@ const DamageDetail = ({ mode, state, detail, result, dispatch, tactics, burst, c
                     <DisplayValue className="min_damage" value={result.min.damage.toLocaleString()} />
                 </div>
                 <span className="detail_max_damage">最終破壊率</span>
-                <span className="damage_label">{rateText}</span>
+                <span className={`damage_label ${getDamageRateClass(maxRate, state.maxDamageRate)}`}>{rateText}</span>
             </div>
             <div className="enemy_rest_hp text-center w-[240px] mx-auto">
                 <div className="flex">
@@ -114,7 +114,7 @@ const DamageDetail = ({ mode, state, detail, result, dispatch, tactics, burst, c
                 </div>
                 <div>
                     <div className="magnification">×破壊率</div>
-                    <DisplayValue className="magnification_value" value={detail.damageRate} />
+                    <DisplayValue className={`magnification_value ${getDamageRateClass(state.damageRate, state.maxDamageRate)}`} value={detail.damageRate} />
                 </div>
                 <div>
                     <div className="magnification">×オーバードライブ</div>
@@ -187,7 +187,9 @@ const DamageResult = ({ damageResult, state, dispatch, tactics, burst }) => {
                             </div>
                             <div>
                                 <span className="damage_label">最終破壊率</span>
-                                <span className="damage_label">{`${damageResult.criticalResult.avg.damageRate}%`}</span>
+                                <span className={`damage_label ${getDamageRateClass(damageResult.criticalResult.avg.damageRate, state.maxDamageRate)}`}>
+                                    {`${damageResult.criticalResult.avg.damageRate}%`}
+                                </span>
                                 <input type="button" className="open_detail" defaultValue="詳細" onClick={() => openModal("critical")} />
 
                             </div>
@@ -208,7 +210,9 @@ const DamageResult = ({ damageResult, state, dispatch, tactics, burst }) => {
                             </div>
                             <div>
                                 <span className="damage_label">最終破壊率</span>
-                                <span className="damage_label">{`${damageResult.normalResult.avg.damageRate}%`}</span>
+                                <span className={`damage_label ${getDamageRateClass(damageResult.normalResult.avg.damageRate, state.maxDamageRate)}`}>
+                                    {`${damageResult.normalResult.avg.damageRate}%`}
+                                </span>
                                 <input type="button" className="open_detail" defaultValue="詳細" onClick={() => openModal("normal")} />
                             </div>
                             <div className="text-center mx-auto">

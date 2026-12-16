@@ -1,5 +1,5 @@
 // ローカルの PostgreSQL から src/data のマスタファイルを出力する。
-// （postgres.xlsm / enemy.xlsm / calendar.xlsm の出力マクロと同じ形式）
+// （postgres.xlsm / enemy.xlsm / calendar.xlsm の出力マクロと同じ形式。enemyList は DP・HP を gauges にまとめるため、このスクリプトでだけ出力する）
 //
 //   node scripts/export-data.js                    すべて出力
 //   node scripts/export-data.js skillList enemyList  指定したものだけ出力
@@ -105,7 +105,20 @@ const QUERIES = {
 
     conditionKind: rows(`select conditions, condition_name from condition_kind order by conditions`),
 
-    enemyList: rows(`select * from enemy order by enemy_class, enemy_class_no`),
+    // DP・HP は enemy_gauge から、削る順の配列 gauges（kind 1: DP、2: HP）にして出力する。
+    // enemy の max_dp・max_hp は移行前の値で、出力しない
+    enemyList: rows(`
+        select e.enemy_class, e.enemy_class_no, e.enemy_name, e.enemy_stat
+             , e.e_shield, e.e_shield_element_1, e.e_shield_element_2, e.e_shield_element_3
+             , e.e_shield_element_4, e.e_shield_element_5
+             , (select json_agg(json_build_object('kind', g.gauge_kind, 'value', g.max_value) order by g.gauge_no)
+                  from enemy_gauge g
+                 where g.enemy_class = e.enemy_class and g.enemy_class_no = e.enemy_class_no) as gauges
+             , e.destruction, e.destruction_limit
+             , e.element_1, e.element_2, e.element_3, e.element_4, e.element_5
+             , e.physical_1, e.physical_2, e.physical_3, e.element_0, e.enemy_count, e.sub_no
+          from enemy e
+         order by e.enemy_class, e.enemy_class_no`),
 
     scoreGrade: rows(`select * from grade order by score_attack_no, half, grade_no`),
 
@@ -239,14 +252,42 @@ const constNameMismatch = (constName, table, id, column) => (title) => {
 // targets のどれかを出力するときに実行する
 const CHECKS = [
     {
-        title: "enemy: max_dp が、数字（DP が複数のときはカンマ区切り）になっていない。Excel で 1 つの数値に変わった可能性がある",
+        title: "enemy_gauge: ゲージがない、gauge_no が 1 からの連番でない、最後が HP でない、gauge_kind が 1（DP）・2（HP）でない、"
+            + "max_value が 0 以下、Eシールドの敵に DP がある",
+        targets: ["enemyList"],
+        sql: `
+            select 'enemy_class ' || e.enemy_class || ' enemy_class_no ' || e.enemy_class_no || ': ' || e.enemy_name
+                || ' ゲージ ' || coalesce(string_agg(g.gauge_no || ':' || g.gauge_kind || ':' || g.max_value, ', ' order by g.gauge_no), '(なし)')
+                || case when e.e_shield is null then '' else ' Eシールド ' || e.e_shield end
+              from enemy e
+              left join enemy_gauge g on g.enemy_class = e.enemy_class and g.enemy_class_no = e.enemy_class_no
+             group by e.enemy_class, e.enemy_class_no, e.enemy_name, e.e_shield
+            having count(g.gauge_no) = 0
+                or max(g.gauge_no) <> count(g.gauge_no) or min(g.gauge_no) <> 1
+                or (array_agg(g.gauge_kind order by g.gauge_no desc))[1] <> 2
+                or bool_or(g.gauge_kind not in (1, 2)) or bool_or(g.max_value <= 0)
+                or (e.e_shield is not null and bool_or(g.gauge_kind = 1))
+             order by e.enemy_class, e.enemy_class_no`,
+    },
+    {
+        title: "enemy: Eシールドの敵に減らせる属性（e_shield_element_1〜5 の 1）がない、または Eシールドのない敵に属性がある",
         targets: ["enemyList"],
         sql: `
             select 'enemy_class ' || enemy_class || ' enemy_class_no ' || enemy_class_no || ': ' || enemy_name
-                || ' max_dp ' || coalesce(max_dp, '(空欄)')
+                || ' e_shield ' || coalesce(e_shield::text, '(空欄)')
               from enemy
-             where max_dp is null or max_dp !~ '^[0-9]{1,10}(,[0-9]{1,10})*$'
+             where (e_shield is not null) <> (1 in (coalesce(e_shield_element_1, 0), coalesce(e_shield_element_2, 0),
+                       coalesce(e_shield_element_3, 0), coalesce(e_shield_element_4, 0), coalesce(e_shield_element_5, 0)))
              order by enemy_class, enemy_class_no`,
+    },
+    {
+        title: "enemy_gauge: enemy にない敵のゲージ",
+        targets: ["enemyList"],
+        sql: `
+            select 'enemy_class ' || g.enemy_class || ' enemy_class_no ' || g.enemy_class_no || ' gauge_no ' || g.gauge_no
+              from enemy_gauge g
+             where not exists (select 1 from enemy e where e.enemy_class = g.enemy_class and e.enemy_class_no = g.enemy_class_no)
+             order by g.enemy_class, g.enemy_class_no, g.gauge_no`,
     },
     {
         title: "ability: 同じ ability_id の行で共通の項目が違う",

@@ -116,7 +116,9 @@ const QUERIES = {
              , e.destruction, e.destruction_limit
              , e.element_1, e.element_2, e.element_3, e.element_4, e.element_5
              , e.physical_1, e.physical_2, e.physical_3, e.element_0, e.enemy_count, e.sub_no
+             , e.group_no, g.group_name
           from enemy e
+          left join enemy_group g on g.enemy_class = e.enemy_class and g.group_no = e.group_no
          order by e.enemy_class, e.enemy_class_no`),
 
     scoreGrade: rows(`select * from grade order by score_attack_no, half, grade_no`),
@@ -308,6 +310,32 @@ const CHECKS = [
              where (e_shield is not null) <> (1 in (coalesce(e_shield_element_1, 0), coalesce(e_shield_element_2, 0),
                        coalesce(e_shield_element_3, 0), coalesce(e_shield_element_4, 0), coalesce(e_shield_element_5, 0)))
              order by enemy_class, enemy_class_no`,
+    },
+    {
+        title: "enemy: 区分（group_name）が group_no・enemy_group に変換されていない（node scripts/enemy-group.js を実行する）",
+        targets: ["enemyList"],
+        sql: `
+            select 'enemy_class ' || e.enemy_class || ' enemy_class_no ' || e.enemy_class_no || ': ' || e.enemy_name
+                || ' group_name ' || coalesce(e.group_name, '(空欄)') || ' group_no ' || coalesce(e.group_no::text, '(空欄)')
+              from enemy e
+              left join enemy_group g on g.enemy_class = e.enemy_class and g.group_no = e.group_no
+             where nullif(btrim(e.group_name), '') is distinct from g.group_name
+                or (e.group_no is not null and g.group_no is null)
+            union all
+            select 'enemy_group ' || g.enemy_class || ' ' || g.group_no || ': ' || g.group_name || ' を使う敵がない'
+              from enemy_group g
+             where not exists (select 1 from enemy e where e.enemy_class = g.enemy_class and e.group_no = g.group_no)`,
+    },
+    {
+        title: "enemy: 同じ enemy_class の中に、区分（group_name）のある敵とない敵がある",
+        targets: ["enemyList"],
+        sql: `
+            select 'enemy_class ' || enemy_class || ': 区分なし '
+                || string_agg(enemy_class_no::text, ', ' order by enemy_class_no) filter (where nullif(btrim(group_name), '') is null)
+              from enemy
+             group by enemy_class
+            having count(nullif(btrim(group_name), '')) between 1 and count(*) - 1
+             order by enemy_class`,
     },
     {
         title: "enemy_gauge: enemy にない敵のゲージ",

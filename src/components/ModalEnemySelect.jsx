@@ -18,7 +18,6 @@ export const ENEMY_CLASS_OPTIONS = [
     { value: ENEMY_CLASS.STELLAR_SWEEP_FRONT, label: "恒星掃戦線" },
     { value: ENEMY_CLASS.EVENT_HIDDEN_BOSS, label: "イベント隠しボス" },
     { value: ENEMY_CLASS.TIME_TRAINING, label: "時の修練場/アリーナ" },
-    { value: ENEMY_CLASS.SERAPH_ENCOUNTER, label: "聖環の庭" },
     { value: ENEMY_CLASS.FREE_INPUT, label: "自由入力", freeInput: true },
 ];
 

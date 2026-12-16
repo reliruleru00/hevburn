@@ -449,7 +449,6 @@ export const ENEMY_CLASS = {
     EVENT_HIDDEN_BOSS: 9, // イベント隠しボス
     TIME_TRAINING: 10, // 時の修練場
     CONTROL_BATTLE: 11, // 制圧戦
-    SERAPH_ENCOUNTER: 12, // セラフ遭遇戦
     EVENT_PRISMATIC: 13, // イベントプリズム
     HARD_LAYER_EX: 15, // 異時層EX
     SCORE_ATTACK_EX: 16, // スコアタEX

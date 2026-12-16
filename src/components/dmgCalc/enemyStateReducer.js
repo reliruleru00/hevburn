@@ -2,11 +2,11 @@
 import { getEnemyInfo } from "utils/common";
 import * as common from "utils/common";
 import { loadSavedFreeEnemies } from "utils/enemy";
-import { isDpGauge, getInitialGaugeRate, breakAllDp, setGaugeRateAt } from "components/dmgCalc/logic/gauge";
+import { isDpGauge, getInitialGaugeRate, breakAllDp, setGaugeRateAt, withGauges } from "components/dmgCalc/logic/gauge";
 
 // 敵を設定し、敵に関する状態を初期化する。enemyInfo を省略すると現在の敵のまま初期化する（タクティクス変更時）
 const setEnemy = (state, action) => {
-    const enemy = action.enemyInfo ?? state.enemyInfo;
+    const enemy = withGauges(action.enemyInfo ?? state.enemyInfo);
     const maxDamageRateUp = getMaxDamageRate(state.strongBreak, state.superDown, action.tactics, action.burst);
     return {
         ...state,
@@ -250,8 +250,10 @@ export const getInitialTactics = () => {
 
 // reducer の初期 state を作る（useReducer の第3引数として初回のみ呼ばれる）。
 // タクティクスによる破壊率上限の補正も含めるため、最後に SET_ENEMY と同じ初期化を通す。
-export const createInitialState = ({ enemyInfo, tactics }) =>
-    setEnemy(createBaseState(enemyInfo), { enemyInfo, tactics, burst: true });
+export const createInitialState = ({ enemyInfo, tactics }) => {
+    const enemy = withGauges(enemyInfo);
+    return setEnemy(createBaseState(enemy), { enemyInfo: enemy, tactics, burst: true });
+};
 
 const createBaseState = (initEnemyInfo) => ({
     enemyInfo: initEnemyInfo,

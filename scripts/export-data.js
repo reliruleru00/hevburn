@@ -246,13 +246,25 @@ const constNameMismatch = (constName, table, id, column) => (title) => {
         .map((line) => `${line}（DB: ${names.get(Number(line.match(/\d+/)?.[0])) ?? "なし"}）`);
 };
 
+// スコアアタックの敵の enemy_class
+const ENEMY_CLASS_SCORE_ATTACK = 6;
+
+// src/data/scoreData.js で hp_rate を持つスコアタの番号（score_attack_no）
+function readScoreHpNumbers() {
+    const text = fs.readFileSync(path.join(DATA_DIR, "scoreData.js"), "utf8");
+    return new Set(text.split(/(?="score_attack_no")/)
+        .map((chunk) => chunk.match(/^"score_attack_no":\s*(\d+)[\s\S]*?"hp_rate"/))
+        .filter(Boolean)
+        .map(([, no]) => Number(no)));
+}
+
 // 出力前の整合性チェック。sql は問題のある行だけを文字列で返す
 // （sql の代わりに find で調べることもできる）。
 // targets のどれかを出力するときに実行する
 const CHECKS = [
     {
-        title: "enemy_gauge: ゲージがない、gauge_no が 1 からの連番でない、最後が HP でない、gauge_kind が 1（DP）・2（HP）でない、"
-            + "max_value が 0 以下、Eシールドの敵に DP がある",
+        title: "enemy_gauge: ゲージがない（スコアアタックの敵は除く）、gauge_no が 1 からの連番でない、最後が HP でない、"
+            + "gauge_kind が 1（DP）・2（HP）でない、max_value が 0 以下、Eシールドの敵に DP がある",
         targets: ["enemyList"],
         sql: `
             select 'enemy_class ' || e.enemy_class || ' enemy_class_no ' || e.enemy_class_no || ': ' || e.enemy_name
@@ -261,12 +273,30 @@ const CHECKS = [
               from enemy e
               left join enemy_gauge g on g.enemy_class = e.enemy_class and g.enemy_class_no = e.enemy_class_no
              group by e.enemy_class, e.enemy_class_no, e.enemy_name, e.e_shield
-            having count(g.gauge_no) = 0
+            having (count(g.gauge_no) = 0 and e.enemy_class <> ${ENEMY_CLASS_SCORE_ATTACK})
                 or max(g.gauge_no) <> count(g.gauge_no) or min(g.gauge_no) <> 1
                 or (array_agg(g.gauge_kind order by g.gauge_no desc))[1] <> 2
                 or bool_or(g.gauge_kind not in (1, 2)) or bool_or(g.max_value <= 0)
                 or (e.e_shield is not null and bool_or(g.gauge_kind = 1))
              order by e.enemy_class, e.enemy_class_no`,
+    },
+    {
+        // ゲージのないスコアタの敵は、画面で scoreData の値から DP・HP を作る（logic/gauge.js の withGauges）
+        title: "enemy: ゲージ（enemy_gauge）のないスコアアタックの敵に、src/data/scoreData.js の hp_rate がない",
+        targets: ["enemyList"],
+        find: (title) => {
+            const hpNumbers = readScoreHpNumbers();
+            return execSql(title, `
+                select json_build_array(e.enemy_class_no, e.enemy_name, e.sub_no)
+                  from enemy e
+                 where e.enemy_class = ${ENEMY_CLASS_SCORE_ATTACK}
+                   and not exists (select 1 from enemy_gauge g
+                                    where g.enemy_class = e.enemy_class and g.enemy_class_no = e.enemy_class_no)
+                 order by e.enemy_class_no`)
+                .map((line) => JSON.parse(line))
+                .filter(([, , subNo]) => !hpNumbers.has(Number(subNo)))
+                .map(([no, name, subNo]) => `enemy_class_no ${no}: ${name} sub_no ${subNo ?? "(空欄)"}`);
+        },
     },
     {
         title: "enemy: Eシールドの敵に減らせる属性（e_shield_element_1〜5 の 1）がない、または Eシールドのない敵に属性がある",

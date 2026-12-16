@@ -105,8 +105,7 @@ const QUERIES = {
 
     conditionKind: rows(`select conditions, condition_name from condition_kind order by conditions`),
 
-    // DP・HP は enemy_gauge から、削る順の配列 gauges（kind 1: DP、2: HP）にして出力する。
-    // enemy の max_dp・max_hp は移行前の値で、出力しない
+    // DP・HP は enemy_gauge から、削る順の配列 gauges（kind 1: DP、2: HP）にして出力する
     enemyList: rows(`
         select e.enemy_class, e.enemy_class_no, e.enemy_name, e.enemy_stat
              , e.e_shield, e.e_shield_element_1, e.e_shield_element_2, e.e_shield_element_3

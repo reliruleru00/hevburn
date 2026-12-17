@@ -7,6 +7,7 @@ export const ENEMY_CLASS_OPTIONS = [
     { value: ENEMY_CLASS.HARD_LAYER, label: "異時層" },
     { value: ENEMY_CLASS.HARD_LAYER_EX, label: "異時層EX" },
     { value: ENEMY_CLASS.ORB_BOSS, label: "オーブボス" },
+    { value: ENEMY_CLASS.EVENT, label: "イベント" },
     { value: ENEMY_CLASS.CLOCK_TOWER_NORMAL, label: "時計塔(N)" },
     { value: ENEMY_CLASS.CLOCK_TOWER_HARD, label: "時計塔(H)" },
     { value: ENEMY_CLASS.JEWEL_LABYRINTH, label: "宝珠の迷宮" },
@@ -14,15 +15,13 @@ export const ENEMY_CLASS_OPTIONS = [
     { value: ENEMY_CLASS.SCORE_ATTACK, label: "スコアアタック" },
     { value: ENEMY_CLASS.SCORE_ATTACK_EX, label: "スコアタEX" },
     { value: ENEMY_CLASS.PRISMATIC_BATTLE, label: "プリズムバトル" },
-    { value: ENEMY_CLASS.EVENT_PRISMATIC, label: "イベントプリズム" },
     { value: ENEMY_CLASS.STELLAR_SWEEP_FRONT, label: "恒星掃戦線" },
-    { value: ENEMY_CLASS.EVENT_HIDDEN_BOSS, label: "イベント隠しボス" },
     { value: ENEMY_CLASS.TIME_TRAINING, label: "時の修練場/アリーナ" },
     { value: ENEMY_CLASS.FREE_INPUT, label: "自由入力", freeInput: true },
 ];
 
 // 新しいものを先に出すコンテンツ
-const REVERSE_CLASS = [ENEMY_CLASS.SCORE_ATTACK, ENEMY_CLASS.SCORE_ATTACK_EX, ENEMY_CLASS.EVENT_PRISMATIC];
+const REVERSE_CLASS = [ENEMY_CLASS.SCORE_ATTACK, ENEMY_CLASS.SCORE_ATTACK_EX, ENEMY_CLASS.EVENT];
 
 // コンテンツの敵（表示順）
 export const getClassEnemies = (enemyClass) => {
@@ -46,7 +45,7 @@ export const getEnemyLabel = (enemy) => {
 export const getClassLabel = (enemyClass) =>
     ENEMY_CLASS_OPTIONS.find((option) => option.value === Number(enemyClass))?.label ?? "";
 
-// 2 段目の区分（group_no）。敵の表示順で、最初に出てきた順に並べる
+// 2 段目の区分（group_no）。新しいものを先に出すコンテンツでも、区分は番号順に並べる
 const getGroups = (enemies) => {
     const groups = [];
     enemies.forEach((enemy) => {
@@ -54,7 +53,7 @@ const getGroups = (enemies) => {
             groups.push({ no: enemy.group_no, name: enemy.group_name });
         }
     });
-    return groups;
+    return groups.sort((a, b) => a.no - b.no);
 };
 
 const ModalEnemySelect = ({ enemyClass, enemySelect, isFreeInput, onSelect, closeModal }) => {

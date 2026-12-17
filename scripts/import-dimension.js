@@ -6,7 +6,8 @@
 //   node scripts/import-dimension.js --offline  通信せず、保存済みの latest.json で取り込む
 //
 // ボスは 1 体（enemy_class 8 のうち、名前がボスの名前か「ボスの名前(」で始まる行のいちばん小さい番号）にまとめ、
-// 難易度は enemy_level に入れる（通常の C〜X と、EX1〜EX_MAX）。ほかの同じボスの行は消す。
+// 難易度は enemy_level に、難易度ごとの DP・HP は enemy_level_gauge に入れる（通常の C〜X と、EX1〜EX_MAX）。
+// ほかの同じボスの行は消す。
 // enemy の行（防御値、DP・HP、耐性、破壊係数）は、初期値の難易度（DEFAULT_LEVEL）の値にする。
 // 元データにない EX の値は、サイト（hbr.quest/dimensionbattle）と同じく、前後の 2 つの難易度から直線で計算する。
 //
@@ -117,11 +118,16 @@ ${gauges.map(([kind, value], i) => `    (${ENEMY_CLASS}, (select no from target)
 create temp table removed as select enemy_class_no from enemy
  where enemy_class = ${ENEMY_CLASS} and enemy_class_no <> (select no from target) and (enemy_name = ${name} or enemy_name like ${like});
 delete from enemy_gauge where enemy_class = ${ENEMY_CLASS} and enemy_class_no in (select enemy_class_no from removed);
+delete from enemy_level_gauge where enemy_class = ${ENEMY_CLASS} and enemy_class_no in (select enemy_class_no from removed);
 delete from enemy_level where enemy_class = ${ENEMY_CLASS} and enemy_class_no in (select enemy_class_no from removed);
 delete from enemy where enemy_class = ${ENEMY_CLASS} and enemy_class_no in (select enemy_class_no from removed);
+delete from enemy_level_gauge where enemy_class = ${ENEMY_CLASS} and enemy_class_no = (select no from target);
 delete from enemy_level where enemy_class = ${ENEMY_CLASS} and enemy_class_no = (select no from target);
-insert into enemy_level (enemy_class, enemy_class_no, level_no, level_name, enemy_stat, max_dp, max_hp, is_default) values
-${levels.map((level) => `    (${ENEMY_CLASS}, (select no from target), ${level.no}, ${sqlText(level.name)}, ${level.stat}, ${level.dp > 0 ? level.dp : "null"}, ${level.hp}, ${level.isDefault ? 1 : "null"})`).join(",\n")};
+insert into enemy_level (enemy_class, enemy_class_no, level_no, level_name, enemy_stat, is_default, is_ex) values
+${levels.map((level) => `    (${ENEMY_CLASS}, (select no from target), ${level.no}, ${sqlText(level.name)}, ${level.stat}, ${level.isDefault ? 1 : "null"}, ${level.name.startsWith("EX") ? 1 : "null"})`).join(",\n")};
+insert into enemy_level_gauge (enemy_class, enemy_class_no, level_no, gauge_no, gauge_kind, max_value) values
+${levels.flatMap((level) => [...(level.dp > 0 ? [[1, level.dp]] : []), [2, level.hp]]
+        .map(([kind, value], i) => `    (${ENEMY_CLASS}, (select no from target), ${level.no}, ${i + 1}, ${kind}, ${value})`)).join(",\n")};
 select 'enemy_class ${ENEMY_CLASS} enemy_class_no ' || (select no from target) || ': ${boss.name.replace(/'/g, "''")}（消した行: '
     || coalesce((select string_agg(enemy_class_no::text, ', ' order by enemy_class_no) from removed), 'なし') || '）';
 commit;

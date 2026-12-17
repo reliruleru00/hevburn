@@ -1,7 +1,7 @@
 // ダメージ計算機の敵まわりの状態（reducer）と、その初期値
 import { getEnemyInfo } from "utils/common";
 import * as common from "utils/common";
-import { loadSavedFreeEnemies } from "utils/enemy";
+import { loadSavedFreeEnemies, convertOldScoreAttackEx } from "utils/enemy";
 import { isDpGauge, getInitialGaugeRate, breakAllDp, setGaugeRateAt, withGauges, getDefaultLevelNo } from "components/dmgCalc/logic/gauge";
 import enemyList from "data/enemyList";
 
@@ -158,28 +158,29 @@ export const reducer = (state, action) => {
                 enemyInfo: action.enemyInfo
             };
 
-        case "SET_SCORE_LV":
+        // 難易度の変更。防御値、DP・HP、破壊係数、破壊率上限を、その難易度の値にする（action.enemyInfo は
+        // utils/enemy.js の applyEnemyLevel で作ったもの）。ゲージの並びは難易度で変わらないので、残りの % はそのまま。
+        // 破壊率上限が変わったときは、敵を選んだときと同じく破壊率を上限にする
+        case "SET_ENEMY_LEVEL": {
+            const enemy = action.enemyInfo;
+            const limitChanged = Number(enemy.destruction_limit) !== Number(state.enemyInfo.destruction_limit);
+            const maxDamageRate = Number(enemy.destruction_limit) + Number(state.correction.destruction_limit || 0);
             return {
                 ...state,
                 enemyInfo: {
                     ...state.enemyInfo,
-                    enemy_stat: action.status,
-                    gauges: action.gauges,
-                },
-                score: { ...state.score, lv: action.lv }
-            };
-
-        // 難易度の変更。防御値と DP・HP を、その難易度の値にする
-        case "SET_ENEMY_LEVEL":
-            return {
-                ...state,
-                enemyInfo: {
-                    ...state.enemyInfo,
-                    enemy_stat: action.level.enemy_stat,
-                    gauges: action.gauges,
+                    enemy_stat: enemy.enemy_stat,
+                    gauges: enemy.gauges,
+                    destruction: enemy.destruction,
+                    destruction_limit: enemy.destruction_limit,
                 },
                 enemyLevel: action.level.no,
+                ...(limitChanged ? {
+                    maxDamageRate,
+                    damageRate: maxDamageRate + getMaxDamageRate(state.strongBreak, state.superDown, action.tactics, action.burst),
+                } : {}),
             };
+        }
 
         case "SET_SCORE_TURN":
             return { ...state, score: { ...state.score, turnCount: action.turn } };
@@ -238,6 +239,14 @@ export const getInitialEnemyData = () => {
     let enemyClass = Number(localStorage.getItem("enemy_class")) || 1;
     let enemySelect = Number(localStorage.getItem("enemy_select")) || 1;
 
+    // 旧スコアタEX の敵は、同じ回のスコアアタックにする
+    const converted = convertOldScoreAttackEx(enemyClass, enemySelect);
+    if (converted) {
+        ({ enemyClass, enemySelect } = converted);
+        localStorage.setItem("enemy_class", String(enemyClass));
+        localStorage.setItem("enemy_select", String(enemySelect));
+    }
+
     let info = getEnemyInfo(enemyClass, enemySelect);
 
     // マスタにない敵（まとめた敵など）は、同じコンテンツの最初の敵にする
@@ -288,7 +297,6 @@ const createBaseState = (initEnemyInfo) => ({
     strongBreak: false,
     superDown: false,
     score: {
-        lv: 40,
         turnCount: 1,
         totalGradeRate: 0,
         half: 1,

@@ -118,7 +118,15 @@ const QUERIES = {
              , e.physical_1, e.physical_2, e.physical_3, e.element_0, e.enemy_count, e.sub_no
              , e.group_no, g.group_name
              , (select json_agg(json_strip_nulls(json_build_object('no', l.level_no, 'name', l.level_name
-                       , 'enemy_stat', l.enemy_stat, 'dp', l.max_dp, 'hp', l.max_hp, 'default', l.is_default = 1))
+                       , 'enemy_stat', l.enemy_stat
+                       , 'gauges', (select json_agg(json_build_object('kind', lg.gauge_kind, 'value', lg.max_value) order by lg.gauge_no)
+                                      from enemy_level_gauge lg
+                                     where lg.enemy_class = l.enemy_class and lg.enemy_class_no = l.enemy_class_no
+                                       and lg.level_no = l.level_no)
+                       , 'destruction', l.destruction, 'destruction_limit', l.destruction_limit
+                       , 'level_bonus', l.level_bonus, 'damage_limit', l.damage_limit, 'damage_rate', l.damage_rate
+                       , 'no_break_bonus', l.no_break_bonus
+                       , 'default', case when l.is_default = 1 then true end, 'ex', case when l.is_ex = 1 then true end))
                        order by l.level_no)
                   from enemy_level l
                  where l.enemy_class = e.enemy_class and l.enemy_class_no = e.enemy_class_no) as levels
@@ -256,21 +264,12 @@ const constNameMismatch = (constName, table, id, column) => (title) => {
 // スコアアタックの敵の enemy_class
 const ENEMY_CLASS_SCORE_ATTACK = 6;
 
-// src/data/scoreData.js で hp_rate を持つスコアタの番号（score_attack_no）
-function readScoreHpNumbers() {
-    const text = fs.readFileSync(path.join(DATA_DIR, "scoreData.js"), "utf8");
-    return new Set(text.split(/(?="score_attack_no")/)
-        .map((chunk) => chunk.match(/^"score_attack_no":\s*(\d+)[\s\S]*?"hp_rate"/))
-        .filter(Boolean)
-        .map(([, no]) => Number(no)));
-}
-
 // 出力前の整合性チェック。sql は問題のある行だけを文字列で返す
 // （sql の代わりに find で調べることもできる）。
 // targets のどれかを出力するときに実行する
 const CHECKS = [
     {
-        title: "enemy_gauge: ゲージがない（スコアアタックの敵は除く）、gauge_no が 1 からの連番でない、最後が HP でない、"
+        title: "enemy_gauge: ゲージがない、gauge_no が 1 からの連番でない、最後が HP でない、"
             + "gauge_kind が 1（DP）・2（HP）でない、max_value が 0 以下、Eシールドの敵に DP がある",
         targets: ["enemyList"],
         sql: `
@@ -280,30 +279,12 @@ const CHECKS = [
               from enemy e
               left join enemy_gauge g on g.enemy_class = e.enemy_class and g.enemy_class_no = e.enemy_class_no
              group by e.enemy_class, e.enemy_class_no, e.enemy_name, e.e_shield
-            having (count(g.gauge_no) = 0 and e.enemy_class <> ${ENEMY_CLASS_SCORE_ATTACK})
+            having count(g.gauge_no) = 0
                 or max(g.gauge_no) <> count(g.gauge_no) or min(g.gauge_no) <> 1
                 or (array_agg(g.gauge_kind order by g.gauge_no desc))[1] <> 2
                 or bool_or(g.gauge_kind not in (1, 2)) or bool_or(g.max_value <= 0)
                 or (e.e_shield is not null and bool_or(g.gauge_kind = 1))
              order by e.enemy_class, e.enemy_class_no`,
-    },
-    {
-        // ゲージのないスコアタの敵は、画面で scoreData の値から DP・HP を作る（logic/gauge.js の withGauges）
-        title: "enemy: ゲージ（enemy_gauge）のないスコアアタックの敵に、src/data/scoreData.js の hp_rate がない",
-        targets: ["enemyList"],
-        find: (title) => {
-            const hpNumbers = readScoreHpNumbers();
-            return execSql(title, `
-                select json_build_array(e.enemy_class_no, e.enemy_name, e.sub_no)
-                  from enemy e
-                 where e.enemy_class = ${ENEMY_CLASS_SCORE_ATTACK}
-                   and not exists (select 1 from enemy_gauge g
-                                    where g.enemy_class = e.enemy_class and g.enemy_class_no = e.enemy_class_no)
-                 order by e.enemy_class_no`)
-                .map((line) => JSON.parse(line))
-                .filter(([, , subNo]) => !hpNumbers.has(Number(subNo)))
-                .map(([no, name, subNo]) => `enemy_class_no ${no}: ${name} sub_no ${subNo ?? "(空欄)"}`);
-        },
     },
     {
         title: "enemy: Eシールドの敵に減らせる属性（e_shield_element_1〜5 の 1）がない、または Eシールドのない敵に属性がある",
@@ -344,25 +325,76 @@ const CHECKS = [
     },
     {
         title: "enemy_level: enemy にない敵、level_no が 1 からの連番でない、初期値（is_default = 1）が 1 つでない、"
-            + "初期値の防御値・DP・HP が enemy・enemy_gauge と違う",
+            + "初期値の防御値・破壊係数・破壊率上限が enemy と違う、is_default・is_ex が 1・空欄でない",
         targets: ["enemyList"],
         sql: `
             select 'enemy_class ' || l.enemy_class || ' enemy_class_no ' || l.enemy_class_no || ': ' || coalesce(e.enemy_name, '(enemy にない)')
                 || ' 難易度 ' || count(*) || ' 件、初期値 ' || count(*) filter (where l.is_default = 1) || ' 件'
               from enemy_level l
               left join enemy e on e.enemy_class = l.enemy_class and e.enemy_class_no = l.enemy_class_no
-             group by l.enemy_class, l.enemy_class_no, e.enemy_name, e.enemy_stat
+             group by l.enemy_class, l.enemy_class_no, e.enemy_name, e.enemy_stat, e.destruction, e.destruction_limit
             having e.enemy_name is null
                 or min(l.level_no) <> 1 or max(l.level_no) <> count(*)
                 or count(*) filter (where l.is_default = 1) <> 1
                 or bool_or(l.is_default is not null and l.is_default <> 1)
+                or bool_or(l.is_ex is not null and l.is_ex <> 1)
                 or bool_or(l.is_default = 1 and (l.enemy_stat <> e.enemy_stat
-                    or l.max_hp is distinct from (select max(g.max_value) filter (where g.gauge_kind = 2 and g.gauge_no = (
-                           select max(g2.gauge_no) from enemy_gauge g2 where g2.enemy_class = l.enemy_class and g2.enemy_class_no = l.enemy_class_no))
-                         from enemy_gauge g where g.enemy_class = l.enemy_class and g.enemy_class_no = l.enemy_class_no)
-                    or l.max_dp is distinct from (select max(g.max_value) filter (where g.gauge_kind = 1)
-                         from enemy_gauge g where g.enemy_class = l.enemy_class and g.enemy_class_no = l.enemy_class_no)))
+                    or coalesce(l.destruction, e.destruction) <> e.destruction
+                    or coalesce(l.destruction_limit, e.destruction_limit) <> e.destruction_limit))
              order by l.enemy_class, l.enemy_class_no`,
+    },
+    {
+        // 画面は難易度を変えてもゲージの数を変えない（state.gaugeRate の並びがそのまま）ので、種類の並びをそろえる
+        title: "enemy_level_gauge: enemy_level にない難易度、ゲージのない難易度、gauge_no が 1 からの連番でない、"
+            + "ゲージの種類の並びが enemy_gauge と違う、max_value が 0 以下、初期値の難易度の値が enemy_gauge と違う",
+        targets: ["enemyList"],
+        sql: `
+            with lg as (
+                select l.enemy_class, l.enemy_class_no, l.level_no, l.level_name, l.is_default
+                     , string_agg(g.gauge_kind::text, ',' order by g.gauge_no) as kinds
+                     , string_agg(g.max_value::text, ',' order by g.gauge_no) as gauge_values
+                     , count(g.gauge_no) as n, min(g.gauge_no) as min_no, max(g.gauge_no) as max_no
+                     , coalesce(bool_or(g.max_value <= 0), false) as bad_value
+                  from enemy_level l
+                  left join enemy_level_gauge g
+                    on g.enemy_class = l.enemy_class and g.enemy_class_no = l.enemy_class_no and g.level_no = l.level_no
+                 group by l.enemy_class, l.enemy_class_no, l.level_no, l.level_name, l.is_default
+            ), eg as (
+                select enemy_class, enemy_class_no
+                     , string_agg(gauge_kind::text, ',' order by gauge_no) as kinds
+                     , string_agg(max_value::text, ',' order by gauge_no) as gauge_values
+                  from enemy_gauge group by enemy_class, enemy_class_no
+            )
+            select 'enemy_class ' || lg.enemy_class || ' enemy_class_no ' || lg.enemy_class_no || ' 難易度 ' || lg.level_name
+                || ' ゲージ ' || coalesce(lg.kinds, '(なし)') || ' / ' || coalesce(lg.gauge_values, '') || '（enemy_gauge: '
+                || coalesce(eg.kinds, '(なし)') || ' / ' || coalesce(eg.gauge_values, '') || '）'
+              from lg
+              left join eg on eg.enemy_class = lg.enemy_class and eg.enemy_class_no = lg.enemy_class_no
+             where lg.n = 0 or lg.min_no <> 1 or lg.max_no <> lg.n or lg.bad_value
+                or lg.kinds is distinct from eg.kinds
+                or (lg.is_default = 1 and lg.gauge_values is distinct from eg.gauge_values)
+            union all
+            select 'enemy_level_gauge ' || g.enemy_class || ' ' || g.enemy_class_no || ' level_no ' || g.level_no || ': enemy_level にない'
+              from enemy_level_gauge g
+             where not exists (select 1 from enemy_level l where l.enemy_class = g.enemy_class
+                                  and l.enemy_class_no = g.enemy_class_no and l.level_no = g.level_no)`,
+    },
+    {
+        // 予測スコアの値は、スコアアタックの敵の難易度にだけ、すべて入れる
+        title: "enemy_level: スコアアタックの敵の難易度に予測スコアの値（level_bonus・damage_limit・damage_rate）がない、"
+            + "スコアアタックの敵に難易度がない、ほかのコンテンツの難易度に予測スコアの値がある",
+        targets: ["enemyList"],
+        sql: `
+            select 'enemy_class ' || l.enemy_class || ' enemy_class_no ' || l.enemy_class_no || ' 難易度 ' || l.level_name
+              from enemy_level l
+             where (l.enemy_class = ${ENEMY_CLASS_SCORE_ATTACK})
+                   <> (l.level_bonus is not null and l.damage_limit is not null and l.damage_rate is not null)
+                or (l.enemy_class <> ${ENEMY_CLASS_SCORE_ATTACK} and l.no_break_bonus is not null)
+            union all
+            select 'enemy_class ' || e.enemy_class || ' enemy_class_no ' || e.enemy_class_no || ': ' || e.enemy_name || ' に難易度がない'
+              from enemy e
+             where e.enemy_class = ${ENEMY_CLASS_SCORE_ATTACK}
+               and not exists (select 1 from enemy_level l where l.enemy_class = e.enemy_class and l.enemy_class_no = e.enemy_class_no)`,
     },
     {
         title: "enemy_gauge: enemy にない敵のゲージ",

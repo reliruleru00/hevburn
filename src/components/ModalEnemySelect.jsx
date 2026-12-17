@@ -13,7 +13,6 @@ export const ENEMY_CLASS_OPTIONS = [
     { value: ENEMY_CLASS.JEWEL_LABYRINTH, label: "宝珠の迷宮" },
     { value: ENEMY_CLASS.VISIONARY_SPIRAL, label: "夢幻の螺旋" },
     { value: ENEMY_CLASS.SCORE_ATTACK, label: "スコアアタック" },
-    { value: ENEMY_CLASS.SCORE_ATTACK_EX, label: "スコアタEX" },
     { value: ENEMY_CLASS.PRISMATIC_BATTLE, label: "プリズムバトル" },
     { value: ENEMY_CLASS.STELLAR_SWEEP_FRONT, label: "恒星掃戦線" },
     { value: ENEMY_CLASS.TIME_TRAINING, label: "時の修練場/アリーナ" },
@@ -21,7 +20,7 @@ export const ENEMY_CLASS_OPTIONS = [
 ];
 
 // 新しいものを先に出すコンテンツ
-const REVERSE_CLASS = [ENEMY_CLASS.SCORE_ATTACK, ENEMY_CLASS.SCORE_ATTACK_EX, ENEMY_CLASS.EVENT];
+const REVERSE_CLASS = [ENEMY_CLASS.SCORE_ATTACK, ENEMY_CLASS.EVENT];
 
 // コンテンツの敵（表示順）
 export const getClassEnemies = (enemyClass) => {

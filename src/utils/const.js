@@ -449,7 +449,6 @@ export const ENEMY_CLASS = {
     TIME_TRAINING: 10, // 時の修練場
     EVENT: 13, // イベント
     HARD_LAYER_EX: 15, // 異時層EX
-    SCORE_ATTACK_EX: 16, // スコアタEX
     VISIONARY_SPIRAL: 17, // 夢幻の螺旋
     FREE_INPUT: 99, // 自由入力
 }

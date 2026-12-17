@@ -25,8 +25,7 @@ const ContentsArea = ({ argument, attackInfo, enemyClass, enemySelect, setEnemyC
             break;
 
         case ENEMY_CLASS.SCORE_ATTACK:
-        case ENEMY_CLASS.SCORE_ATTACK_EX:
-            contentComponent = <ScoreSetting argument={argument} state={state} dispatch={dispatch} enemyClass={enemyClass} />;
+            contentComponent = <ScoreSetting argument={argument} state={state} dispatch={dispatch} />;
             break;
 
         case ENEMY_CLASS.HARD_LAYER_EX:
@@ -47,7 +46,9 @@ const ContentsArea = ({ argument, attackInfo, enemyClass, enemySelect, setEnemyC
                 <label className="area_title">コンテンツ情報</label>
                 <EnemySelect enemyClass={enemyClass} enemySelect={enemySelect} handleChange={handleChange} isFreeInput={true}
                     currentEnemyInfo={state.enemyInfo} />
-                {state.enemyInfo.levels?.length > 0 && <LevelSetting state={state} dispatch={dispatch} />}
+                {/* スコアアタックは ScoreSetting の中（週のタブの横）に出す */}
+                {state.enemyInfo.levels?.length > 0 && enemyClass !== ENEMY_CLASS.SCORE_ATTACK &&
+                    <LevelSetting state={state} dispatch={dispatch} tactics={tactics} burst={burst} />}
                 {contentComponent}
                 {/* <BikePartsComponent enemyInfo={enemyInfo} /> */}
                 {/* <SeraphCardList enemyInfo={enemyInfo} /> */}

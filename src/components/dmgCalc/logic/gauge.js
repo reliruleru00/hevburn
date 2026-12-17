@@ -1,43 +1,16 @@
 // 敵のゲージ（DP・HP）。
 // enemyInfo.gauges は削る順（index 0 が最初に削るゲージ）の { kind, value }、
 // state.gaugeRate は同じ並びで、各ゲージの残り（%）
-import { GAUGE_KIND, SKILL_ID, ABILITY_ID, ENEMY_CLASS } from "utils/const";
-import { getScoreAttack } from "data/scoreData";
+import { GAUGE_KIND, SKILL_ID, ABILITY_ID } from "utils/const";
 
 export const isDpGauge = (gauge) => gauge.kind === GAUGE_KIND.DP;
 
-// 敵のゲージ。enemy_gauge にゲージのないスコアアタックの敵は、scoreData の Lv40 の値から作る
-// （dp_rate があれば DP → HP、なければ HP だけ）。HP や DP が複数ある敵は enemy_gauge に入れる
-export const getEnemyGauges = (enemyInfo) => {
-    if (enemyInfo.gauges) return enemyInfo.gauges;
-    const scoreAttack = enemyInfo.enemy_class === ENEMY_CLASS.SCORE_ATTACK ? getScoreAttack(Number(enemyInfo.sub_no)) : undefined;
-    if (!scoreAttack?.hp_rate) return [];
-    return [
-        ...(scoreAttack.dp_rate ? [{ kind: GAUGE_KIND.DP, value: scoreAttack.dp_rate[40] }] : []),
-        { kind: GAUGE_KIND.HP, value: scoreAttack.hp_rate[40] },
-    ];
-};
-
-// 難易度（enemyInfo.levels の 1 件。enemy_level）のゲージ。マスタのゲージの並びに、難易度の DP・HP を当てはめる。
-// 同じ種類のゲージが複数ある敵は、初期値の難易度に対する比率で増減させる
-export const getLevelGauges = (master, level) => {
-    const gauges = getEnemyGauges(master);
-    const base = master.levels.find((l) => l.default) ?? level;
-    return gauges.map((gauge) => {
-        const key = isDpGauge(gauge) ? "dp" : "hp";
-        if (level[key] == null) return gauge;
-        const sameKind = gauges.filter((g) => g.kind === gauge.kind).length;
-        return { ...gauge, value: sameKind === 1 ? level[key] : Math.floor(gauge.value * level[key] / base[key]) };
-    });
-};
-
-// 敵を選んだときの難易度の番号（難易度のない敵は null）
+// 敵を選んだときの難易度の番号（難易度のない敵は null）。難易度の値は utils/enemy.js の applyEnemyLevel で当てはめる
 export const getDefaultLevelNo = (enemyInfo) =>
     enemyInfo.levels?.find((level) => level.default)?.no ?? enemyInfo.levels?.[0]?.no ?? null;
 
-// gauges を持つ敵情報（マスタの行は書き換えず、ゲージがなければコピーに付ける）
-export const withGauges = (enemyInfo) =>
-    (enemyInfo.gauges ? enemyInfo : { ...enemyInfo, gauges: getEnemyGauges(enemyInfo) });
+// gauges を持つ敵情報（マスタの行は書き換えず、ゲージがなければ空のゲージをコピーに付ける）
+export const withGauges = (enemyInfo) => (enemyInfo.gauges ? enemyInfo : { ...enemyInfo, gauges: [] });
 
 // 敵を選んだときの値: DP は 0%（破壊済み）、HP は 100%
 export const getInitialGaugeRate = (gauges) => gauges.map((gauge) => (isDpGauge(gauge) ? 0 : 100));

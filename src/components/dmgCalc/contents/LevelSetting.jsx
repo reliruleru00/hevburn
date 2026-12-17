@@ -1,13 +1,15 @@
 import React, { useState } from "react";
 import { getEnemyInfo } from "utils/common";
-import { getLevelGauges } from "components/dmgCalc/logic/gauge";
+import { applyEnemyLevel } from "utils/enemy";
 
 // EX モードの難易度（EX1、EX2 …）。選択欄では「EX」の 1 つにまとめ、数字はスライダーで選ぶ
+// （スコアアタックの EX は数字がないので、ほかの難易度と同じく 1 つの選択肢）
 const EX_NAME = /^EX(\d+)$/;
 const EX_OPTION = "ex";
 
-// 難易度を切り替えられる敵（enemyInfo.levels。恒星掃戦線の終焉を告げる邂逅など）の難易度の選択
-const LevelSetting = ({ state, dispatch }) => {
+// 難易度を切り替えられる敵（enemyInfo.levels。恒星掃戦線の終焉を告げる邂逅、スコアアタックの Lv・EX）の難易度の選択。
+// inline はスコアアタックの週のタブの横に置くとき（#half_tab の直下の div には枠が付くので span にする）
+const LevelSetting = ({ state, dispatch, tactics, burst, inline = false }) => {
     const enemyInfo = state.enemyInfo;
     const levels = enemyInfo.levels;
     const baseLevels = levels.filter((level) => !EX_NAME.test(level.name));
@@ -24,7 +26,7 @@ const LevelSetting = ({ state, dispatch }) => {
     const changeLevel = (level) => {
         if (!level) return;
         const master = getEnemyInfo(enemyInfo.enemy_class, enemyInfo.enemy_class_no);
-        dispatch({ type: "SET_ENEMY_LEVEL", level, gauges: getLevelGauges(master, level) });
+        dispatch({ type: "SET_ENEMY_LEVEL", level, enemyInfo: applyEnemyLevel(master, level), tactics, burst });
     };
 
     const changeEx = (number) => {
@@ -40,8 +42,9 @@ const LevelSetting = ({ state, dispatch }) => {
         }
     };
 
+    const Root = inline ? "span" : "div";
     return (
-        <div className="mt-1 flex items-center">
+        <Root className={inline ? "ml-2 inline-flex items-center" : "mt-1 flex items-center"}>
             <label htmlFor="enemy_level" className="mr-2">難易度</label>
             <select id="enemy_level" className="text-center w-16" style={{ textAlignLast: "center" }} value={isEx ? EX_OPTION : state.enemyLevel ?? ""}
                 onChange={(e) => handleSelectChange(e.target.value)}>
@@ -57,7 +60,7 @@ const LevelSetting = ({ state, dispatch }) => {
                     <output htmlFor="enemy_level_ex" className="ml-2 w-12">{current.name}</output>
                 </>
             }
-        </div>
+        </Root>
     );
 };
 

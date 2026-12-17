@@ -2,10 +2,17 @@ import React, { useState } from 'react';
 import SettingArea from './SettingArea';
 import { getEnemyInfo } from "utils/common";
 import enemyList from "data/enemyList";
+import { convertOldScoreAttackEx } from "utils/enemy";
 
 // 前に選んだ敵。マスタにない敵は、ダメージ計算機と同じく、同じコンテンツの最初の敵にする
-// （まとめた敵など）。コンテンツもなければ（廃止したコンテンツなど）異時層の 1 体目にする
+// （まとめた敵など）。コンテンツもなければ（廃止したコンテンツなど）異時層の 1 体目にする。
+// 旧スコアタEX の敵は、同じ回のスコアアタックにする
 const getInitialEnemy = () => {
+    const converted = convertOldScoreAttackEx(localStorage.getItem("enemy_class"), localStorage.getItem("enemy_select"));
+    if (converted) {
+        localStorage.setItem("enemy_class", String(converted.enemyClass));
+        localStorage.setItem("enemy_select", String(converted.enemySelect));
+    }
     const enemyClass = Number(localStorage.getItem("enemy_class")) || 1;
     const enemySelect = Number(localStorage.getItem("enemy_select")) || 1;
     if (getEnemyInfo(enemyClass, enemySelect)) {

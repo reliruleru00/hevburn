@@ -18,6 +18,23 @@ export const getEnemyGauges = (enemyInfo) => {
     ];
 };
 
+// 難易度（enemyInfo.levels の 1 件。enemy_level）のゲージ。マスタのゲージの並びに、難易度の DP・HP を当てはめる。
+// 同じ種類のゲージが複数ある敵は、初期値の難易度に対する比率で増減させる
+export const getLevelGauges = (master, level) => {
+    const gauges = getEnemyGauges(master);
+    const base = master.levels.find((l) => l.default) ?? level;
+    return gauges.map((gauge) => {
+        const key = isDpGauge(gauge) ? "dp" : "hp";
+        if (level[key] == null) return gauge;
+        const sameKind = gauges.filter((g) => g.kind === gauge.kind).length;
+        return { ...gauge, value: sameKind === 1 ? level[key] : Math.floor(gauge.value * level[key] / base[key]) };
+    });
+};
+
+// 敵を選んだときの難易度の番号（難易度のない敵は null）
+export const getDefaultLevelNo = (enemyInfo) =>
+    enemyInfo.levels?.find((level) => level.default)?.no ?? enemyInfo.levels?.[0]?.no ?? null;
+
 // gauges を持つ敵情報（マスタの行は書き換えず、ゲージがなければコピーに付ける）
 export const withGauges = (enemyInfo) =>
     (enemyInfo.gauges ? enemyInfo : { ...enemyInfo, gauges: getEnemyGauges(enemyInfo) });

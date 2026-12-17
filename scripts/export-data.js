@@ -117,6 +117,11 @@ const QUERIES = {
              , e.element_1, e.element_2, e.element_3, e.element_4, e.element_5
              , e.physical_1, e.physical_2, e.physical_3, e.element_0, e.enemy_count, e.sub_no
              , e.group_no, g.group_name
+             , (select json_agg(json_strip_nulls(json_build_object('no', l.level_no, 'name', l.level_name
+                       , 'enemy_stat', l.enemy_stat, 'dp', l.max_dp, 'hp', l.max_hp, 'default', l.is_default = 1))
+                       order by l.level_no)
+                  from enemy_level l
+                 where l.enemy_class = e.enemy_class and l.enemy_class_no = e.enemy_class_no) as levels
           from enemy e
           left join enemy_group g on g.enemy_class = e.enemy_class and g.group_no = e.group_no
          order by e.enemy_class, e.enemy_class_no`),
@@ -336,6 +341,28 @@ const CHECKS = [
              group by enemy_class
             having count(nullif(btrim(group_name), '')) between 1 and count(*) - 1
              order by enemy_class`,
+    },
+    {
+        title: "enemy_level: enemy にない敵、level_no が 1 からの連番でない、初期値（is_default = 1）が 1 つでない、"
+            + "初期値の防御値・DP・HP が enemy・enemy_gauge と違う",
+        targets: ["enemyList"],
+        sql: `
+            select 'enemy_class ' || l.enemy_class || ' enemy_class_no ' || l.enemy_class_no || ': ' || coalesce(e.enemy_name, '(enemy にない)')
+                || ' 難易度 ' || count(*) || ' 件、初期値 ' || count(*) filter (where l.is_default = 1) || ' 件'
+              from enemy_level l
+              left join enemy e on e.enemy_class = l.enemy_class and e.enemy_class_no = l.enemy_class_no
+             group by l.enemy_class, l.enemy_class_no, e.enemy_name, e.enemy_stat
+            having e.enemy_name is null
+                or min(l.level_no) <> 1 or max(l.level_no) <> count(*)
+                or count(*) filter (where l.is_default = 1) <> 1
+                or bool_or(l.is_default is not null and l.is_default <> 1)
+                or bool_or(l.is_default = 1 and (l.enemy_stat <> e.enemy_stat
+                    or l.max_hp is distinct from (select max(g.max_value) filter (where g.gauge_kind = 2 and g.gauge_no = (
+                           select max(g2.gauge_no) from enemy_gauge g2 where g2.enemy_class = l.enemy_class and g2.enemy_class_no = l.enemy_class_no))
+                         from enemy_gauge g where g.enemy_class = l.enemy_class and g.enemy_class_no = l.enemy_class_no)
+                    or l.max_dp is distinct from (select max(g.max_value) filter (where g.gauge_kind = 1)
+                         from enemy_gauge g where g.enemy_class = l.enemy_class and g.enemy_class_no = l.enemy_class_no)))
+             order by l.enemy_class, l.enemy_class_no`,
     },
     {
         title: "enemy_gauge: enemy にない敵のゲージ",

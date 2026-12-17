@@ -2,7 +2,8 @@
 import { getEnemyInfo } from "utils/common";
 import * as common from "utils/common";
 import { loadSavedFreeEnemies } from "utils/enemy";
-import { isDpGauge, getInitialGaugeRate, breakAllDp, setGaugeRateAt, withGauges } from "components/dmgCalc/logic/gauge";
+import { isDpGauge, getInitialGaugeRate, breakAllDp, setGaugeRateAt, withGauges, getDefaultLevelNo } from "components/dmgCalc/logic/gauge";
+import enemyList from "data/enemyList";
 
 // 敵を設定し、敵に関する状態を初期化する。enemyInfo を省略すると現在の敵のまま初期化する（タクティクス変更時）
 const setEnemy = (state, action) => {
@@ -11,6 +12,8 @@ const setEnemy = (state, action) => {
     return {
         ...state,
         enemyInfo: enemy,
+        // 難易度（enemy_level）。マスタの行は初期値の難易度の値なので、その番号にする
+        enemyLevel: getDefaultLevelNo(enemy),
         gaugeRate: getInitialGaugeRate(enemy.gauges),
         eShieldRest: 0,
         damageRate: Number(enemy.destruction_limit) + maxDamageRateUp,
@@ -166,6 +169,18 @@ export const reducer = (state, action) => {
                 score: { ...state.score, lv: action.lv }
             };
 
+        // 難易度の変更。防御値と DP・HP を、その難易度の値にする
+        case "SET_ENEMY_LEVEL":
+            return {
+                ...state,
+                enemyInfo: {
+                    ...state.enemyInfo,
+                    enemy_stat: action.level.enemy_stat,
+                    gauges: action.gauges,
+                },
+                enemyLevel: action.level.no,
+            };
+
         case "SET_SCORE_TURN":
             return { ...state, score: { ...state.score, turnCount: action.turn } };
 
@@ -225,7 +240,15 @@ export const getInitialEnemyData = () => {
 
     let info = getEnemyInfo(enemyClass, enemySelect);
 
-    // undefined の場合は 1,1 に強制
+    // マスタにない敵（まとめた敵など）は、同じコンテンツの最初の敵にする
+    const classFirst = info ? null : enemyList.find((enemy) => enemy.enemy_class === enemyClass);
+    if (classFirst) {
+        enemySelect = classFirst.enemy_class_no;
+        localStorage.setItem("enemy_select", String(enemySelect));
+        info = classFirst;
+    }
+
+    // コンテンツもない場合は 1,1 に強制
     if (!info) {
         enemyClass = 1;
         enemySelect = 1;

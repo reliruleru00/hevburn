@@ -1,13 +1,20 @@
 import React, { useState } from 'react';
 import SettingArea from './SettingArea';
 import { getEnemyInfo } from "utils/common";
+import enemyList from "data/enemyList";
 
-// 前に選んだ敵。マスタにない敵（廃止したコンテンツなど）なら、ダメージ計算機と同じく異時層の 1 体目にする
+// 前に選んだ敵。マスタにない敵は、ダメージ計算機と同じく、同じコンテンツの最初の敵にする
+// （まとめた敵など）。コンテンツもなければ（廃止したコンテンツなど）異時層の 1 体目にする
 const getInitialEnemy = () => {
     const enemyClass = Number(localStorage.getItem("enemy_class")) || 1;
     const enemySelect = Number(localStorage.getItem("enemy_select")) || 1;
     if (getEnemyInfo(enemyClass, enemySelect)) {
         return { enemyClass, enemySelect };
+    }
+    const classFirst = enemyList.find((enemy) => enemy.enemy_class === enemyClass);
+    if (classFirst) {
+        localStorage.setItem("enemy_select", String(classFirst.enemy_class_no));
+        return { enemyClass, enemySelect: classFirst.enemy_class_no };
     }
     localStorage.setItem("enemy_class", "1");
     localStorage.setItem("enemy_select", "1");

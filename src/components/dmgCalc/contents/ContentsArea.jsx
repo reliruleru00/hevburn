@@ -6,6 +6,7 @@ import HardLayer from "./HardLayer";
 import HardLayerEx from "./HardLayerEx";
 import DamageOptions from "./DamageOptions";
 import ScoreSetting from "./ScoreSetting";
+import LevelSetting from "./LevelSetting";
 import { getEnemyInfo } from "utils/common";
 
 const ContentsArea = ({ argument, attackInfo, enemyClass, enemySelect, setEnemyClass, setEnemySelect, state, dispatch }) => {
@@ -46,6 +47,7 @@ const ContentsArea = ({ argument, attackInfo, enemyClass, enemySelect, setEnemyC
                 <label className="area_title">コンテンツ情報</label>
                 <EnemySelect enemyClass={enemyClass} enemySelect={enemySelect} handleChange={handleChange} isFreeInput={true}
                     currentEnemyInfo={state.enemyInfo} />
+                {state.enemyInfo.levels?.length > 0 && <LevelSetting state={state} dispatch={dispatch} />}
                 {contentComponent}
                 {/* <BikePartsComponent enemyInfo={enemyInfo} /> */}
                 {/* <SeraphCardList enemyInfo={enemyInfo} /> */}
